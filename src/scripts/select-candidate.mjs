@@ -59,15 +59,49 @@ function alignFormat(pkg, spec) {
   pin(pkg.pnpm.overrides, formatName);
 }
 
-/** Read the candidate engine's own format spec from its package.json at that commit. */
-export function readEngineFormat(sha) {
+/** The paths engine's package.json exports that a commit's tree lacks: what a
+ * `github:` install of that commit cannot resolve (meta BUG-FIX BF1). */
+export function missingExports(exports, tree) {
+  const targets = (node) => typeof node === 'string' ? [node.replace(/^\.\//u, '')]
+    : node !== null && typeof node === 'object' ? Object.values(node).flatMap(targets) : [];
+  return targets(exports).filter((target) => {
+    if (!target.includes('*')) return !tree.has(target);
+    const pattern = new RegExp(`^${target.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/gu, '\\$&')).join('.+')}$`, 'u');
+    return ![...tree].some((file) => pattern.test(file));
+  });
+}
+
+/** Why a candidate engine commit is refused, and the commit to send instead. */
+export function unpackedRefusal(sha, missing, packed) {
+  const named = `${missing.slice(0, 3).join(', ')}${missing.length > 3 ? `, and ${missing.length - 3} more` : ''}`;
+  const instead = packed
+    ? `Send its packed commit instead: ring3/${sha} is ${packed}.`
+    : `Run engine's ring-3 workflow with engine=${sha}: it commits npm's build outputs as ring3/${sha} and sends that commit.`;
+  return `candidate engine ${sha}: a Git install of it lacks ${missing.length} exported path(s) Git ignores (${named}), so the shard build cannot resolve them. ${instead}`;
+}
+
+/** Read the candidate engine's own format spec from its package.json at that commit.
+ * Unless `exact` (a job that installs the raw source on purpose), refuse a commit
+ * whose tree lacks an exported path: shard-pine-hollow run 46453505299 installed raw
+ * main commit facfe5e9f, whose boot stamps Git ignores, and its shard build failed. */
+export function readEngineFormat(sha, { exact = false } = {}) {
   mkdirSync('tmp', { recursive: true });
   const dir = mkdtempSync(join('tmp', 'engine-candidate-'));
+  const url = 'https://github.com/project-wildshard/engine.git';
   try {
-    const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+    const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'] });
     git('init', '-q', '--bare', '.');
-    git('fetch', '-q', '--depth=1', '--filter=blob:none', 'https://github.com/project-wildshard/engine.git', sha);
-    return JSON.parse(git('show', 'FETCH_HEAD:package.json')).dependencies?.[formatName];
+    git('fetch', '-q', '--depth=1', '--filter=blob:none', url, sha);
+    const pkg = JSON.parse(git('show', 'FETCH_HEAD:package.json'));
+    if (!exact) {
+      const tree = new Set(git('ls-tree', '-r', '-z', '--name-only', 'FETCH_HEAD').split('\0').filter(Boolean));
+      const missing = missingExports(pkg.exports, tree);
+      if (missing.length > 0) {
+        const packed = git('ls-remote', url, `refs/heads/ring3/${sha}`).split(/\s/u)[0] || undefined;
+        throw new Error(unpackedRefusal(sha, missing, packed));
+      }
+    }
+    return pkg.dependencies?.[formatName];
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -78,7 +112,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const sharddev = process.env.CANDIDATE_SHARDDEV;
   if (engine || sharddev) {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-    const engineFormat = engine && /^[a-f0-9]{40}$/u.test(engine) ? readEngineFormat(engine) : undefined;
+    const engineFormat = engine && /^[a-f0-9]{40}$/u.test(engine) ? readEngineFormat(engine, { exact: process.env.CANDIDATE_EXACT_SOURCE === '1' }) : undefined;
     if (engineFormat) console.log(`select-candidate: every ${formatName} edge follows engine ${engine.slice(0, 9)}: ${engineFormat}`);
     writeFileSync('package.json', `${JSON.stringify(selectCandidate(pkg, { engine, sharddev, engineFormat }), null, 2)}\n`);
   }

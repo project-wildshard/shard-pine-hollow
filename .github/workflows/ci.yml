@@ -521,6 +521,8 @@ jobs:
       - name: Validate and select the exact engine source
         env:
           CANDIDATE_SHARDDEV: ${{ inputs.sharddev }}
+          # The source proof installs the published engine's raw commit on purpose; it builds no shard product.
+          CANDIDATE_EXACT_SOURCE: '1'
         run: |
           test -n "$CANDIDATE_ENGINE"
           test -z "$CANDIDATE_SHARDDEV"
