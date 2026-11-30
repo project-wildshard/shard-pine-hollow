@@ -6,7 +6,7 @@ Pine stayed on sharddev `b9f8700` when the other six shard repos moved
 to `d14580c`, because the new sharddev's build check refused it:
 `side refused: script pine.life declares sim, missing its server half`.
 `page.life` ran the `sim` row `pine.life`, which no server host runs
-there (SERVER-PARITY SS7 and SS8, meta `docs/plans/SERVER-PARITY-PLAN.md`).
+there (SERVER-PARITY SS7 and SS8, meta `docs/plans-jake/SERVER-PARITY-PLAN.md`).
 
 Shardfile's grandfather list admits Pine's live product, but only that
 exact product (its source hash `a2555854`). A rebuild on the new
