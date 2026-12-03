@@ -11,11 +11,8 @@ confirmModulesPurge: false
 allowBuilds: {}
 
 # TypeScript source consumers need the declared Three base classes when
-# these packages resolve from pnpm's isolated global dependency graph.
+# these third-party packages resolve from pnpm's isolated global dependency graph.
 packageExtensions:
-  '@wildshard/kit':
-    dependencies:
-      '@types/three': 0.186.0
   postprocessing@6.39.5:
     dependencies:
       '@types/three': 0.186.0
