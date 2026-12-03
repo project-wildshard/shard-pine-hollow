@@ -1,7 +1,7 @@
 # S1 byte-preserving lint debt
 
-**Status:** in progress (2026-11-08): 18 real counts remain;
-Jake's reserved ten bakers are untouched.
+> **State:** in progress (2026-11-08): 18 real counts remain;
+> Jake's reserved ten bakers are untouched.
 
 Baseline: 637f0385eae483a1bd976fd7e0803febdc646c5f.
 An empty-ratchet AST census confirms all 18 recorded counts.
