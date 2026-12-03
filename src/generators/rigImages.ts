@@ -24,7 +24,7 @@ export function rigMapImage(glb: Uint8Array, slot: 'base' | 'normal'): Uint8Arra
   const material = doc.materials?.[0];
   const index = slot === 'base' ? material?.pbrMetallicRoughness?.baseColorTexture?.index : material?.normalTexture?.index;
   const texture = index === undefined ? undefined : doc.textures?.[index];
-  const source = texture?.extensions?.['EXT_texture_webp']?.source ?? texture?.source;
+  const source = texture?.extensions?.EXT_texture_webp?.source ?? texture?.source;
   const image = source === undefined ? undefined : doc.images?.[source];
   if (image?.bufferView === undefined || !/^image\/(?:png|jpeg|webp)$/u.test(image.mimeType ?? '')) throw layout(`no embedded ${slot} image`);
   const range = doc.bufferViews?.[image.bufferView];

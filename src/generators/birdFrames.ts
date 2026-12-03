@@ -42,7 +42,7 @@ function tube(P: number[], I: number[], path: readonly THREE.Vector3[], rad: rea
   const m = path.length;
   for (let i = 0; i < m; i++) {
     const a = path[Math.max(0, i - 1)], b = path[Math.min(m - 1, i + 1)], c = path[i];
-    if (!a || !b || !c) continue;
+    if (a === undefined || b === undefined || c === undefined) continue;
     T.subVectors(b, a).normalize();
     ref.set(0, 0, 1); if (Math.abs(T.z) > 0.9) ref.set(1, 0, 0);
     N1.crossVectors(T, ref).normalize(); N2.crossVectors(T, N1);

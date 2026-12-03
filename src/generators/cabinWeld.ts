@@ -186,23 +186,23 @@ export class CabinAuthorWeld {
       const near = options.near === true, unit = new CabinUnitParts(); unit.add(build.parts);
       const drawn = unit.draw(build.root, near, this.shadow);
       for (const { mesh, part } of drawn.meshes) {
-        if (part.until === undefined) always.push(mesh); else mesh.userData['until'] = part.until;
+        if (part.until === undefined) always.push(mesh); else mesh.userData.until = part.until;
       }
       for (const { mesh, until } of drawn.proxies) {
-        if (until !== undefined) mesh.userData['until'] = until;
-        if (near) mesh.userData['castFrom'] = options.detail;
+        if (until !== undefined) mesh.userData.until = until;
+        if (near) mesh.userData.castFrom = options.detail;
       }
       proxy = near || casters.length > 0 ? cabinNearProxy(near ? drawn.front : [], casters, this.shadow) : null;
     }
-    if (proxy !== null) { build.root.add(proxy); proxy.userData['until'] = options.detail; }
+    if (proxy !== null) { build.root.add(proxy); proxy.userData.until = options.detail; }
     this.copies.push({ build, always });
   }
   finish(): void {
     const options = this.options, root = options.root;
     if (this.whole !== null && root !== undefined) {
       const drawn = this.whole.draw(root, false, this.shadow), pad = options.pad ?? 0;
-      for (const { mesh, part } of drawn.meshes) if (part.until !== undefined) mesh.userData['until'] = part.until + pad;
-      for (const { mesh, until } of drawn.proxies) if (until !== undefined) mesh.userData['until'] = until + pad;
+      for (const { mesh, part } of drawn.meshes) if (part.until !== undefined) mesh.userData.until = part.until + pad;
+      for (const { mesh, until } of drawn.proxies) if (until !== undefined) mesh.userData.until = until + pad;
     } else across(this.copies.map(copy => ({ root: copy.build.root, meshes: copy.always })), options.parent);
   }
 }

@@ -28,7 +28,8 @@ export function pineNativeSpecies(): SpeciesData[] {
   // GR8: called, not read from a scheduler job's output
   const king = pinePhysics().parked[0];
   if (king?.kind !== 'antler-king') throw new Error('Pine bake has no Antler King prewarm');
-  const kingSpecies = readSpecies({ ...bakeSpecies({ ...ELK, kind: king.kind, aggressive: true }, `pine.creature.${king.kind}`),
+  const kingRow = { ...ELK, kind: king.kind, aggressive: true };
+  const kingSpecies = readSpecies({ ...bakeSpecies(kingRow, `pine.creature.${king.kind}`),
     variants: [{ id: king.variant, label: king.spec.label, weight: 1, rarity: king.spec.rarity, scale: [king.scale, king.scale] }] });
   return [...[DEER, { ...ELK, spawnOnly: [PINE_ELK_THRALL] }, PINE_BOAR, PINE_BEAR]
     .map(row => bakeSpecies(row, `pine.creature.${row.kind}`)), kingSpecies];

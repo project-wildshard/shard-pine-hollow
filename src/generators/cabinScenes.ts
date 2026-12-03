@@ -101,7 +101,7 @@ export class CabinSceneRecorder {
     for (const key of partKeys) parts[key] = resources.register(`materials.timber.${key}`, need(surfaces.get(key), 'Cabin material absent'));
     for (const key of particleKeys) particles[key] = resources.register(`materials.cabin.${key}`, need(surfaces.get(key), 'Cabin particle material absent'));
     const input: AuthorBuildingAssembly<string, 'flame' | 'ember' | 'smoke'> = { id: record.id, record, geometry,
-      materials: { parts, particles: { flame: need(particles['flame'], 'Flame absent'), ember: need(particles['ember'], 'Ember absent'), smoke: need(particles['smoke'], 'Smoke absent') },
+      materials: { parts, particles: { flame: need(particles.flame, 'Flame absent'), ember: need(particles.ember, 'Ember absent'), smoke: need(particles.smoke, 'Smoke absent') },
         glass: resources.register('materials.timber.glass', need(surfaces.get('glass'), 'Glass absent')), glow: resources.register('materials.cabin.glow', need(surfaces.get('glow'), 'Glow absent')) },
       models: { firePit: resources.register('source.pit', source.firePit.scene), lantern: resources.register('source.lantern', source.lantern.scene) },
       role, look: buildingLookRows(look), tier: { detailDist: detailFor(source.tier), detailShadows: shadow, sharedLights } };
@@ -130,7 +130,7 @@ export class CabinSceneRecorder {
       emit(parentObject);
       if (object instanceof CabinWeldView) emit(object.batch);
       const nodeId = need(names.get(object), 'Missing cabin node identity'), parentName = need(names.get(parentObject), 'Missing cabin parent identity');
-      const until = symbolic(object.userData['until'], parentName === 'cabins.cluster'), castFrom = symbolic(object.userData['castFrom'], false);
+      const until = symbolic(object.userData.until, parentName === 'cabins.cluster'), castFrom = symbolic(object.userData.castFrom, false);
       const common = { id: nodeId, parent: parentName, name: object.name, matrixBits: bits(object.matrix.elements),
         transformBits: bits([...object.position, ...object.quaternion, ...object.scale]), matrixAutoUpdate: object.matrixAutoUpdate,
         layers: object.layers.mask, visible: object.visible, frustumCulled: object.frustumCulled, castShadow: object.castShadow, receiveShadow: object.receiveShadow,

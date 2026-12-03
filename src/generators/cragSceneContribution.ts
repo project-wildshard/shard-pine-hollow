@@ -25,7 +25,7 @@ export interface CragScene {
   readonly CRAG_MODEL_ROWS: CragModelRow[];
   readonly CRAG_PLACEMENT_ROWS: WorldScenePlacementRowType[];
   readonly CRAG_BATCH_ROWS: (CragBatchRow & { readonly tier?: 'phone' | 'desktop' })[];
-  readonly CRAG_LIBRARY: { id: string; kind: "owned"; models: ({ id: string; file: string; attributes: NonNullable<unknown>; } & { readonly tier?: "phone" | "desktop"; })[]; };
+  readonly CRAG_LIBRARY: { id: string; kind: "owned"; models: ({ id: string; file: string; attributes: Readonly<Record<string, unknown>>; } & { readonly tier?: "phone" | "desktop"; })[]; };
   readonly CRAG_MATERIAL: { id: string; kind: "look"; look: string; };
   readonly CRAG_RAW_MODELS: NamedBlobType[];
   readonly CRAG_PACKED_MODELS: NamedBlobType[];
@@ -38,7 +38,7 @@ export const cragScene: (sources: PineSources) => Promise<CragScene> = perSource
   const CRAG_MODEL_ROWS: CragModelRow[] = crags.moduleModels;
   const CRAG_PLACEMENT_ROWS: WorldScenePlacementRowType[] = crags.placements.map(row => parseWorldScenePlacement(withMembership(row)));
   const CRAG_BATCH_ROWS: (CragBatchRow & { readonly tier?: 'phone' | 'desktop' })[] = crags.batches.map(withMembership);
-  const CRAG_LIBRARY: { id: string; kind: "owned"; models: ({ id: string; file: string; attributes: NonNullable<unknown>; } & { readonly tier?: "phone" | "desktop"; })[]; } = { id: 'crags', kind: 'owned' as const, models: crags.models.map(withMembership) };
+  const CRAG_LIBRARY: { id: string; kind: "owned"; models: ({ id: string; file: string; attributes: Readonly<Record<string, unknown>>; } & { readonly tier?: "phone" | "desktop"; })[]; } = { id: 'crags', kind: 'owned' as const, models: crags.models.map(withMembership) };
   const CRAG_MATERIAL: { id: string; kind: "look"; look: string; } = { id: 'crag', kind: 'look' as const, look: CRAG_LOOK };
   // GR8 G30: the crag shapes' GLBs, built in memory: raw for the map assembly, meshopt-named for the output.
   /** The crag shapes' raw GLBs. */

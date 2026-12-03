@@ -16,10 +16,10 @@ export function pineLandmarkSites(heightAt: (x: number, z: number) => number): L
   const faceYaw = (x: number, z: number, tx: number, tz: number): number => Math.atan2(tx - x, tz - z);
   const lodge = LAYOUT.HAMLET_SITES.lodge, yaw = lodge.rot, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const contractBoardSite = { x: lodge.x + fx * 7.5 + rx * 4.2, z: lodge.z + fz * 7.5 + rz * 4.2, yaw: yaw + Math.PI };
-  const pondPoint = (LAYOUT.SPURS['pond'] ?? [])[2] ?? [-60, 98], px = pondPoint[0] - 3.2, pz = pondPoint[1] + 5.5;
+  const pondPoint = (LAYOUT.SPURS.pond ?? [])[2] ?? [-60, 98], px = pondPoint[0] - 3.2, pz = pondPoint[1] + 5.5;
   const c = Math.cos(ZIP_YAW), s = Math.sin(ZIP_YAW), ridgeX = LAYOUT.LOOKOUT.x + 6 * c + 1.6 * s, ridgeZ = LAYOUT.LOOKOUT.z - 6 * s + 1.6 * c;
   const caveFx = -Math.sin(LAYOUT.BEAR_CAVE.rot), caveFz = -Math.cos(LAYOUT.BEAR_CAVE.rot), denX = LAYOUT.BEAR_CAVE.x + caveFx * 4.5 + caveFz * 3.4, denZ = LAYOUT.BEAR_CAVE.z + caveFz * 4.5 - caveFx * 3.4;
-  const trail = (LAYOUT.SPURS['lookout'] ?? [])[3] ?? [76, 196];
+  const trail = (LAYOUT.SPURS.lookout ?? [])[3] ?? [76, 196];
   const waystoneSites = { pond: { x: px, z: pz, yaw: faceYaw(px, pz, pondPoint[0], pondPoint[1]) },
     ridge: { x: ridgeX, z: ridgeZ, yaw: faceYaw(ridgeX, ridgeZ, trail[0], trail[1]) },
     den: { x: denX, z: denZ, yaw: faceYaw(denX, denZ, denX + caveFx, denZ + caveFz) } };
@@ -32,7 +32,7 @@ export function pineLandmarkSites(heightAt: (x: number, z: number) => number): L
     stones.set(kind, list);
   }
   const waystones = Object.values(waystoneSites).map(site => pose(site.x, heightAt(site.x, site.z), site.z, site.yaw));
-  const d0 = LAYOUT.CREEK[LAYOUT.BEAVER_DAM.at - 1], d1 = LAYOUT.CREEK[LAYOUT.BEAVER_DAM.at + 1], flow = d0 && d1 ? Math.atan2(d1[0] - d0[0], d1[1] - d0[1]) : 0;
+  const d0 = LAYOUT.CREEK[LAYOUT.BEAVER_DAM.at - 1], d1 = LAYOUT.CREEK[LAYOUT.BEAVER_DAM.at + 1], flow = d0 !== undefined && d1 !== undefined ? Math.atan2(d1[0] - d0[0], d1[1] - d0[1]) : 0;
   const dam = [pose(LAYOUT.BEAVER_DAM.x, heightAt(LAYOUT.BEAVER_DAM.x, LAYOUT.BEAVER_DAM.z) - 0.45, LAYOUT.BEAVER_DAM.z, flow)];
   const cx = -67.8, cz = 119, bow = Math.max(heightAt(cx - 2.3, cz), LAYOUT.POND.level), stern = Math.max(heightAt(cx + 2.3, cz), LAYOUT.POND.level);
   const canoe = [pose(cx, (bow + stern) / 2 - 0.05, cz, -Math.PI / 2, 1, Math.atan2(stern - bow, 4.6) * 0.85)];

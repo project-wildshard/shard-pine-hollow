@@ -1089,7 +1089,7 @@ export class CabinBuilder {
       }
       for (const side of feet) for (let i = 0; i + 1 < side.length; i++) {
         const a = side[i], b = side[i + 1];
-        if (!a || !b) continue;
+        if (a === undefined || b === undefined) continue;
         const lo = Math.max(a.g, b.g) + 0.6, hi = PLINTH - 0.35;
         if (hi - lo < 0.8) continue;
         this.logBetween(new THREE.Vector3(a.x, lo, a.z), new THREE.Vector3(b.x, hi, b.z), 0.07);

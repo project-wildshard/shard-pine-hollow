@@ -60,7 +60,7 @@ export async function pineGroundTiles(ctx: Pick<ProjectGenerationContext, 'cache
   // encodes each image blob a splat layer names to KTX2 for both tiers (SF16); no hand-made KTX2 is carried.
   const image = (id: string, role: string): string => {
     const folder = folderOf(id);
-    return inventory[`${folder}${role}_1k.jpg`] === true ? `${folder}${role}_1k.jpg` : `${folder}${role}.jpg`;
+    return inventory[`${folder}${role}_1k.jpg`] ? `${folder}${role}_1k.jpg` : `${folder}${role}.jpg`;
   };
   const layerSet = { colour: LAYERS.map(id => image(id, 'diffuse')), normal: LAYERS.map(id => image(id, 'nor_gl')), arm: LAYERS.map(id => image(id, 'arm')) };
   const paths = { desktop: layerSet, phone: layerSet };

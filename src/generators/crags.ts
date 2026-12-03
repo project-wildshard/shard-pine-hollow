@@ -181,7 +181,7 @@ export function placeCrags(o: PlaceOpts): CragPlace[] {
   // a boulder half-buried in the joint between two neighbouring cliffs (their seam, where two modules meet)
   for (let i = 0; i < cliffs; i++) for (let j = i + 1; j < cliffs; j++) {
     const a = out[i], b = out[j];
-    if (!a || !b || a.id === CRAG_HERO || b.id === CRAG_HERO) continue;
+    if (a === undefined || b === undefined || a.id === CRAG_HERO || b.id === CRAG_HERO) continue;
     const ra = Math.hypot(size(a.id).hw, size(a.id).hd) * a.scale, rb = Math.hypot(size(b.id).hw, size(b.id).hd) * b.scale;
     const d = Math.hypot(a.x - b.x, a.z - b.z);
     if (d > (ra + rb) * 1.1) continue;
@@ -194,7 +194,7 @@ export function placeCrags(o: PlaceOpts): CragPlace[] {
   }
   for (let i = 0; i < cliffs; i++) {
     const c = out[i];
-    if (!c || c.id === CRAG_HERO) continue;
+    if (c === undefined || c.id === CRAG_HERO) continue;
     const sz = size(c.id);
     const n = rng.int(2, 4);
     for (let k = 0; k < n; k++) {
@@ -215,7 +215,7 @@ export function placeCrags(o: PlaceOpts): CragPlace[] {
       const lie = scree ? 1 : 0.35, tilt = s.a * lie;
       out.push({ id, x, y: heightAt(x, z) - (scree ? 0.05 : 0.25 * scale), z, yaw: scree ? s.yaw : rng.range(0, Math.PI * 2), scale, tiltX: tilt, tiltZ: 0 });
       small.push({ x, z, r });
-      if (scree) out[out.length - 1] = { ...(out[out.length - 1] as CragPlace), yaw: s.yaw };
+      if (scree) out[out.length - 1] = { ...out[out.length - 1], yaw: s.yaw };
     }
   }
   return out;

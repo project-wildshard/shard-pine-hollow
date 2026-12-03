@@ -39,7 +39,7 @@ function buildLookout(t: TimberBuilder): void {
   const bays = [0.35, 2.75, 5.5, 8.25, deck - 0.35];
   for (let f = 0; f < 4; f++) {
     const a = corners[f], b = corners[(f + 1) % 4];
-    if (!a || !b) continue;
+    if (a === undefined || b === undefined) continue;
     const doorFace = a[0] === 1 && b[0] === 1;
     for (let i = 0; i < bays.length; i++) {
       const h = bays[i] ?? 0;
@@ -205,7 +205,7 @@ function buildLookout(t: TimberBuilder): void {
   t.add('iron', new THREE.TorusGeometry(0.045, 0.012, 6, 12), new THREE.Matrix4().makeTranslation(0, deck + 0.95, z1 + 0.05)); // the gate chain's ring
   t.beam(V(-LAUNCH.half, deck + 0.95, z1 + 0.05), V(LAUNCH.half, deck + 0.95, z1 + 0.05), 0.03, 'iron');
   t.solid(0, z1 + 0.05, LAUNCH.half, 0.05, deck, deck + 1.0);   // the gate (the ride row opens it)
-  t.anchors['zipTop'] = V(0, deck + LAUNCH.cable, z1 + 0.1); t.anchors['launch'] = V(0, deck, z1 + 0.5);
+  t.anchors.zipTop = V(0, deck + LAUNCH.cable, z1 + 0.1); t.anchors.launch = V(0, deck, z1 + 0.5);
 }
 
 /** The bake: the lookout built at the level seed, its parts' and glass's attribute blocks in one binary, the rest as rows. */

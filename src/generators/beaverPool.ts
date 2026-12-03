@@ -32,7 +32,7 @@ function creekAt(s: number): { x: number; z: number; tx: number; tz: number } {
   let acc = 0;
   for (let i = 0; i + 1 < LAYOUT.CREEK.length; i++) {
     const a: XZ | undefined = LAYOUT.CREEK[i], b: XZ | undefined = LAYOUT.CREEK[i + 1];
-    if (!a || !b) continue;
+    if (a === undefined || b === undefined) continue;
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (s <= acc + l || i + 2 === LAYOUT.CREEK.length) {
       const u = l > 0 ? (s - acc) / l : 0;

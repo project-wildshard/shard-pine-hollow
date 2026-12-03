@@ -63,7 +63,7 @@ const SCALE: Readonly<Record<number, { bytes: number; max: number; read: (view: 
 /** This GLB with every interleaved NORMAL as a plain float32 channel; the same bytes when it has none. */
 export async function plainNormalsGlb(glb: Uint8Array): Promise<Uint8Array> {
   const { json, bin } = chunks(glb);
-  const normals = new Set((json.meshes ?? []).flatMap(mesh => mesh.primitives.flatMap(primitive => primitive.attributes['NORMAL'] ?? [])));
+  const normals = new Set((json.meshes ?? []).flatMap(mesh => mesh.primitives.flatMap(primitive => primitive.attributes.NORMAL ?? [])));
   const parts: Uint8Array[] = [bin];
   let end = bin.length, changed = false;
   for (const index of normals) {

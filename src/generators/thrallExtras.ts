@@ -119,7 +119,7 @@ function fernPart(at: THREE.Vector3, up: THREE.Vector3, size: number, fronds: nu
     }
     for (let k = 0; k < SEG; k++) {
       const a = pts[k], b = pts[k + 1];
-      if (!a || !b) continue;
+      if (a === undefined || b === undefined) continue;
       const u = (k + 0.5) / SEG;
       fwd.subVectors(b, a).normalize();
       side.crossVectors(fwd, up).normalize();
@@ -153,7 +153,7 @@ function thrallParts(hull: THREE.BufferGeometry, bones: readonly BoneDef[], eyes
   const body = bones.find((b) => b.name === 'body'), neck = bones.find((b) => b.name === 'neck1');
   if (body && neck) {
     const up = new THREE.Vector3(0, 1, 0);
-    const size = H * 0.28 * (traits['fern'] ?? 1);   // traits.fern: the clumps' size (1 = 28 % of the height)
+    const size = H * 0.28 * (traits.fern ?? 1);   // traits.fern: the clumps' size (1 = 28 % of the height)
     // withers (on neck1), mid-back and rump (on the body): the clumps ride the spine bones rigidly
     const spots: [number, string, number][] = [[neck.pos[2] - 0.1 * H, 'neck1', 6], [body.pos[2] + 0.05 * H, 'body', 5], [body.pos[2] - 0.35 * H, 'body', 4]];
     spots.forEach(([z, bone, fronds], k) => {

@@ -40,6 +40,12 @@
     "test/fixtures/headless/pine-native-oracle.ts",
     "test/fixtures/headless/pine-witness-run.ts"
   ],
-  "include": [],
-  "compileOnSave": false
+  "include": [
+    "src/**/*.ts"
+  ],
+  "compileOnSave": false,
+  "exclude": [
+    "src/scripts",
+    "src/test/.kit"
+  ]
 }

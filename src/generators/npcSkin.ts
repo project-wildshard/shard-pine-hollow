@@ -94,7 +94,7 @@ function* diffuse(g: THREE.BufferGeometry, dense: Float32Array, zone: (i: number
     for (const i of list) { z[r] = Math.max(z[r] ?? 0, zi[i] ?? 0); channels.forEach((ch, c) => { W[r * C + c] = (W[r * C + c] ?? 0) + (dense[i * NB + ch] ?? 0) / list.length; }); }
   });
   const nb: number[][] = Array.from({ length: m }, () => []);
-  const link = (a: number, b: number): void => { if (a < 0 || b < 0 || a === b) return; const la = nb[a]; if (la && !la.includes(b)) la.push(b); const lb = nb[b]; if (lb && !lb.includes(a)) lb.push(a); };
+  const link = (a: number, b: number): void => { if (a < 0 || b < 0 || a === b) return; const la = nb[a]; if (la !== undefined && !la.includes(b)) la.push(b); const lb = nb[b]; if (lb !== undefined && !lb.includes(a)) lb.push(a); };
   for (let f = 0; f + 2 < idx.count; f += 3) {
     const a = rep[idx.getX(f)] ?? -1, b = rep[idx.getX(f + 1)] ?? -1, c = rep[idx.getX(f + 2)] ?? -1;
     link(a, b); link(b, c); link(a, c);

@@ -71,7 +71,7 @@ function buildLanding(t: TimberBuilder, g: (lx: number, lz: number) => number): 
     t.beam(V(xFoot + 0.2, gf - 0.2, sz), V(xFoot + 0.2, gf + 1.0, sz), 0.08);
     t.solidAlong(V(xFoot + 0.2, gf + 0.6, sz * 1.08), V(xTop, deck + 0.6, sz * 1.08), 0.04, 0.5);
   }
-  t.anchors['zipBottom'] = V(0, deck + LANDING_DIMS.cable, hz + 0.05); t.anchors['landing'] = V(0, deck, 0);
+  t.anchors.zipBottom = V(0, deck + LANDING_DIMS.cable, hz + 0.05); t.anchors.landing = V(0, deck, 0);
 }
 
 function buildBridge(t: TimberBuilder, half: number, g: (lx: number, lz: number) => number): void {

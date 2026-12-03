@@ -161,7 +161,7 @@ function isOwnCoat(spec: CoatSpec, tint: Readonly<Record<string, RGB>> | undefin
 /** the variant's marks (CoatVariant.traits) that the atlas carries */
 function marksOf(v: CoatVariant): { piebald: boolean; blaze: boolean; scar: boolean; thrall: boolean } {
   const t = v.traits ?? {};
-  return { piebald: Boolean(t['piebald']), blaze: Boolean(t['blaze']), scar: Boolean(t['scar']), thrall: Boolean(t['thrall']) };
+  return { piebald: Boolean(t.piebald), blaze: Boolean(t.blaze), scar: Boolean(t.scar), thrall: Boolean(t.thrall) };
 }
 
 /** true when (spec, variant) would repaint the atlas at all */
@@ -451,7 +451,7 @@ function* paintCoat(spec: CoatSpec, rig: CoatRig, v: CoatVariant, bones: readonl
     const meanAt = (p: number): [number, number, number] => {
       const a = Math.max(0, Math.floor((p - 0.05) * cols.length)), b = Math.min(cols.length, Math.ceil((p + 0.05) * cols.length));
       const s: [number, number, number] = [0, 0, 0];
-      for (let i = a; i < b; i++) { const c = cols[i]; if (c) { s[0] += c[1]; s[1] += c[2]; s[2] += c[3]; } }
+      for (let i = a; i < b; i++) { const c = cols[i]; if (c !== undefined) { s[0] += c[1]; s[1] += c[2]; s[2] += c[3]; } }
       const k = Math.max(1, b - a);
       return [s[0] / k, s[1] / k, s[2] / k];
     };
@@ -567,7 +567,7 @@ function* paintCoat(spec: CoatSpec, rig: CoatRig, v: CoatVariant, bones: readonl
   // ── 3. a measured coat's grizzle (`measured[v.id].grizzle` = the tips' colour): silver
   //    guard-hair tips over the hump, the shoulders and the back, streaky, riding the photo's own bright hairs; the legs
   //    fade darker. Brown stays brown under it ──
-  const grizzle = measured?.['grizzle'];
+  const grizzle = measured?.grizzle;
   if (grizzle !== undefined) {
     const s = yield* surfaceOf(geometry, W, H, flipY);
     const box = geometry.boundingBox ?? new THREE.Box3().setFromBufferAttribute(geometry.getAttribute('position') as THREE.BufferAttribute);

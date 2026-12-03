@@ -97,9 +97,7 @@ export function foliageTexels(atlas: Raster, under: Readonly<Record<UnderKind, R
     const [u, v] = TREE_CELLS[cell];
     return [cell, picks(atlas, [u + 0.01, v + 0.01, u + 0.49, v + 0.49])];
   })) as Record<TreeCell, UV[]>;
-  const kinds = Object.fromEntries(UNDER_KINDS.map(kind => {
-    const r = under[kind];
-    return [kind, { points: picks(r, [0, 0, 1, 1]), rows: rows(r), runs: runs(r) }];
-  })) as FoliageTexels['under'];
+  const kind = (r: Raster): FoliageTexels['under'][UnderKind] => ({ points: picks(r, [0, 0, 1, 1]), rows: rows(r), runs: runs(r) });
+  const kinds: FoliageTexels['under'] = { ferns: kind(under.ferns), shrubs: kind(under.shrubs), reeds: kind(under.reeds), stones: kind(under.stones) };
   return { trees, under: kinds };
 }

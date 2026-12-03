@@ -278,9 +278,9 @@ export class CabinAuthorAssembly<K extends string = string, P extends string = s
    */
   private band(): void {
     const dd = this.tier.detailDist;
-    for (const o of this.detail) o.userData['until'] = dd;
-    for (const o of this.far) o.userData['until'] = dd * 2;
-    for (const o of this.swap) o.userData['castFrom'] = dd;
+    for (const o of this.detail) o.userData.until = dd;
+    for (const o of this.far) o.userData.until = dd * 2;
+    for (const o of this.swap) o.userData.castFrom = dd;
     if (this.role !== 'specimen' && !this.tier.detailShadows) for (const o of this.detail) o.traverse((c) => { c.castShadow = false; });
   }
 

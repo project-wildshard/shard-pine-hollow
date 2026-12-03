@@ -48,7 +48,8 @@ function rowU(t: Under, v: number): number {
 /** a solid texel near height v (for a leaf, a pinna or a stone: one texel, one flat painted colour) */
 function pointNear(t: Under, v: number, pick: number): readonly [number, number] {
   const ranked = [...t.points].sort((a, b) => Math.abs((a[1] ?? 0) - v) - Math.abs((b[1] ?? 0) - v)).slice(0, 6);
-  return (ranked[Math.floor(pick * ranked.length) % Math.max(1, ranked.length)] ?? [0.5, 0.5]) as readonly [number, number];
+  const [u = 0.5, v2 = 0.5] = ranked[Math.floor(pick * ranked.length) % Math.max(1, ranked.length)] ?? [0.5, 0.5];
+  return [u, v2];
 }
 
 class ShapeBuilder {

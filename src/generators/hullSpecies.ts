@@ -38,7 +38,6 @@ import { producePineCoats } from './coatProducer';
 import { rigMapPng, type RigImageCodecs } from './rigImages';
 
 type SpeciesRow = ShardRows['species'][number];
-type Rgb = [number, number, number];
 /** a fur style and the variants' own fur over it (deer and elk are Pine's rows, boar and bear the kit's looks) */
 interface FurSource { readonly fur: FurStyle; readonly variants: Readonly<Record<string, Partial<FurStyle> | undefined>> }
 
@@ -52,11 +51,11 @@ const kitLook = (look: ReturnType<typeof createBoarLook>): FurSource =>
 
 /** The kinds Pine's hulls dress, each with its fur source (the King wears the elk's fur, as his species is the elk's). */
 const FUR: Readonly<Record<string, FurSource>> = {
-  deer: { fur: DEER.fur as FurStyle, variants: listed(DEER.variants as { id: string; fur?: Partial<FurStyle> }[]) },
-  elk: { fur: ELK.fur as FurStyle, variants: listed(ELK.variants as { id: string; fur?: Partial<FurStyle> }[]) },
+  deer: { fur: DEER.fur, variants: listed(DEER.variants) },
+  elk: { fur: ELK.fur, variants: listed(ELK.variants) },
   boar: kitLook(createBoarLook(COMPILER)),
   bear: kitLook(createBearLook(COMPILER)),
-  'antler-king': { fur: ELK.fur as FurStyle, variants: {} },
+  'antler-king': { fur: ELK.fur, variants: {} },
 };
 
 /** OF23d: the King's rig (`kingRig.ts`, 22 bones) in the quadruped's chains: the hump, neck and head are its neck, each
@@ -73,7 +72,7 @@ function hullFur(style: Partial<FurStyle>): Partial<HullFur> {
   for (const key of ['roughness', 'sheen', 'sheenColor', 'envMapIntensity', 'rim', 'emissive', 'emissiveIntensity'] as const) {
     if (style[key] !== undefined) out[key] = style[key];
   }
-  return out as Partial<HullFur>;
+  return out;
 }
 
 /** Each kind's body dimensions, r6's physics bake's (the native roster's own, so the rows' bodies collide the same); the
@@ -177,7 +176,7 @@ export async function pineHullSpecies(read: (url: string) => Uint8Array, codecs:
   const strikes = [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)].filter(strike => strike.tags.some(tag => tag.startsWith('creature.') && tag.slice(9) in FUR));
   const looks = (suffix: (row: (typeof native)[number]) => string) =>
     new Map<string, ProgramLook>(native.map(row => [row.kind, { look: suffix(row), dims: dimsOf(row.kind) }]));
-  const programmed = speciesProgramToRows({ species: native.map(ownDrops), strikes } as unknown as SpeciesProgramInput, looks(row => `${row.id}.look`));
+  const programmed = speciesProgramToRows({ species: native.map(ownDrops), strikes }, looks(row => `${row.id}.look`));
   // OF23c: an elite's variant stands on rank elite (declaredRoster.ts), whose multiplier gives back r6's health
   const converted = { ...programmed, species: programmed.species.map(eliteHealth) };
   // the thralls: the spawn-only variant as its kind's own species
@@ -196,7 +195,7 @@ export async function pineHullSpecies(read: (url: string) => Uint8Array, codecs:
     for (const variant of row.variants) {
       const hull = hullOf(row.kind, variant.id), own = hull === home ? {} : { rig: rig(hull), maps: maps(hull), ...flapOf(hull) === undefined ? {} : { flap: flapOf(hull) } };
       const baked = coat(hull, row.kind, variant.id), hullRow = PINE_HULLS.fur?.[hull]?.[variant.id];
-      const overrides = { ...hullFur(fur.variants[variant.id] ?? {}), ...hullRow === undefined ? {} : { rim: hullRow.rim as Rgb, sheenColor: hullRow.sheenColor as Rgb } };
+      const overrides = { ...hullFur(fur.variants[variant.id] ?? {}), ...hullRow === undefined ? {} : { rim: hullRow.rim, sheenColor: hullRow.sheenColor } };
       const entry: HullVariant = { ...own, ...baked === undefined ? {} : { coat: baked }, ...Object.keys(overrides).length === 0 ? {} : { fur: overrides },
         ...thrall ? { parts: { glb: extras, node: THRALL_NODES[row.kind] ?? '' } } : {} };
       if (Object.keys(entry).length > 0) variants[variant.id] = entry;
@@ -206,7 +205,7 @@ export async function pineHullSpecies(read: (url: string) => Uint8Array, codecs:
     }
     const flap = flapOf(home);
     const king = row.kind === 'antler-king';
-    return hullCreature(id, rig(home), { species: species as Omit<SpeciesRow, 'id' | 'body'>, size: king ? 'large' : 'medium', skeleton: 'quadruped',
+    return hullCreature(id, rig(home), { species, size: king ? 'large' : 'medium', skeleton: 'quadruped',
       ...king ? { map: KING_CHAIN_MAP } : {},
       look: { maps: maps(home), surface: { family: 'pbr', fur: hullFur(fur.fur) as HullFur }, ...flap === undefined ? {} : { flap },
         ...Object.keys(variants).length === 0 ? {} : { variants },
@@ -255,7 +254,7 @@ export function pineSpeciesDeclaration(species: PineHullSpecies): PineSpeciesDec
     const named = (table: Uint8Array): string[] =>
       [...new Set(Object.values((JSON.parse(new TextDecoder().decode(table)) as { skins: Record<string, string> }).skins))].sort();
     const skin = skinFile(creature.skin), roots = [skin, json(creature.files.table, named(creature.files.table))];
-    const phoneTable = creature.files.phoneTable, phone = creature.look.parameters['phone'];
+    const phoneTable = creature.files.phoneTable, phone = creature.look.parameters.phone;
     if (phoneTable !== undefined && typeof phone === 'string') roots.push(phone, json(phoneTable, named(phoneTable)));
     return roots;
   });

@@ -60,7 +60,7 @@ class Path {
     this.pts = pts;
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];
-      this.cum.push((this.cum[i - 1] ?? 0) + (a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0));
+      this.cum.push((this.cum[i - 1] ?? 0) + (a !== undefined && b !== undefined ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0));
     }
     this.length = this.cum[this.cum.length - 1] ?? 0;
   }
@@ -69,7 +69,7 @@ class Path {
     let i = 0;
     while (i < this.pts.length - 2 && t > (this.cum[i + 1] ?? 0)) i++;
     const a = this.pts[i], b = this.pts[i + 1], l = (this.cum[i + 1] ?? 0) - (this.cum[i] ?? 0);
-    if (!a || !b) return [0, 0];
+    if (a === undefined || b === undefined) return [0, 0];
     const u = l > 0 ? (t - (this.cum[i] ?? 0)) / l : 0;
     return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   }

@@ -53,7 +53,7 @@ export function bakePineProps(kit: PropKit, trunks: readonly Trunk[], ground: Cr
   const trailPoint = (rng: Rng): [number, number] => {
     const poly = rng.pick(TRAILS), i = rng.int(0, poly.length - 2), t = rng.next();
     const a = poly[i], b = poly[i + 1];
-    if (!a || !b) throw new Error('[props] trail polyline shorter than 2 points');
+    if (a === undefined || b === undefined) throw new Error('[props] trail polyline shorter than 2 points');
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   };
   /** an object sat on the terrain, aligned to the normal, yawed and scaled */

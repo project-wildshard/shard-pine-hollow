@@ -36,7 +36,7 @@ export const rangedPage: (sources: PineSources) => Promise<RangedPage> = perSour
       rifle: { at: [rifle.x, rifle.y, rifle.z], label: 'Take the lever-action',
         toast: 'Lever-action rifle acquired · 1/2 to switch, Q to swap, R feeds the tube', scale: 1.3, parameters: ['rifle', 'lever'] } },
     prewarm: [{ kind: 'antler-king', variant: 'warden' }, { kind: 'elk', variant: 'thrall' }, { kind: 'boar', variant: 'thrall' }],
-    collection: { source: 'collection-mounts', pack, chalk: painted.chalk, texture: painted.textures['chalk'] },
+    collection: { source: 'collection-mounts', pack, chalk: painted.chalk, texture: painted.textures.chalk },
     debugLap, life: 'actors/page-life.json', directional: true, shadowBatch: true,
   });
   const cave = layout.BEAR_CAVE, baked = '/assets/pine-hollow/baked/rain';

@@ -34,7 +34,7 @@ export function pineLofts(compiler: authorGeometry.SpeciesGeometryCompiler = aut
   function deerPaint(v: VariantDef): Paint {
     const P = paletteColors(DEER_PALETTE, v.tint);
     const { body, bodyDark, grey, greyDark, belly, cream, rump, legDark, nose, muzzle, eyeRing, earIn, antler, antlerTip, hoof, eye } = P;
-    const piebald = Boolean(v.traits?.['piebald']);
+    const piebald = Boolean(v.traits?.piebald);
     const white = srgb(0.92, 0.90, 0.85);
     return (out, x, y, z, _nx, ny, nz, part, t, _a) => {
       const n1 = paintNoise.fbm(x * 2.5 + 3, z * 2.5 + y * 1.7, 3);
@@ -97,8 +97,8 @@ export function pineLofts(compiler: authorGeometry.SpeciesGeometryCompiler = aut
   }
 
   function buildDeer(v: VariantDef, _rng: Rng): AnimalSpecies {
-    const stag = Boolean(v.traits?.['antlers']);
-    const antlerScale = Number(v.traits?.['antlerScale'] ?? 1);
+    const stag = Boolean(v.traits?.antlers);
+    const antlerScale = Number(v.traits?.antlerScale ?? 1);
     setShag(0.005);
     const bones: BoneDef[] = [
       { name: 'body', parent: null, pos: [0, 0.92, -0.05] },
@@ -329,8 +329,8 @@ export function pineLofts(compiler: authorGeometry.SpeciesGeometryCompiler = aut
   }
 
   function buildElk(v: VariantDef, _rng: Rng): AnimalSpecies {
-    const bull = Boolean(v.traits?.['antlers']);
-    const antlerScale = Number(v.traits?.['antlerScale'] ?? 1);
+    const bull = Boolean(v.traits?.antlers);
+    const antlerScale = Number(v.traits?.antlerScale ?? 1);
     // the barrel + legs + tail are the deer's stations scaled up (1.6 wide, 1.63 tall, 1.25 long, radii 1.62);
     // the neck, mane, head, ears and antlers are their own — that is where an elk stops being a big deer
     const KX = 1.6, KY = 1.63, KZ = 1.25, KR = 1.62;

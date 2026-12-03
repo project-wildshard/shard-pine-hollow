@@ -10,12 +10,12 @@ export function timberWholeViews(nodes: readonly Mesh[]): Map<string, { readonly
   const groups = new Map<string, { geometry: BufferGeometry; seen: Uint8Array; triangles: Uint8Array; layout: string; pose: string }>();
   try {
     for (const node of nodes) {
-      const raw: unknown = node.userData['wholePartition'];
+      const raw: unknown = node.userData.wholePartition;
       if (typeof raw !== 'object' || raw === null || !('id' in raw) || typeof raw.id !== 'string') continue;
       const identity = raw.id;
       if (!identities.some(prefix => identity.startsWith(prefix))) continue;
-      const row = parseWholePartition(raw), attrs = parseWholeSourceChannels(node.userData['nativeAttributes']);
-      const layout = JSON.stringify(attrs), pose = JSON.stringify(node.userData['matrix64'] ?? node.userData['instances64']);
+      const row = parseWholePartition(raw), attrs = parseWholeSourceChannels(node.userData.nativeAttributes);
+      const layout = JSON.stringify(attrs), pose = JSON.stringify(node.userData.matrix64 ?? node.userData.instances64);
       let group = groups.get(row.id);
       if (group === undefined) {
         const geometry = new BufferGeometry();
