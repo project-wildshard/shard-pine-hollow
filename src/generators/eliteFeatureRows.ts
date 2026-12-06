@@ -58,7 +58,7 @@ export const ELITE_FEATURE_ROWS: { step: string; version: number; legacy: { vers
         { id: 'roarPhase2', tell: 'ring', activeCue: 'roarPhase2', row: { ...PINE_STRIKES.roarPhase2, cooldown: 0 }, trauma: 0.4, stun: 1.3 }, { id: 'swipe', row: PINE_STRIKES.swipe, trauma: 0.35, stun: 0 }] : []),
       ...(rivals ? [{ id: 'rival', tell: 'lane', row: PINE_LANES.rival, trauma: 0.35, stun: 0 }] : []),
     ]).map(eliteBlow);
-    const script = { id: `pine.elite.${def.id}`, abi: '1.0', side: 'sim', source: `behaviour/elites/${sourceFiles[def.id]}.as`, module: `blobs/wasm/${'0'.repeat(64)}.wasm`,
+    const script = { id: `pine.elite.${def.id}`, abi: '2.0', side: 'sim', source: `behaviour/elites/${sourceFiles[def.id]}.as`, module: `blobs/wasm/${'0'.repeat(64)}.wasm`,
       binding: { spawnGroup: `pine.elite.${def.id}` }, pages: 1, onFail: 'hold', tick: 10, on: ['start', 'tick', 'signal'],
       reads: ['x', 'z', 'yaw', 'alive', 'hpShare', 'distance', 'nearestPlayer', 'field', 'random', 'groundHeight', 'strikeState', 'spawnGroupAlive'],
       commands: ['spawn', 'move', 'strike', 'stop', 'field', 'cue', 'channel'],

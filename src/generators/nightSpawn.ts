@@ -18,7 +18,7 @@ const sites = [...slots.slice(0,4).map(row=>({id:row.id,slot:row.id,face:'player
 const spawns = [...slots.slice(0,4).flatMap(slot=>species.map(kind=>({id:`${slot.id}.${kind.id}`,species:kind.id,site:slot.id}))),...spec.race.map((row,i)=>({id:`race.${i}`,species:row.kind,site:`race.${i}`}))];
 const slotState = (name:string,type:string,def:number|boolean,min?:number,max?:number)=>({name,type,default:def,scope:'binding',...(min===undefined?{}:{min}),...(max===undefined?{}:{max})});
 const script = {
- id:'pine.night',abi:'1.0',side:'sim',source:'behaviour/night.as',module:`blobs/wasm/${'0'.repeat(64)}.wasm`,binding:{shard:true},pages:1,onFail:'hold',tick:10,on:['start','tick'],
+ id:'pine.night',abi:'2.0',side:'sim',source:'behaviour/night.as',module:`blobs/wasm/${'0'.repeat(64)}.wasm`,binding:{shard:true},pages:1,onFail:'hold',tick:10,on:['start','tick'],
  reads:['x','z','alive','hpShare','distance','nearestPlayer','field','flag','groundHeight','moving','radial'],commands:['spawn','despawn','move','stop','field','flag','cue','channel'],
  actors:Object.fromEntries(slots.map(row=>[row.id,row.id])),spawns:Object.fromEntries(spawns.map(row=>[row.id,row.id])),
  moves:{escape:'night.escape',listen:'night.listen'},fields:Object.fromEntries(fields.map(row=>[row.id,row.id])),

@@ -28,6 +28,8 @@ import shelterLook from '../data/populationShelter.json' with { type: 'json' };
 import { POPULATION_ROSTER } from './population';
 import { NIGHT_SPAWN, nightRegistries } from './nightSpawn';
 import { numericContract } from '@wildshard/format/numericFrameV2';
+import { decisionContract } from '@wildshard/format/decisionFrameV2';
+import { parseDecisionScripts } from '@wildshard/format/decisionScripts';
 import { scriptV2Revisions } from '@wildshard/sdk/decisionScripts';
 import persistence from '../data/persistence.json' with {type:'json'};
 import { wildlifeDraw } from './wildlifeDraw';
@@ -205,7 +207,7 @@ async function nightModule(ctx: ProjectGenerationContext) {
   const bytes = files.get('night.wasm'), row = files.get('night.json');
   if (bytes === undefined || row === undefined || files.size !== 2) throw new Error('Missing Pine night bytes');
   const script: unknown = JSON.parse(new TextDecoder().decode(row));
-  const blob = nameBlob('behaviour/night.wasm', 'wasm', bytes, { critical: true, script: { abi: 1, pages: 1 } });
+  const blob = nameBlob('behaviour/night.wasm', 'wasm', bytes, { critical: true, script: rowContract(script) });
   if (typeof script !== 'object' || script === null || !('module' in script) || script.module !== blob.file.path) throw new Error('Pine night module differs from its row');
   return { blob, row: { ...NIGHT_SPAWN, script, bytes: '' } };
 }
@@ -226,6 +228,13 @@ async function clockDirector(ctx: ProjectGenerationContext) {
   const blob = nameBlob('behaviour/director.wasm', 'wasm', bytes, { script: numericContract(DIRECTOR_PAGES) });
   if (blob.file.hash !== directorData.module) throw new Error('Pine clock author module hash differs; update its declaration deliberately');
   return blob;
+}
+
+/** A compiled decision row's module contract: ABI v2's decision frame for a '2.0' row (WASM-HOST H13), else ABI 1's. */
+function rowContract(script: unknown) {
+  const [row] = parseDecisionScripts([script]);
+  if (row === undefined) throw new Error('Missing compiled Pine decision row');
+  return row.abi === '2.0' ? decisionContract(row) : { abi: 1 as const, pages: row.pages };
 }
 
 /** The clock director's `sim/modules` row: its ABI v2 numeric contract, as pastel-plain declares its behaviour. */
@@ -291,7 +300,7 @@ async function eliteModules(ctx: ProjectGenerationContext) {
     const bytes = files.get(`${fight.def.id}.wasm`), row = files.get(`${fight.def.id}.json`);
     if (bytes === undefined || row === undefined) throw new Error(`Missing Pine elite ${fight.def.id} bytes`);
     const script: unknown = JSON.parse(new TextDecoder().decode(row));
-    const blob = nameBlob(`behaviour/elites/${fight.def.id}.wasm`, 'wasm', bytes, { critical: true, script: { abi: 1, pages: 1 } });
+    const blob = nameBlob(`behaviour/elites/${fight.def.id}.wasm`, 'wasm', bytes, { critical: true, script: rowContract(script) });
     if (typeof script !== 'object' || script === null || !('module' in script) || script.module !== blob.file.path) throw new Error(`Pine elite ${fight.def.id} module differs from its row`);
     blobs.push(blob); fights.push({ ...fight, program: { ...fight.program, script, bytes: '' } });
   }
