@@ -14,10 +14,11 @@ Run from the repo root.
   existing bounded wait and complete retained-suite checks.
 - `pnpm test`: `node:test` on `src/**/*.test.ts`, run as .ts by Node's type stripping.
 - `pnpm test:hooks`: the `.githooks/` suite (CI, and pre-commit when hooks change).
-- `node --test test/ci/director-shadow.test.mjs`: compile actual shipping
-  and shadow director AS through installed public SDK APIs, then compare
-  real admitted events and restored continuations. CI only, not hooks;
-  the shadow module never replaces shipping gameplay or changes wire.
+- `node --test test/ci/director-v2.test.mjs`: compile the clock director
+  on ABI v2's numeric frame and its ABI v0 reference
+  (`test/fixtures/director.v0.as`), then play both through the real
+  DirectorLane and compare every event across a snapshot and restore.
+  CI only, not hooks.
 - `pnpm lint:fix` / `pnpm format`: the hooks only check; these fix.
 - `node kit/cli/main.ts --help`: the CLI without installing it.
 - `pnpm md:wrap`: rewraps Markdown prose to ~72 columns.

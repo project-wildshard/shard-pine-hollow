@@ -133,8 +133,8 @@ jobs:
         run: node --import @wildshard/sdk/headless/scripts/sim-node-loader.mjs --test test/ci/channel-values.test.mjs
       - name: Native floor byte and value preservation
         run: node --import @wildshard/sdk/headless/scripts/sim-node-loader.mjs --test test/ci/native-floor.test.mjs
-      - name: Prove real shipping and shadow director parity
-        run: node --test test/ci/director-shadow.test.mjs
+      - name: Run the clock director on ABI v2 against its v0 build
+        run: node --test test/ci/director-v2.test.mjs
       - name: Execute every preserved authored script port
         run: node --test test/ci/script-ports.test.mjs
       # On a push, the ring-2-content job below builds the products once and

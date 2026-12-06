@@ -16,8 +16,8 @@ test('every non-director authored AS body is enrolled without stale copied sourc
     for (const [file, source] of port.input.authored) sources.set(file, source);
   }
   const root = 'src/behaviour';
-  // The existing mandatory director-shadow case owns both director bodies.
-  const actual = readdirSync(root, { recursive: true }).filter(name => name.endsWith('.as') && !['director.as', 'directorV2.as'].includes(name)).sort();
+  // The director is a numeric v2 script (WASM-HOST H13); test/ci/director-v2.test.mjs owns it.
+  const actual = readdirSync(root, { recursive: true }).filter(name => name.endsWith('.as') && name !== 'director.as').sort();
   const actualSources = new Set(actual.map(name => readFileSync(`${root}/${name}`, 'utf8')));
   for (const name of actual) assert.equal(sources.get(name.replace(/\.as$/u, '.ts')), readFileSync(`${root}/${name}`, 'utf8'), `Missing or stale authored enrollment: ${name}`);
   for (const source of sources.values()) assert.ok(actualSources.has(source), 'Every captured body must be actual owner AS, including virtual aliases');

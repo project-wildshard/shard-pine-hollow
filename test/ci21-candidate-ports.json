@@ -117,7 +117,10 @@
       "originalTests": [
         "pine-hollow ships one raw director and admits its original native factory"
       ],
-      "fixtureBlob": "9cde2a0fd29cee93df3082096e892373e72440b4"
+      "fixtureBlob": "9cde2a0fd29cee93df3082096e892373e72440b4",
+      "caseAdaptations": [
+        "WASM-HOST H13: the clock director is an ABI v2 numeric script, so its compiler support compiles it with compileNumericScriptV2 as the product does; the case and its assertions are unchanged (opus-wasm-core, 2026-12-06)."
+      ]
     },
     {
       "sourcePath": "test/pine-ammunition-verbs.test.ts",
@@ -329,7 +332,7 @@
     },
     {
       "targetPath": "test/fixtures/headless/pine-director-compile.ts",
-      "targetBlob": "944bebf360be97bc696e1c2808f45f2ae1f8be9c"
+      "targetBlob": "d37983826c987af64bdb00bfc3fd1261a7f251aa"
     },
     {
       "targetPath": "test/fixtures/headless/pine-native-oracle.ts",

@@ -1,36 +1,29 @@
-import { inputs, clock, incomingEvents } from "./wildshard-director";
-// SF24 night watch and dawn decisions; sky interpolation, lanterns and reward views remain trusted G51 recipes.
-export function abi_version(): i32 { return 0; }
-export function init(lo: i32, hi: i32): void {}
-export function in_ptr(): i32 { return 16384; }
-export function in_cap(): i32 { return 4096; }
-export function out_ptr(): i32 { return 24576; }
-export function out_cap(): i32 { return 8; }
-let count: i32 = 0;
-let dawn: f64 = -1;
-export function out_count(): i32 { return count; }
-@external("env", "query") declare function query(kind: i32, request: i32, response: i32): i32;
-@inline function parameter(i: i32): f64 { return load<f64>(8192+i*8); }
-function event(type: i32, value: f64 = 0): void {
-  const o = 24576+count*40;
-  store<f64>(o,3); store<f64>(o+8,type); store<f64>(o+16,clock.self); store<f64>(o+24,value); store<f64>(o+32,0); count++;
-}
-export function on_tick(): void {
-  count = 0;
-  if (query(410,4096,8192) !== 6) unreachable();
-  let nightRequest = inputs.nightRequest === 1, dawnRequest = inputs.dawnRequest === 1;
-  const incoming = i32(f64(incomingEvents.count));
-  for (let i = 0; i < incoming; i++) {
-    const kind = incomingEvents.type(i);
-    if (kind === 9181) nightRequest = true;
-    else if (kind === 9182) dawnRequest = true;
+// WASM-HOST H13: the SF24 night watch and dawn on ABI v2 (the numeric frame); sky interpolation, lanterns and reward
+// views remain trusted G51 recipes. The dawn clock, a global under ABI v0, is state slot 0 as dawn + 1 (a fresh slot is
+// 0, the clock's -1). Inputs: [tick, dt, 0, self, 0, 0, nightRequest, dawnRequest, seen, hasClock, night]. Parameters
+// (query 410, six): sunriseAt, lanternsAt, captionAt, finishAt, nightValue, sunriseValue.
+import * as n from './sdk/as/wsNumeric';
+function event(type: f64, value: f64 = 0): void { n.effect(3, type, n.input(3), value, 0); }
+export function onTick(): void {
+  const answered = n.query(410);
+  if (answered == 0) return; // a miss: the host answers and steps again
+  if (answered != 6) unreachable();
+  let nightRequest = n.input(6) == 1, dawnRequest = n.input(7) == 1;
+  for (let i = 0; i < n.events(); i++) {
+    const kind = n.eventType(i);
+    if (kind == 9181) nightRequest = true;
+    else if (kind == 9182) dawnRequest = true;
   }
-  if (nightRequest) { event(9161); if (inputs.night < 0.5 && inputs.hasClock === 1) event(9162, parameter(4)); }
-  if (dawnRequest && dawn < 0 && inputs.seen === 0) { dawn = 0; event(9163); }
-  if (clock.tick === 0 || dawn < 0) return;
-  const was = dawn; dawn += clock.dt;
-  if (was < parameter(0) && dawn >= parameter(0) && inputs.hasClock === 1) event(9164, parameter(5));
-  if (was < parameter(1) && dawn >= parameter(1)) event(9165);
-  if (was < parameter(2) && dawn >= parameter(2)) event(9166);
-  if (was < parameter(3) && dawn >= parameter(3)) { event(9167); dawn = -1; }
+  const hasClock = n.input(9) == 1;
+  let dawn = n.state(0) - 1;
+  if (nightRequest) { event(9161); if (n.input(10) < 0.5 && hasClock) event(9162, n.reply(4)); }
+  if (dawnRequest && dawn < 0 && n.input(8) == 0) { dawn = 0; event(9163); }
+  if (n.input(0) != 0 && dawn >= 0) {
+    const was = dawn; dawn += n.input(1);
+    if (was < n.reply(0) && dawn >= n.reply(0) && hasClock) event(9164, n.reply(5));
+    if (was < n.reply(1) && dawn >= n.reply(1)) event(9165);
+    if (was < n.reply(2) && dawn >= n.reply(2)) event(9166);
+    if (was < n.reply(3) && dawn >= n.reply(3)) { event(9167); dawn = -1; }
+  }
+  n.setState(0, dawn + 1);
 }
