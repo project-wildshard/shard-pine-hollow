@@ -1,15 +1,14 @@
 // WASM-HOST H13: the clock director runs on ABI v2's numeric frame. Built from the authored source as the build builds
 // it, it is the declared module, exports ws_step and never ABI v0's on_tick, and through the real DirectorLane it
-// publishes what the ABI v0 build (test/fixtures/director.v0.as) did, tick for tick and value for value: the night
-// request by flag and by event, the dawn and its four beats, across a snapshot and restore in the middle of the dawn.
+// publishes the night request by flag and by event, the dawn and its four beats, and the same lines across a snapshot
+// and restore in the middle of the dawn. H26: ABI v0's compiler is gone, so the v0 build it once matched tick for tick
+// is retired; the beat sequence below is what that build published.
 import '@wildshard/sdk/headless/scripts/sim-node-loader.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const { compileNumericScriptV2 } = await import('@wildshard/sdk/numericScriptV2');
-const { compileScript } = await import('@wildshard/sdk/compileScript');
-const { generateDirectorAbi } = await import('@wildshard/sdk/directorAbi');
 const { hashImmutableBytes } = await import('@wildshard/format/immutable');
 const { parseDirector } = await import('@wildshard/format/director');
 const { DirectorLane } = await import('@wildshard/sdk/internal/engine/game/plugin/director');
@@ -17,7 +16,6 @@ const { DirectorLane } = await import('@wildshard/sdk/internal/engine/game/plugi
 const raw = JSON.parse(readFileSync('src/data/director.json', 'utf8'));
 const declaration = parseDirector(raw);
 const v2 = await compileNumericScriptV2('director', { 'director.ts': readFileSync('src/behaviour/director.as', 'utf8') }, { pages: 1 });
-const v0 = await compileScript(readFileSync('test/fixtures/director.v0.as', 'utf8'), { maximumPages: 1, sources: { 'wildshard-director.ts': generateDirectorAbi(raw) } });
 const lane = bytes => new DirectorLane({ ...declaration, module: hashImmutableBytes(bytes) }, bytes, 77);
 
 /** Night by flag at 10 (dark already, so no night.start), night by event at 40 (light), dawn at 70, seen dawn refused. */
@@ -41,14 +39,14 @@ test('the director is the declared ABI v2 numeric module', () => {
   assert.ok(!exported.includes('on_tick'));
 });
 
-test('the v2 director publishes what v0 did, through a snapshot and restore', () => {
-  const [a, b] = [lane(v0), lane(v2)];
+test('the v2 director publishes its beats, and the same lines across a snapshot and restore', () => {
+  const [a, b] = [lane(v2), lane(v2)];
   const first = play(a, 0, 100);
   assert.deepEqual(play(b, 0, 100), first);
-  const [c, d] = [lane(v0), lane(v2)];
-  c.restore(a.snapshot()); d.restore(b.snapshot());
-  const rest = play(c, 100, 500);
-  assert.deepEqual(play(d, 100, 500), rest);
+  const restored = lane(v2);
+  restored.restore(b.snapshot());
+  const rest = play(a, 100, 500);
+  assert.deepEqual(play(restored, 100, 500), rest);
   assert.deepEqual([...first, ...rest].map(line => line.split(' ')[1]), ['night.consume', 'night.consume', 'night.start', 'dawn.start',
     'dawn.sunrise', 'dawn.lanterns', 'dawn.caption', 'dawn.finish', 'dawn.start', 'dawn.sunrise', 'dawn.lanterns', 'dawn.caption', 'dawn.finish']);
 });

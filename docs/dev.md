@@ -15,27 +15,13 @@ Run from the repo root.
 - `pnpm test`: `node:test` on `src/**/*.test.ts`, run as .ts by Node's type stripping.
 - `pnpm test:hooks`: the `.githooks/` suite (CI, and pre-commit when hooks change).
 - `node --test test/ci/director-v2.test.mjs`: compile the clock director
-  on ABI v2's numeric frame and its ABI v0 reference
-  (`test/fixtures/director.v0.as`), then play both through the real
-  DirectorLane and compare every event across a snapshot and restore.
+  on ABI v2's numeric frame and play it through the real DirectorLane,
+  checking its beats across a snapshot and restore.
   CI only, not hooks.
 - `pnpm lint:fix` / `pnpm format`: the hooks only check; these fix.
 - `node kit/cli/main.ts --help`: the CLI without installing it.
 - `pnpm md:wrap`: rewraps Markdown prose to ~72 columns.
 - `src/scripts/.kit/ask-new.sh "<Jake's words>"`: opens an ask (`docs/tasks/asks/README.md`).
-
-The preserved script-port proof runs independently of a whole cook:
-
-```sh
-node --experimental-transform-types --test test/ci/script-ports.test.mjs
-```
-
-It executes all twelve non-director ports through both admitted adapters,
-including long streams and saved continuations, then recompiles each
-shipping wrapper to check compiler isolation. Every actual authored body
-must be enrolled; the existing director proof owns the other two bodies.
-Each case keeps a 9.5-second cap, outside hooks. Shipping AS and the wire
-stay unchanged; these tests never select ABI2 for a shipped product.
 
 The explicit CI-only route proof runs after a real build:
 
