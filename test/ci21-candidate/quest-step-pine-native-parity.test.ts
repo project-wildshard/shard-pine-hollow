@@ -47,8 +47,12 @@ const witness = (mode: string): ReturnType<typeof pineWitness> => pineWitness(mo
     try {
       const fixture = legacy[slug], owner = resident.host.adapters.get(fixture.adapter);
       if (owner === undefined) throw new Error('Missing existing quest save owner');
+      // W17 (WASM-HOST H13): the dawn clock was saved by the v0 stage director, an older script contract, so it restarts at
+      // its declared start (engine ed8a9de4b); every other part keeps its exact bytes
+      const dawn = v.parse(v.object({ dawn: v.string() }), owner.snapshot()).dawn;
+      const restarted = (state: unknown): unknown => ({ ...v.parse(v.record(v.string(), v.unknown()), state), dawn });
       owner.restore(v.parse(SavedValue, fixture.state));
-      expect(JSON.stringify(owner.snapshot())).toBe(fixture.bytes);
+      expect(JSON.stringify(owner.snapshot())).toBe(JSON.stringify(restarted(JSON.parse(fixture.bytes))));
       expect(resident.effects).toEqual([]);
       if (slug === 'pine-hollow') {
         // Saves made between bends retain the original wire, without entering
@@ -56,7 +60,7 @@ const witness = (mode: string): ReturnType<typeof pineWitness> => pineWitness(mo
         for (const mode of ['none', 'stare', 'trot', 'gone']) {
           const state = { ...legacy['pine-hollow'].state, stag: { i: 2, mode, t: 0.8 } };
           owner.restore(v.parse(SavedValue, state));
-          expect(owner.snapshot()).toEqual(state);
+          expect(owner.snapshot()).toEqual(restarted(state));
           expect(resident.effects).toEqual([]);
         }
         const requests = vi.spyOn(ReturnProgram.prototype, 'project');

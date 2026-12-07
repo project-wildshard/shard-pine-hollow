@@ -192,7 +192,7 @@
       "sourcePath": "test/quest-step-pine-native-parity.test.ts",
       "sourceBlob": "7529406c63678471a93c88ac4d132363d7f3c22b",
       "targetPath": "test/ci21-candidate/quest-step-pine-native-parity.test.ts",
-      "targetBlob": "15f9c371d6dd3337163235da2d3a42719da61605",
+      "targetBlob": "99c1db339f99c8efe3dcc7cc842756d380ba4a1d",
       "fixturePath": "test/fixtures/quest-step-legacy-saves.json",
       "fixtureBlob": "c5a1c5f5ca9c6ba65aaf30068c0416d1402dd246",
       "compilerSupport": [
@@ -206,7 +206,8 @@
       ],
       "changes": "Entire shared Pine specialization, four legacy stag modes, ten lead calls, complete old envelope and all deadlines retained. Entire historical manifest/hash table preserved; historical payloads were absent. One reviewed actual current full-bit baseline is substituted, preserving strict forward regeneration/replay, not claiming historical full-state compatibility. Named timing drift is explicitly unresolved.",
       "caseAdaptations": [
-        "Deliberate current-source full-bit checkpoint migration; complete historical manifest/hash table retained. Fixed8k/16k/24k fences and all named gameplay conditions, original controller and native save envelope remain. Historical payloads are absent from the source repository; no claim of old/current full-state equality. Every fresh runtime generation still compares the complete current manifest and all compressed payload hashes. See pine-checkpoint-capture.json and the independent review."
+        "Deliberate current-source full-bit checkpoint migration; complete historical manifest/hash table retained. Fixed8k/16k/24k fences and all named gameplay conditions, original controller and native save envelope remain. Historical payloads are absent from the source repository; no claim of old/current full-state equality. Every fresh runtime generation still compares the complete current manifest and all compressed payload hashes. See pine-checkpoint-capture.json and the independent review.",
+        "WASM-HOST H13 (W17): the legacy envelope's dawn clock, saved by the v0 stage director, restarts at its declared start (engine ed8a9de4b); every other part keeps its exact bytes"
       ]
     }
   ],
@@ -312,7 +313,7 @@
     },
     {
       "targetPath": "test/ci21-candidate/quest-step-pine-native-parity.test.ts",
-      "targetBlob": "15f9c371d6dd3337163235da2d3a42719da61605"
+      "targetBlob": "99c1db339f99c8efe3dcc7cc842756d380ba4a1d"
     },
     {
       "targetPath": "test/fake/simMismatch.ts",
@@ -420,7 +421,7 @@
     },
     {
       "targetPath": "test/proof/pine-hollow/checkpoints/manifest.json",
-      "targetBlob": "b3006c16adfc029693388205245ef4c47a6f72c7"
+      "targetBlob": "6ec7e92d41fd24c900c97b3287a9719afc8be7ef"
     },
     {
       "targetPath": "test/proof/pine-hollow/controller.ts",
