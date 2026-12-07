@@ -11,7 +11,7 @@ import { EXPLORER_CATALOGUE } from './explorerCatalogue';
 import { CHAPTER_DIRECTOR } from './chapterDirector';
 import { pageLife } from './pageLife';
 import { pineAmbientPerches } from './perchInputs';
-import { returnGuest, returnRegistries, type ReturnGuestName } from './returnPrograms';
+import { returnGuest, returnRegistries } from './returnPrograms';
 import { PLACE_SETS } from './placeSets';
 import coverAppearance from '../data/coverAppearance.json' with { type: 'json' };
 import { pineKeyedSky } from './bake-keyed-sky.mjs';
@@ -52,7 +52,7 @@ import { PINE_LANTERN_PAGE } from './questPageInteractions';
 import { PINE_QUEST_SERVICES, PINE_MILL_DOOR } from './questConsequences';
 import {CabinSeedsSchema,parseFloorRows,PoolGroundSchema} from './sections';
 import { NATIVE_ASSEMBLY_DATA_SCHEMA } from '@wildshard/format/nativeAssembly';
-import { nameBlob, emitNamedBlobs, serverBlob, type BlobSourceOptions, type NamedBlob, type NamedBlobKind, type NativeAssemblyPlan, type ServerBlob } from '@wildshard/sdk/blobs';
+import { nameBlob, emitNamedBlobs, serverBlob, type BlobSourceOptions, type NamedBlobKind, type NativeAssemblyPlan, type ServerBlob } from '@wildshard/sdk/blobs';
 import { pineTreeRest } from './bake-tree-rest.mjs';
 import { NAVMESH_SOURCE, TERRAIN_SOURCE, type PineSources } from './pineSources';
 import { readPineSources } from './programSources';
@@ -157,31 +157,6 @@ export async function staticOutput(sources: PineSources, readImagePixels: Projec
 }
 
 
-/** Compile a declared return guest (`life`, which carries the shelter since SERVER-PARITY SS11, or the page's `ambient`)
- *  through injected capabilities, without source-tree byte handoffs (GR8: the retired bake-life.mjs / bake-shelter.mjs
- *  rows live in returnPrograms.ts; the compiled row names the module). Exported for its
- *  producer proof (test/pine-life-authoring), which compiles the guest alone, not the whole output. */
-export async function returnModule(ctx: ProjectGenerationContext, name: ReturnGuestName): Promise<Omit<NamedBlob, 'script'> & { readonly script: object }> {
-  const compiler = ctx.compileDecisionRows;
-  if (compiler === undefined) throw new Error('Pine return modules need decision-row compilation');
-  const guest = returnGuest(name);
-  const files = await ctx.cached({ id: `${name}-program`, inputs: guest.sources }, async inputs => {
-    const authored = new Map([...inputs].map(([file, bytes]) => [file, new TextDecoder('utf-8', { fatal: true }).decode(bytes)]));
-    const built = await compiler([guest.row], returnRegistries(guest.row), authored, { asLineCeiling: 2130 });
-    const row = built.rows[0], blob = built.blobs[0];
-    if (row === undefined || blob === undefined || built.rows.length !== 1 || built.blobs.length !== 1 ||
-      row.id !== guest.row.id || row.pages !== guest.row.pages) throw new Error(`Pine ${name} metadata is stale`);
-    return new Map([[`${name}.wasm`, blob.bytes], [`${name}.json`, new TextEncoder().encode(encodeCanonicalJson(row))]]);
-  });
-  const bytes = files.get(`${name}.wasm`), row = files.get(`${name}.json`);
-  if (bytes === undefined || row === undefined || files.size !== 2) throw new Error(`Missing ${name} bytes`);
-  const script: unknown = JSON.parse(new TextDecoder().decode(row));
-  // a sim module is critical (the server runs it); a view module is a render library file only the page fetches
-  const blob = nameBlob(`behaviour/pine.${name}.wasm`, 'wasm', bytes, { critical: guest.row.side !== 'view', script: { abi: 1, pages: 1 } });
-  if (typeof script !== 'object' || script === null || !('module' in script) || script.module !== blob.file.path) throw new Error(`Pine ${name} module differs from metadata`);
-  return { ...blob, script };
-}
-
 /** GR8 (B5, G20a): the contract guest from its authored sources, as the retired bake-contracts.mjs compiled it.
  *  WASM-HOST H13: it runs as its v2 projection; quests/contracts.json carries the program with no bytes, and the board
  *  borrows the loan through ownContractCatalogue. */
@@ -242,35 +217,34 @@ function directorModuleRow(hash: string) {
   return { id: 'pine.clock', module: `blobs/wasm/${hash}.wasm`, side: 'sim' as const, ...numericContract(DIRECTOR_PAGES) };
 }
 
-/** A return program run as its v2 projection (WASM-HOST H13), as shard-nalati's kokpar and weather are: the v1 row and
- *  module stay only as the witness the v2 module names, a `bin` file beside it. */
+/** A return program run as its v2 projection (WASM-HOST H13), as shard-nalati's kokpar and weather are. The program's
+ *  script names the v2 module, the one module it ships; no ABI-1 witness ships (sdk 0.9.19). */
 export interface ProjectedReturn {
   readonly program: { readonly script: { readonly id: string; readonly module: string }; readonly bytes: ''; readonly v2: { readonly artifact: { readonly hash: string; readonly pages: number; readonly ioBytes: number } } };
   readonly files: ReturnType<typeof emitNamedBlobs>;
 }
-export async function projectedReturn(ctx: ProjectGenerationContext, step: { id: string; name: string; inputs: readonly string[]; row: unknown; registries: Parameters<NonNullable<ProjectGenerationContext['compileReturnProjection']>>[1]; asLineCeiling: number }): Promise<ProjectedReturn> {
+export async function projectedReturn(ctx: ProjectGenerationContext, step: { id: string; name: string; inputs: readonly string[]; row: unknown; side?: 'sim' | 'view'; registries: Parameters<NonNullable<ProjectGenerationContext['compileReturnProjection']>>[1]; asLineCeiling: number }): Promise<ProjectedReturn> {
   const project = ctx.compileReturnProjection;
   if (project === undefined) throw new Error(`Pine ${step.name} needs the injected projection compiler`);
   const files = await ctx.cached({ id: `${step.id}-projection`, inputs: step.inputs }, async inputs => {
     const authored = new Map([...inputs].map(([file, bytes]) => [file, new TextDecoder('utf-8', { fatal: true }).decode(bytes)]));
-    const dual = await project(step.row, step.registries, authored, { asLineCeiling: step.asLineCeiling });
-    const program = { script: dual.legacy.script, bytes: '', v2: { ...dual.candidate, bytes: '' } };
-    return new Map([[`${step.name}.json`, new TextEncoder().encode(encodeCanonicalJson(program))], [`${step.name}.wasm`, dual.binary], [`${step.name}-witness.bin`, dual.witness]]);
+    const built = await project(step.row, step.registries, authored, { asLineCeiling: step.asLineCeiling });
+    return new Map([[`${step.name}.json`, new TextEncoder().encode(encodeCanonicalJson(built.program))], [`${step.name}.wasm`, built.binary]]);
   });
-  const document = files.get(`${step.name}.json`), binary = files.get(`${step.name}.wasm`), witness = files.get(`${step.name}-witness.bin`);
-  if (files.size !== 3 || document === undefined || binary === undefined || witness === undefined) throw new Error(`Missing Pine ${step.name} projection`);
+  const document = files.get(`${step.name}.json`), binary = files.get(`${step.name}.wasm`);
+  if (files.size !== 2 || document === undefined || binary === undefined) throw new Error(`Missing Pine ${step.name} projection`);
   const program = JSON.parse(new TextDecoder().decode(document)) as ProjectedReturn['program'];
-  const artifact = program.v2.artifact, witnessHash = hashImmutableBytes(witness);
-  if (program.script.module !== `blobs/wasm/${witnessHash}.wasm` || artifact.hash !== hashImmutableBytes(binary)) throw new Error(`Pine ${step.name} projection differs from its modules`);
+  const artifact = program.v2.artifact, module = `blobs/wasm/${hashImmutableBytes(binary)}.wasm`;
+  if (program.script.module !== module || artifact.hash !== hashImmutableBytes(binary)) throw new Error(`Pine ${step.name} projection differs from its module`);
   const revisions = scriptV2Revisions();
-  return { program, files: emitNamedBlobs([nameBlob(`behaviour/pine.${step.name}-witness.bin`, 'bin', witness, { critical: true }),
-    nameBlob(`behaviour/pine.${step.name}.wasm`, 'wasm', binary, { dependencies: [witnessHash], critical: true,
-      script: { abi: 2, lane: 'project', pages: artifact.pages, ioBytes: artifact.ioBytes, compilerRevision: revisions.compiler, admissionRevision: revisions.admission } })]) };
+  // every declared ABI-2 module is critical, view ones too (the build admits them only so)
+  return { program, files: emitNamedBlobs([nameBlob(`behaviour/pine.${step.name}.wasm`, 'wasm', binary, { critical: true,
+    script: { abi: 2, lane: 'project', pages: artifact.pages, ioBytes: artifact.ioBytes, compilerRevision: revisions.compiler, admissionRevision: revisions.admission } })]) };
 }
 /** A projection's `actors/return-scripts` row, as shard-nalati lists its projections. */
-function projectionRow(id: string, program: ProjectedReturn['program']) {
+function projectionRow(id: string, program: ProjectedReturn['program'], side: 'sim' | 'view' = 'sim') {
   const revisions = scriptV2Revisions(), artifact = program.v2.artifact;
-  return { id, module: `blobs/wasm/${artifact.hash}.wasm`, side: 'sim' as const, abi: 2 as const, lane: 'project' as const, pages: artifact.pages, ioBytes: artifact.ioBytes,
+  return { id, module: `blobs/wasm/${artifact.hash}.wasm`, side, abi: 2 as const, lane: 'project' as const, pages: artifact.pages, ioBytes: artifact.ioBytes,
     compilerRevision: revisions.compiler, admissionRevision: revisions.admission };
 }
 
@@ -339,7 +313,7 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   const sources = await readPineSources(ctx);
   lendCabinPacking(sources, shapes => cachedCompactShapes(ctx, shapes));
   const { output, platformRows } = await outputRows(sources, ctx.readImagePixels, ctx.encodeGainKey);
-  const lifeGuest = returnGuest('life'), life = await projectedReturn(ctx, { id: 'life', name: 'life', inputs: lifeGuest.sources, row: lifeGuest.row, registries: returnRegistries(lifeGuest.row), asLineCeiling: 2130 }), ambient = await returnModule(ctx, 'ambient'), birds = await phoneBirdsAtlasOutput(ctx), client = await pineClientBlobs(ctx), contracts = await contractModule(ctx), night = await nightModule(ctx), clock = await clockDirector(ctx), elites = await eliteModules(ctx), journal = emitNamedBlobs((await pineJournal(ctx)).blobs), king = await pineKingKit(ctx), kingFiles = emitNamedBlobs([king.blob, roamingCombatBlob(king.rows)]), flock = await pineBirds(ctx), people = await pineNpcSkins(ctx);
+  const lifeGuest = returnGuest('life'), life = await projectedReturn(ctx, { id: 'life', name: 'life', inputs: lifeGuest.sources, row: lifeGuest.row, registries: returnRegistries(lifeGuest.row), asLineCeiling: 2130 }), ambientGuest = returnGuest('ambient'), ambient = await projectedReturn(ctx, { id: 'ambient', name: 'ambient', inputs: ambientGuest.sources, row: ambientGuest.row, side: 'view', registries: returnRegistries(ambientGuest.row), asLineCeiling: 2130 }), birds = await phoneBirdsAtlasOutput(ctx), client = await pineClientBlobs(ctx), contracts = await contractModule(ctx), night = await nightModule(ctx), clock = await clockDirector(ctx), elites = await eliteModules(ctx), journal = emitNamedBlobs((await pineJournal(ctx)).blobs), king = await pineKingKit(ctx), kingFiles = emitNamedBlobs([king.blob, roamingCombatBlob(king.rows)]), flock = await pineBirds(ctx), people = await pineNpcSkins(ctx);
   // GR8 G32: the forest trees' rest pool, a critical file in the shard file (was the pine-tree-rest job's public GLB)
   // iPhone downloads I2: the rest pool's 84 named shapes each on their own 16-bit grid (compactPhoneGlb `each`); the rest
   // pool reads every node back to identity-space float32 (identitySpaceGeometry)
@@ -357,20 +331,20 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   // WASM-HOST H13: the life row runs its v2 projection; every file that writes it carries v2
   const lifeProgram = life.program;
   // SERVER-PARITY SS11: page.life runs the ambient view row; the quest's lead and secret keep the sim row both sides run
-  const ambientProgram = { script: ambient.script, bytes: '' };
+  const ambientProgram = ambient.program;
   // D97: the quest page's chapter runs the compiled lead as the quest runtime does (the static page names its unset module)
   const page = emitNamedBlobs([questPageBlob(questPage(sources).PINE_QUEST_PAGE, lifeProgram)]), stale = output.namedFiles.find(file => file.name === 'quests/page-composition.json');
   if (stale === undefined) throw new Error('Pine quest page is missing from the static output');
   const programs = emitNamedBlobs([nameBlob('quests/runtime.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ ...PINE_QUEST_PAYLOAD, lead: { ...PINE_QUEST_PAYLOAD.lead, program: lifeProgram } })), { jsonSchema: registeredJsonSchema('quests/runtime.json') }),
     nameBlob('actors/page-life.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ ...pageLife(await pineAmbientPerches(ctx)), program: ambientProgram })), { jsonSchema: registeredJsonSchema('actors/page-life.json') }),
     nameBlob('actors/shelter.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ step: 'pine.rain-shelter', environment: 'pine.habitat', roster: 'pine.roster', weather: 'pine.air', herdLimit: 512, look: shelterLook, program: lifeProgram })), { jsonSchema: registeredJsonSchema('actors/shelter.json') })]);
-  const namedFiles = [...output.namedFiles.filter(file => file !== stale), ...page.files, ...trees.files, ...heroMaterials.files, ...timberMaterials.files, ...life.files.files, ambient.file, ...birds.files, ...client.files, ...programs.files, ...contracts.files.files, ...elites.files.files, ...journal.files, ...kingFiles.files, ...flock.files.files, ...drawFile.files, ...people.files.files, ...peopleFile.files, night.blob.file, clock.file].sort((a, b) => (a.name ?? '') < (b.name ?? '') ? -1 : (a.name ?? '') > (b.name ?? '') ? 1 : 0);
+  const namedFiles = [...output.namedFiles.filter(file => file !== stale), ...page.files, ...trees.files, ...heroMaterials.files, ...timberMaterials.files, ...life.files.files, ...ambient.files.files, ...birds.files, ...client.files, ...programs.files, ...contracts.files.files, ...elites.files.files, ...journal.files, ...kingFiles.files, ...flock.files.files, ...drawFile.files, ...people.files.files, ...peopleFile.files, night.blob.file, clock.file].sort((a, b) => (a.name ?? '') < (b.name ?? '') ? -1 : (a.name ?? '') > (b.name ?? '') ? 1 : 0);
   const assets = new Map([...output.assets, ...trees.assets, ...heroMaterials.assets, ...timberMaterials.assets, ...birds.assets, ...client.assets, ...programs.assets, ...contracts.files.assets, ...elites.files.assets, ...journal.assets, ...kingFiles.assets, ...flock.files.assets, ...drawFile.assets, ...people.files.assets, ...peopleFile.assets, [night.blob.file.hash, night.blob.bytes], [clock.file.hash, clock.bytes]]);
   for (const [hash, bytes] of life.files.assets) assets.set(hash, bytes);
-  assets.set(ambient.file.hash, ambient.bytes);
+  for (const [hash, bytes] of ambient.files.assets) assets.set(hash, bytes);
   assets.delete(stale.hash); for (const [hash, bytes] of page.assets) assets.set(hash, bytes);
   const sortedAssets = [...assets].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  const platform = emitPlatformSections(new Map<PlatformSectionName, unknown>([...platformRows, ['server/world', PINE_SERVER_WORLD], ['actors/return-scripts', [projectionRow('pine.life.projection', life.program), ambient.script, projectionRow('pine.contracts.projection', contracts.program)]], ['sim/modules', [directorModuleRow(clock.file.hash)]], ['actors/spawn-scripts', [night.row, ...elites.programs]]]));
+  const platform = emitPlatformSections(new Map<PlatformSectionName, unknown>([...platformRows, ['server/world', PINE_SERVER_WORLD], ['actors/return-scripts', [projectionRow('pine.life.projection', life.program), projectionRow('pine.ambient.projection', ambient.program, 'view'), projectionRow('pine.contracts.projection', contracts.program)]], ['sim/modules', [directorModuleRow(clock.file.hash)]], ['actors/spawn-scripts', [night.row, ...elites.programs]]]));
   // I2: the cabin weld builds after control (cabinSceneContribution.ts), so its node shapes leave the library fetched before it;
   // the keyed sky decodes only the keys around the clock's phase (game looks/keyedSky.ts), read on demand, so no key is prefetched
   const skyKeys = output.namedFiles.filter(file => file.name?.startsWith('look/sky/') === true && file.kind === 'bin').map(file => ({ hash: file.hash }));
