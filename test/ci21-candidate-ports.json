@@ -369,7 +369,7 @@
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-capture.json",
-      "targetBlob": "45aa38c5540b00eda45e46cde1d6725e4ff66202"
+      "targetBlob": "9c9a3988dfa85c60ad0200664f7b07d04655879f"
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-provenance.ts",
