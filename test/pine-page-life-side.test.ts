@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { SCRIPT_V1_VIEW_COMMANDS, scriptSideRefusals } from '@wildshard/format/scriptSides';
+import { SCRIPT_VIEW_COMMANDS, scriptSideRefusals } from '@wildshard/format/scriptSides';
 import plan from '../src/data/clientPlan.json' with { type: 'json' };
 import { LIFE_PROGRAM, PAGE_LIFE } from '../src/generators/pageLife';
 import { PINE_QUEST_RUNTIME } from '../src/generators/questRuntime';
@@ -13,6 +13,6 @@ test('page.life runs a view row and Pine has no script side refusal', () => {
   const named = (name: string): unknown => name === page.file ? PAGE_LIFE : undefined;
   expect(scriptSideRefusals(new Map<string, unknown>([['client/plan', plan], ['actors/return-scripts', returns]]), named)).toEqual([]);
   expect(PAGE_LIFE.program.script.side).toBe('view');
-  expect(PAGE_LIFE.program.script.commands.every(command => SCRIPT_V1_VIEW_COMMANDS.has(command as never))).toBe(true);
+  expect(PAGE_LIFE.program.script.commands.every(command => SCRIPT_VIEW_COMMANDS.has(command as never))).toBe(true);
   expect(PINE_QUEST_RUNTIME.lead.program.script).toMatchObject({ id: 'pine.life', side: 'sim' });
 });

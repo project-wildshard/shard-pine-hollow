@@ -3,7 +3,7 @@
 // oxlint-disable-next-line import/no-nodejs-modules -- The check reads the authored sources the build reads.
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { SCRIPT_V1_REFERENCE_KINDS } from '@wildshard/format/decisionScripts';
+import { SCRIPT_REFERENCE_KINDS } from '@wildshard/format/decisionScripts';
 import { compileDecisionScripts } from '@wildshard/sdk/buildDecisionScripts';
 import { parseEliteFeature, spawnRegistries } from '@wildshard/sdk/rows';
 import { KING_DECISION } from '../src/generators/kingDecision';
@@ -16,7 +16,7 @@ interface Row { readonly id: string; readonly abi: string; readonly source: stri
 /** A row's own alias targets, numbered: the names it binds, standing in for the shard's catalogues. */
 function ownRegistries(row: object): Registries {
   const fields = row as Readonly<Record<string, unknown>>;
-  return Object.fromEntries(SCRIPT_V1_REFERENCE_KINDS.flatMap(kind => {
+  return Object.fromEntries(SCRIPT_REFERENCE_KINDS.flatMap(kind => {
     const aliases = fields[kind];
     if (aliases === undefined || aliases === null || typeof aliases !== 'object') return [];
     return [[kind, new Map([...new Set(Object.values(aliases as Record<string, string>))].map((target, index) => [target, index + 1]))]];
