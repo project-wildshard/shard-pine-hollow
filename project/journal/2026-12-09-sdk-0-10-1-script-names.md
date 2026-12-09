@@ -9,3 +9,9 @@ hero (`src/hero.json`: art unchanged, content moved, plus the built world's `loo
 
 Left for the sdk on engine 0.1.130: `pine.ambient`'s view row moves from `abi '1.0'` to `'2.0'` (format 0.91 admits an
 ABI 2 view row; engine 0.1.129 does not read one), and CI's ci21-source goes green once 0.1.130 is deployed.
+
+## The boot baseline on 0.1.129
+
+Ring 2's boot, walk and resume test had no `pine-hollow` row for `0.1.129 linux-x64` (only the content tape's), so
+it failed on every push. The row is the hash CI printed for this product on 4dde6e6. ci21-source stays red until
+the engine pins a shard-format with the new script names (engine 0.1.130, sdk 0.10.2).
