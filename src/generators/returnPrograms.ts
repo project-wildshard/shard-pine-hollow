@@ -34,7 +34,7 @@ const GUESTS: Record<ReturnGuestName, ReturnGuest> = {
     signals: aliases(['shelterScore', 'shelterPlace', 'shelterStep', 'shelterGoal', 'lead', 'secret']),
   } },
   ambient: { sources: ['behaviour/ambient.as'], row: {
-    id: 'pine.ambient', abi: '1.0', side: 'view', module: unset, source: 'behaviour/ambient.as', binding: { shard: true }, pages: 1, onFail: 'hold',
+    id: 'pine.ambient', abi: '2.0', side: 'view', module: unset, source: 'behaviour/ambient.as', binding: { shard: true }, pages: 1, onFail: 'hold',
     on: ['signal'], tick: null, stateVersion: 1, state: [], params: {}, reads: ['field'], commands: ['channel'],
     fields: aliases(['now', 'minimum', 'maximum', 'draw', 'scale', 'kill', 'arrival', 'harvest', 'site', 'visit', 'distance', 'reach', 'giveUp', 'present', 'night', 'combat']),
     channels: aliases(['arrival', 'gather', 'remove', 'fade', 'dim', 'eligible']),
