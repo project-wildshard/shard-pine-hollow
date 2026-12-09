@@ -2,20 +2,25 @@ import { beforeAll, expect, test } from 'vitest';
 import mainSource from '../src/behaviour/contracts.as?raw';
 import randomSource from '../src/behaviour/contractsRandom.as?raw';
 import rulesSource from '../src/behaviour/contractsRules.as?raw';
-import { compileDecisionScripts } from '@wildshard/sdk/buildDecisionScripts';
+import { compileReturnProjectionV2 } from '@wildshard/sdk/returnProjectionV2';
+import { ReturnProgram } from '@wildshard/sdk/internal/engine/game/population/returnProgram';
+import { Scope } from '@wildshard/sdk/headless/app/scope';
 import { CONTRACT_PROGRAM_SCRIPT, contractProgramRegistries } from '../src/generators/contractProgram';
 import { contractCatalogue } from '../src/generators/contractRows';
-import { contractKill } from '@wildshard/sdk/internal/engine/game/quest/contracts';
+import { contractKill, ownContractCatalogue } from '@wildshard/sdk/internal/engine/game/quest/contracts';
 import { ContractBoard } from '@wildshard/sdk/internal/engine/game/quest/contractBoard';
-import { parseContractCatalogue, type ContractCatalogue } from '@wildshard/format/contracts';
+import type { ContractCatalogue } from '@wildshard/format/contracts';
 
 let contracts: ContractCatalogue;
 beforeAll(async () => {
   const sources = new Map([['behaviour/contracts.as', mainSource], ['behaviour/contractsRandom.as', randomSource], ['behaviour/contractsRules.as', rulesSource]]);
-  const built = await compileDecisionScripts([CONTRACT_PROGRAM_SCRIPT], contractProgramRegistries(), sources, { asLineCeiling: 256, singleSignal: true });
-  const script = built.rows[0], blob = built.blobs[0];
-  if (script === undefined || blob === undefined) throw new Error('Missing authored contract guest');
-  contracts = parseContractCatalogue({ ...contractCatalogue(), program: { script, bytes: Buffer.from(blob.bytes).toString('base64') } });
+  // HA27: the board runs the contract guest as its v2 projection, as the build ships it (sourceOutput contractModule);
+  // ABI 1 inline programs were deleted, so the module is lent to the board's owner
+  const built = await compileReturnProjectionV2(CONTRACT_PROGRAM_SCRIPT, contractProgramRegistries(), sources, { asLineCeiling: 256 });
+  const artifact = built.program.v2.artifact, owner = new Scope('pine.contract-law');
+  ReturnProgram.lendModules(owner, new Map([[artifact.hash, built.binary]]), [{ id: built.program.script.id, module: built.program.script.module, side: 'sim',
+    abi: 2, lane: 'project', pages: artifact.pages, ioBytes: artifact.ioBytes, compilerRevision: artifact.compilerRevision, admissionRevision: artifact.admissionRevision }]);
+  contracts = ownContractCatalogue({ ...contractCatalogue(), program: built.program }, owner);
 });
 const prompt = { x: 4, y: 2, z: 9 };
 function board(): ContractBoard { return new ContractBoard({ contracts, prompt, radius: 3 }); }

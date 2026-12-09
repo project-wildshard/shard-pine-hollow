@@ -1,7 +1,9 @@
 // oxlint-disable-next-line import/no-unassigned-import -- Portable Math precedes simulation modules.
 import '@wildshard/sdk/internal/engine/core/portableMathFirst';
 import { createNativeProofWorker as createWorker } from '@wildshard/sdk/internal/engine/test/headless-worker';
-import type { Shardfile } from '@wildshard/format/shardSchema';
+
+// The engine's own Shardfile type: engine 0.1.129 bundles format 0.87.1, a type the sdk's 0.88.3 copy no longer matches.
+type Shardfile = Parameters<typeof createWorker>[0];
 
 export type NativeProofKind = 'driftwood' | 'driftwood-trade' | 'sky-verbs' | 'pine' | 'pine-verbs' | 'nine' | 'nine-flat' | 'nalati' | 'nalati-companions' | 'nalati-weapons' | 'nalati-predators' | 'nalati-world' | 'nalati-stealth' | 'nalati-verbs' | 'nalati-kokpar' | 'nalati-chapter' | 'nalati-king' | 'nalati-qara' | 'nalati-titan' | 'nalati-practice' | 'trusted' | 'deferred';
 

@@ -201,15 +201,16 @@ async function clockDirector(ctx: ProjectGenerationContext) {
   const bytes = files.get('director.wasm');
   if (bytes === undefined || files.size !== 1) throw new Error('Missing Pine clock director bytes');
   const blob = nameBlob('behaviour/director.wasm', 'wasm', bytes, { script: numericContract(DIRECTOR_PAGES) });
-  if (blob.file.hash !== directorData.module) throw new Error('Pine clock author module hash differs; update its declaration deliberately');
+  if (blob.file.hash !== directorData.module) throw new Error(`Pine clock author module hash differs (built ${blob.file.hash}); update its declaration deliberately`);
   return blob;
 }
 
-/** A compiled decision row's module contract: ABI v2's decision frame for a '2.0' row (WASM-HOST H13), else ABI 1's. */
+/** A compiled decision row's module contract: ABI v2's decision frame (WASM-HOST H13; ABI 1 was retired, H26). */
 function rowContract(script: unknown) {
   const [row] = parseDecisionScripts([script]);
   if (row === undefined) throw new Error('Missing compiled Pine decision row');
-  return row.abi === '2.0' ? decisionContract(row) : { abi: 1 as const, pages: row.pages };
+  if (row.abi !== '2.0') throw new Error(`Pine decision row ${row.id} is abi '${row.abi}'; build it as abi '2.0'`);
+  return decisionContract(row);
 }
 
 /** The clock director's `sim/modules` row: its ABI v2 numeric contract, as pastel-plain declares its behaviour. */

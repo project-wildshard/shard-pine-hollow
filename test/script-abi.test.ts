@@ -1,5 +1,5 @@
-// WASM-HOST H13 (R2-09): every Pine decision row ships on ABI v2, and its AssemblyScript source still compiles and admits
-// under ABI v1 and v2 alike until v1 leaves, so the port changes the host under the script and never the script.
+// WASM-HOST H13 (R2-09): every Pine decision row ships on ABI v2, and its AssemblyScript source compiles and admits
+// under ABI v2. HA27: the ABI v1 case went with the v1 host (engine 0.1.129).
 // oxlint-disable-next-line import/no-nodejs-modules -- The check reads the authored sources the build reads.
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -38,7 +38,7 @@ test('every decision row ships on ABI v2', () => {
   expect(ROWS.map(({ row }) => `${row.id} ${row.abi}`)).toEqual(ROWS.map(({ row }) => `${row.id} 2.0`));
 });
 
-for (const { row, registries } of ROWS) for (const abi of ['1.0', '2.0'] as const) test(`${row.id} admits under ABI ${abi}`, async () => {
+for (const { row, registries } of ROWS) for (const abi of ['2.0'] as const) test(`${row.id} admits under ABI ${abi}`, async () => {
   const built = await compileDecisionScripts([{ ...row, abi }], registries, authored, { asLineCeiling: 10_000 });
   expect(built.blobs.map(blob => blob.script?.abi)).toEqual([abi === '2.0' ? 2 : 1]);
 }, 120_000);

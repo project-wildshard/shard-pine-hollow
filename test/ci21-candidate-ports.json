@@ -325,7 +325,7 @@
     },
     {
       "targetPath": "test/fixtures/headless-worker.ts",
-      "targetBlob": "04c1e6bc5d50a8c0b920ea7770b36d4af8ad595e"
+      "targetBlob": "65a75b6664c44e3d68d061589024513e12c63fd7"
     },
     {
       "targetPath": "test/fixtures/headless/pine-contract-compile.ts",

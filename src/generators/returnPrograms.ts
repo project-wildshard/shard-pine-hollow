@@ -22,7 +22,7 @@ export type ReturnGuestName = 'life' | 'ambient';
 
 const GUESTS: Record<ReturnGuestName, ReturnGuest> = {
   life: { sources: ['behaviour/life.as', 'behaviour/stag.as', 'behaviour/shelter.as'], row: {
-    id: 'pine.life', abi: '1.0', side: 'sim', module: unset, source: 'behaviour/life.as', binding: { shard: true }, pages: 1, onFail: 'hold',
+    id: 'pine.life', abi: '2.0', side: 'sim', module: unset, source: 'behaviour/life.as', binding: { shard: true }, pages: 1, onFail: 'hold',
     on: ['signal'], tick: null, stateVersion: 1, state: [],
     params: { firstX: first[0] ?? 0, firstZ: first[1] ?? 0, lastX: last[0] ?? 0, lastZ: last[1] ?? 0, length: lead.path.length, first: lead.first,
       near: lead.near, past: lead.past, trot: lead.trot, gone: lead.gone, nightAbove: lead.nightAbove },

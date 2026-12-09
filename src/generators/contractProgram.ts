@@ -6,7 +6,7 @@ const fields=[...roles,...['a','b','c'].flatMap(prefix=>Array.from({length:4},(_
 const signals=['random','tag','elite','count','progress','loaded','near','draw','collision','drawFinish','claim','tear','use','restore','loadNext'];
 const channels=['value','index','band','target','retry','salt','have','moved','next','claimed','streak','best','status','slot','open','operation','milestone'];
 const aliases=(names:readonly string[])=>Object.fromEntries(names.map(name=>[name,`contract.${name}`]));
-const script=parseDecisionScripts([{id:'pine.contracts',abi:'1.0',side:'sim',source:'behaviour/contracts.as',module:`blobs/wasm/${'0'.repeat(64)}.wasm`,binding:{shard:true},pages:1,onFail:'hold',on:['signal'],tick:null,reads:['field'],commands:['channel'],fields:aliases(fields),signals:aliases(signals),channels:aliases(channels),params:{},stateVersion:1,state:[]}])[0];
+const script=parseDecisionScripts([{id:'pine.contracts',abi:'2.0',side:'sim',source:'behaviour/contracts.as',module:`blobs/wasm/${'0'.repeat(64)}.wasm`,binding:{shard:true},pages:1,onFail:'hold',on:['signal'],tick:null,reads:['field'],commands:['channel'],fields:aliases(fields),signals:aliases(signals),channels:aliases(channels),params:{},stateVersion:1,state:[]}])[0];
 if(script===undefined)throw new Error('Missing contract guest declaration');
 /** Stateless decisions only; the original board and its native save remain authoritative. */
 export const CONTRACT_PROGRAM_SCRIPT: DecisionScriptRow=script;

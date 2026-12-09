@@ -1,4 +1,4 @@
-/** Pine's encounter decisions, shared by its v1 guests. Movement and contacts stay with platform runners. */
+/** Pine's encounter decisions, shared by its elite decision scripts. Movement and contacts stay with platform runners. */
 export function heading(x: f64, z: f64, tx: f64, tz: f64): f64 { return Math.atan2(tx - x, tz - z); }
 export function distance(x: f64, z: f64, tx: f64, tz: f64): f64 { const dx = tx - x, dz = tz - z; return Math.sqrt(dx * dx + dz * dz); }
 export function fleeHeading(x: f64, z: f64, px: f64, pz: f64, homeX: f64, homeZ: f64, leash: f64): f64 {
