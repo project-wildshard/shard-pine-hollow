@@ -1,9 +1,9 @@
 {
   "pine-hollow": {
-    "version": "0.0.20",
-    "revision": 21,
-    "hash": "b792d334cdae72312db418a6b42e0d085c80dc10b9150b5fcae63af56b253d5e",
+    "version": "0.0.21",
+    "revision": 22,
+    "hash": "4ece2ca40fdd799d8e63776e6d720a1dfd25e259f9a58758cd2c7d89d54558cb",
     "channel": "prod",
-    "commit": "8a56ad67e7d2771dbdda297a4bb17e6e87e0c400"
+    "commit": "88a66a9bb96a40897a94b04350e873ab33810b8b"
   }
 }
