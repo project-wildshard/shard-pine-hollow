@@ -45,3 +45,30 @@ compendium achievements. Proven on engine `plan/w1-engine` f6ee1a60a and sdk `pl
   a shot hare hides on its frame.
 
 The pin commit bumps to format 0.109.0, engine 0.1.137 and sdk 0.10.7 (not 0.1.136 as 8ff2cab says: v0.1.136 is fix-only on format 0.101; the 0.109 pin ships as v0.1.137), then refreshes the hero and the proof tape.
+
+## The pin commit (for the upload lane, once engine v0.1.137 and sdk 0.10.7 are out)
+
+Merged code 30830a7 proven as one build (`products/w1-30830a7` on engine f6ee1a60a, sdk f4ec599c): tape exact, shelter
+beat 4.00/3.09/3.08/1.55 m (old 3.43/3.38/3.79/2.19), hares 5/5, views 5/5, harvest 1.517 s. Steps, in a
+`.worktrees/w1-pine` worktree of this branch:
+
+1. **Bump** `package.json`: `@wildshard/{build,cli,dev,kit,sdk,upload}` to 0.10.7 (dependencies and `pnpm.overrides`),
+   every `@wildshard/format` to `npm:@wildshard/shard-format@0.109.0` (`kit>@wildshard/shard-format` to `0.109.0`), the
+   overrides' `@wildshard/engine` to `0.1.137`. Then `pnpm install` (the lock moves) and `pnpm check`.
+2. **Rebuild:** `pnpm build` (no refusal; only the draft warning). The shardfile should match `products/w1-30830a7` but
+   for source-identity hashes (`map.json`, `shard.json`, `validation.json`); any other named file differing is a
+   regression to chase, not a golden to refresh.
+3. **Goldens** (the `wildshard-goldens` skill): `src/hero.json` is stale for this content (the build re-stamps it). The
+   look of the world is unchanged (tags, rows and view modules draw what page life drew), so
+   `wildshard hero . --stamp-existing`; recapture (`wildshard hero . --base <url>`) only if check says the images
+   moved. The tape (`src/proof.json`) needs no edit: 240 ticks and checkpoint 120 replay exactly on the new build.
+4. **Check:** `wildshard check .` must pass (sdk 0.10.7's dev proves a native shard with `proveWalkSimulation`; 0.10.5
+   refused it). Lint holds two old findings in `hares.ts` (lines ~169, ~195) on main's check; fix them there if it
+   fails on them.
+5. **Commit** by pathspec (package.json, pnpm-lock.yaml, src/hero.json and its images, a journal line), push the branch,
+   land it on main, and hand to the upload lane (Pine uploads with Driftwood on that cut).
+
+Proof harnesses for any re-proof: `test/w1-proof/` (`tape.mjs`, `compare.mjs walk|fight|rain <old> <new>`, `seeds.mjs`,
+`proofs.sh`, `*.proof.ts` with `--config test/w1-proof/vitest.config.ts` and `WS_PRODUCT`); each prints the engine sha.
+Wave 2 (lane `w2-pine`): quest views off the old host (format `guides` and compendium achievements on shard-format
+`plan/w2-format-pine`, the engine readers, lent guide positions and puff cues), and a camp's own ai stream.
