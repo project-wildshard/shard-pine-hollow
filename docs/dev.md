@@ -22,6 +22,10 @@ Run from the repo root.
 - `node kit/cli/main.ts --help`: the CLI without installing it.
 - `pnpm md:wrap`: rewraps Markdown prose to ~72 columns.
 - `src/scripts/.kit/ask-new.sh "<Jake's words>"`: opens an ask (`docs/tasks/asks/README.md`).
+- `node src/scripts/pine-economy-proof.mjs --base=<engine page url> --engine=<engine checkout>`:
+  the shop, B input, ghost-stag kill, finish pickup and saves, played in
+  one muted Chromium on an engine page serving pine-hollow. By hand only;
+  moved from engine's `worker-client-pine.mjs` (HOST-AUDIT HA5).
 
 The explicit CI-only route proof runs after a real build:
 
