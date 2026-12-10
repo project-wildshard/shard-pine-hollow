@@ -11,7 +11,7 @@ import { bakedSamplers } from '@wildshard/format/bakedTerrainSampling';
 import { Rng } from '@wildshard/format/seededRng';
 import { PINE_LIFE } from '../src/generators/ambientLife';
 import { pineGeographyRows } from '../src/generators/geographyRows';
-import { HARE_RESPAWN, HARE_SPECIES, HARE_TUNING, HARES_CREATURES, hareBody, hareCamp, pineHareDeclaration } from '../src/generators/hares';
+import { HARE_KEEP, HARE_SPECIES, HARE_TUNING, HARES_CREATURES, hareBody, hareCamp, pineHareDeclaration } from '../src/generators/hares';
 import { pineNativeSpecies } from '../src/generators/speciesRows';
 import { PINE_ITEMS } from '../src/generators/items';
 import { wildlifeGeometry } from '../src/generators/wildlife';
@@ -31,7 +31,10 @@ test("the hare's numbers are the old forager's, and it is not wired yet", () => 
   expect(HARE_TUNING.hearSprint, 'sprinting scare radius').toBe(policy.scare[1]);
   expect(HARE_TUNING.runSpeed, "the flight's bound").toBeCloseTo(policy.escape.length / policy.escape.duration, 12);
   expect(HARE_TUNING.lookBack, "the flight's pause").toBeCloseTo((policy.escape.pause[0] + policy.escape.pause[1]) / 2, 12);
-  expect(HARE_RESPAWN).toBeGreaterThan(0);
+  expect(HARE_TUNING.zig.every, 'a zig-zag turn each bound').toBe(policy.escape.duration);
+  expect([HARE_TUNING.zig.spreadMin, HARE_TUNING.zig.spreadMax]).toEqual(policy.escape.spread);
+  expect(HARE_KEEP.far, "within the old roam's sight").toBeLessThanOrEqual(forager.place.visibleRange);
+  expect(hareCamp().respawn, 'page life retired a shot forager for good').toBeUndefined();
 });
 
 test('one bolt kills a hare and it is never harvested', () => {
@@ -73,27 +76,40 @@ test("every camp point stands on ground the old forager could stand on", async (
     expect(brain.canStep(x, z), `${point.id ?? ''} on forager ground`).toBe(true);
     expect(y).toBeCloseTo(H.heightAt(x, z), 2);
   }
+  // and every keep-away place the camp's hares may move to
+  for (const [x = 0, y = 0, z = 0] of camp.keepAway?.places ?? []) {
+    expect(brain.canStep(x, z), `keep-away place ${String(x)},${String(z)} on forager ground`).toBe(true);
+    expect(y).toBeCloseTo(H.heightAt(x, z), 2);
+  }
 });
 
-const product = process.env['WS_HARE_PRODUCT'];
-test.skipIf(product === undefined)('the camp plays the old hares over the same walk', async () => {
-  const proof = await runHareProof(product ?? '');
+// WS_HARE_ENGINE: an engine checkout with the keep-away and the zig-zag flight, its format a 0.109 one (the camp's
+// `keepAway` needs it); WS_HARE_PRODUCT: a camps build
+const product = process.env['WS_HARE_PRODUCT'], engineRoot = process.env['WS_HARE_ENGINE'];
+test.skipIf(product === undefined || engineRoot === undefined)('the camp plays the old hares over the same walk', async () => {
+  const proof = await runHareProof(product ?? '', engineRoot);
+  const out = process.env['WS_HARE_OUT'];
+  if (out !== undefined) writeFileSync(out, JSON.stringify(proof, null, 1));
   expect(proof.rules, 'the grafted product keeps the format rules').toEqual([]);
   expect(proof.bodies).toBe(44);
   // count near the player: the camp holds the old roam's five within 95 m on average (the old is exactly five)
   expect(proof.old.near95.mean).toBeCloseTo(forager.count, 2);
   expect(Math.abs(proof.new.near95.mean - proof.old.near95.mean), `new ${JSON.stringify(proof.new.near95)}`).toBeLessThan(0.5);
+  // out of a walker's way: as few near and as few startled as the old ring kept them
+  expect(Math.abs(proof.new.near60.mean - proof.old.near60.mean), `near 60 ${JSON.stringify([proof.old.near60, proof.new.near60])}`).toBeLessThan(0.5);
+  // startles: a 600 s walk startles the old ring's hares twice and the kept camp's about ten (its fixed points alone,
+  // about twenty-four): a hare out of a walker's sight keeps away, one in sight stays, and a turn brings some into view
+  expect(proof.new.startles, `startles ${String(proof.old.startles)} ${String(proof.new.startles)}`).toBeLessThanOrEqual(12);
+  expect(proof.kept, 'the camp kept away').toBeGreaterThan(0);
   // a startle: it bolts at the walking scare radius and runs on to where the old one stood
   for (const room of [proof.old, proof.new]) {
     expect(Math.abs(room.boltAt.p50 - policy.scare[0])).toBeLessThan(0.5);
-    expect(room.off.p50, 'runs straight away').toBeLessThan(0.35);
+    expect(room.off.p50, 'runs away').toBeLessThan(0.35);
   }
+  // the run zig-zags as the old bounds did
+  expect(Math.abs(proof.new.weave.p50 - proof.old.weave.p50), `weave ${JSON.stringify([proof.old.weave, proof.new.weave])}`).toBeLessThan(0.1);
   expect(Math.abs(proof.new.end.mean - proof.old.end.mean), 'the run ends as far from the player').toBeLessThan(4);
   expect(Math.abs(proof.new.ran.mean - proof.old.ran.mean), 'as far run').toBeLessThan(4);
-  // one hit kills on both sides; the camp's comes back unseen
-  expect(proof.old.killed).toBe(true);
-  expect(proof.new.killed).toBe(true);
-  expect(proof.respawned).toBe(true);
-  const out = process.env['WS_HARE_OUT'];
-  if (out !== undefined) writeFileSync(out, JSON.stringify(proof, null, 1));
+  // one hit kills on both sides, and the shot hare stays gone
+  for (const room of [proof.old, proof.new]) { expect(room.killed).toBe(true); expect(room.stayedGone).toBe(true); }
 }, 600_000);

@@ -21,6 +21,7 @@ import { wildlifeGeometry } from './wildlife';
 import { HARE_NECK, KIND, P, type V3 } from './wildlifeKinds';
 import { PINE_LIFE } from './ambientLife';
 import points from '../data/harePoints.json' with { type: 'json' };
+import keepAway from '../data/hareKeepAway.json' with { type: 'json' };
 
 /** Flipped at the format pin, when page life (and its hares) leaves the plan. */
 export const HARES_CREATURES = false;
@@ -28,8 +29,10 @@ export const HARES_CREATURES = false;
 export const HARE_SPECIES = 'pine.creature.hare';
 export const HARE_CAMP = 'pine.hares';
 export const HARE_KIND = PINE_LIFE.forager.id;
-/** How long a shot hare's place stays empty, and only out of every player's sight (the old roam re-seated hares unseen). */
-export const HARE_RESPAWN = 120;
+/** A camp body keeps away (`keepAway`, format 0.109) from a player nearer than this, onto places this far at most: the
+ *  old roam seated its hares out of sight 45 to 85 m off and re-seated them as they fell behind, so a walker seldom met
+ *  one (tuned by the proof: the old 1.01 hares within 60 m and one startle a walk). */
+export const HARE_KEEP = { near: 72, far: 95 } as const;
 
 type SpeciesRow = ShardRows['species'][number];
 type ShardFileRow = Shardfile['files'][number];
@@ -153,6 +156,8 @@ export const HARE_TUNING = {
   lookBack: (escape.pause[0] + escape.pause[1]) / 2, waryTime: 0, waryBoost: 1,
   herdAlertRadius: 0, herdBoltDelayMin: 0, herdBoltDelayMax: 0, impactSpook: 0, impactAlert: 0,
   motion: { walkSpeed: 0.6, trampleRadius: 0.15 },
+  // the old bounds' zig-zag: a turn each bound, a fresh angle every two to four, eased back toward straight away between
+  zig: { every: escape.duration, stepsMin: escape.zigSteps[0], stepsMax: escape.zigSteps[1], spreadMin: escape.spread[0], spreadMax: escape.spread[1], steer: escape.steer },
 } as const;
 
 /** The hare species row (its body and look are `pineHareDeclaration`'s). One hit of anything kills it; no drops. */
@@ -192,13 +197,36 @@ export function pineHareDeclaration(): PineHareDeclaration {
   return { rows: { species: [hareSpeciesRow(look.id)], looks: [look] }, files, library: [skinHash], assets: [rig.glb, skinBytes] };
 }
 
-/** The hare camp (the whole cell: the points place the bodies): a body on each point (`data/harePoints.json`, open ground as the old forager stood on it), solitary,
- *  each shot one back after `HARE_RESPAWN` seconds where no player sees it. */
+/** The hare camp (the whole cell: the points place the bodies): a body on each point (`data/harePoints.json`, open ground
+ *  as the old forager stood on it), solitary, keeping away (`HARE_KEEP`) onto `data/hareKeepAway.json`'s places. A shot
+ *  hare never comes back, as page life retired its shot forager for good (the view hides it at once, `hareViews`). */
 export function hareCamp(): Camp {
   const rows = points.points;
   return {
     id: HARE_CAMP, species: HARE_SPECIES, count: { min: rows.length, max: rows.length }, area: { kind: 'disc', at: [0, 0], radius: 250 },
-    brain: null, strike: null, respawn: { after: HARE_RESPAWN, scope: 'body', unseen: true },
+    brain: null, strike: null, keepAway: { ...HARE_KEEP, places: keepAway.places },
     points: rows.map(([x, y, z, yaw], index) => ({ at: [x, y, z], yaw, variant: 'snowshoe', scale, seed: points.seed + index, id: `${HARE_CAMP}.${String(index)}` })),
   } as Camp;
+}
+
+/** the hare view module's system (behaviour/hareViews.as): after the engine's hold, before the frame */
+export const HARE_VIEW_SYSTEM = 'shard.pine.hares';
+/** The hare view module's data: one slot per camp body. */
+export function hareViewsDataSource(): string {
+  return `// DO NOT EDIT: written by generators/hares.ts (HOST-AUDIT HA15) for behaviour/hareViews.as\nexport const SLOTS: i32 = ${String(points.points.length)};\n`;
+}
+/** The hare view module's rows (wired at the pin, with the camp): the hare pool sampled, each slot's `hide` written. */
+export function hareViewRows(): {
+  system: string; before: string[]; budget: { pages: number; ioBytes: number; fuel: number; targetMs: number };
+  pools: { id: string; group: string; count: number; fields: never[] }[]; samples: { kind: 'pool'; pool: string }[];
+  channels: { kind: 'field'; pool: string; slot: number; field: 'hide' }[]; transforms: never[];
+  bounds: { translation: number; scale: [number, number]; shear: number }; sounds: { cues: never[]; capacity: number };
+} {
+  const slots = points.points.length;
+  return {
+    system: HARE_VIEW_SYSTEM, before: ['main.frame'], budget: { pages: 1, ioBytes: 8192, fuel: 100_000, targetMs: 0.25 },
+    pools: [{ id: 'hare', group: `species:${HARE_KIND}`, count: slots, fields: [] }], samples: [{ kind: 'pool', pool: 'hare' }],
+    channels: Array.from({ length: slots }, (_, slot) => ({ kind: 'field' as const, pool: 'hare', slot, field: 'hide' as const })), transforms: [],
+    bounds: { translation: 1, scale: [1, 1], shear: 0 }, sounds: { cues: [], capacity: 0 },
+  };
 }
