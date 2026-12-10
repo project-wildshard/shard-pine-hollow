@@ -17,8 +17,8 @@ type Any = any;
 const product = process.env['WS_HARVEST_PRODUCT'], engine = process.env['WS_HARVEST_ENGINE'], oldProduct = process.env['WS_HARVEST_OLD'];
 const PLAYER = 'actor.player', DT = 1 / 60;
 
-test('the timed harvest is for the four skinned kinds (wired with the format 0.109 pin)', () => {
-  expect(typeof HARVEST_TIME_WIRED).toBe('boolean');
+test('the timed harvest is wired on the four skinned kinds', () => {
+  expect(HARVEST_TIME_WIRED).toBe(true);
   expect(HARVEST_KINDS).toEqual(['deer', 'boar', 'elk', 'bear']);
 });
 

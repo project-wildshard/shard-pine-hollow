@@ -7,8 +7,8 @@
  *   `page.life` (and `actors/page-life.json` and the ambient return projection only it ran). The old host also roamed
  *   the hares and ran the skinning beat: flip it with the camp half's `HARES_CREATURES` and the species' `harvestTime`
  *   rows, or the hares go and a harvest is instant.
- * - `HARE_VIEWS`: the hare view program (behaviour/hareViews.as), which hides a shot camp hare. Its pool is empty until
- *   the hare species stands (`HARES_CREATURES`).
+ * - `HARE_VIEWS`: the hare view program (behaviour/hareViews.as), which hides a shot camp hare. It follows
+ *   `HARES_CREATURES` (hares.ts): its pool is empty until the hare species stands.
  * - `VIEW_SOUNDS_ROUTED`: the view programs' sounds (the birds' calls, the cuts) as audio-bus cue routes, each playing its
  *   bank shot at the record's point and gain, as page life played it. The held page's voice owner is named `sfx` so one
  *   set of voice bindings binds on both the held router and the page's audio router.
@@ -16,11 +16,15 @@
  *   hollow log's region trigger, the creek's driven pool level and the attached pool scene (`POOL_ATTACHED`) in place of
  *   `quest.views` (and `quests/forest-story.json`).
  */
-/** Off: one fix short. Without the engine's audio-bus router on a runtime page (tmp/ha-pine/views-engine-audio.patch) the
- *  birds and cuts are silent; and it needs the camp half's hares and harvestTime rows. */
-export const PAGE_LIFE_VIEWS = false;
-/** Off until the hare species stands: flip with the camp half's hares.ts `HARES_CREATURES`. */
-export const HARE_VIEWS = false;
+import { HARES_CREATURES } from './hares';
+
+/** On: engine `plan/w1-engine` (23dcc4feb, `installPageCues`) routes a runtime page's audio-bus cues, so the birds and
+ *  cuts sound. Page life also roamed the hares and timed the kneel: they stand again with
+ *  `HARES_CREATURES` and `HARVEST_TIME_WIRED`. A cut that page life could not shot fell back to the sword hit; a view
+ *  sound has no fallback (every cue is a bank shot). */
+export const PAGE_LIFE_VIEWS = true;
+/** With the hare species (its camp, look and body files). */
+export const HARE_VIEWS: boolean = HARES_CREATURES;
 /** With the modules that sound them. */
 export const VIEW_SOUNDS_ROUTED: boolean = PAGE_LIFE_VIEWS;
 /** Off: quest.views also steps the chapter lead (the Ghost Stag the `stag` step follows), the lead and spawn puffs and

@@ -30,10 +30,16 @@ import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
 import { NIGHT_SPAWN } from './nightSpawn';
 import { HARES_CREATURES, hareCamp } from './hares';
 import { SHELTER_ROWS_WIRED, SHELTER_ROW_PAGES } from './shelterRows';
+import { CONTRACTS_IN_LIFE } from './lifeContracts';
 
-/** HOST-AUDIT HA15: whether the herds and the four elites stand as camps. Off until `SHELTER_ROWS_WIRED` is on: a shard of
- *  camps stands no herd shelter host, so the camps alone lose the rain beat. */
-export const CAMPS_WIRED = false;
+/** HOST-AUDIT HA15: whether the herds and the four elites stand as camps. On only with `SHELTER_ROWS_WIRED` (and so
+ *  `CONTRACTS_IN_LIFE`): a shard of camps stands no herd shelter host, so the camps alone lose the rain beat. Needs an sdk
+ *  that numbers decision handles as the room does (the point camps' bodies named first, engine 5eda19529; the sdk's
+ *  campDecisionRegistries): with it the walk and the four fights play tick for tick with the old rows (hares off). */
+export const CAMPS_WIRED = true;
+// the camps, the shelter row and the life fold go on together (camps lose the old herd shelter without the row, and the
+// row fits the cap only with the fold); the hares need the camps (a shard of camps stands no roster)
+if (new Set([CAMPS_WIRED, SHELTER_ROWS_WIRED, CONTRACTS_IN_LIFE]).size !== 1 || (HARES_CREATURES && !CAMPS_WIRED)) throw new Error('Pine camps, shelter row and life fold switch together, and hares need the camps');
 
 
 // GR8: called, not read from a scheduler job's output
@@ -63,7 +69,8 @@ const base = emptyShardfile({ slug: 'pine-hollow', name: 'Pine Hollow', author: 
 // The original seven one-page guests plus the admitted contract guest (G20a), with live and rewind copies (SERVER-PARITY
 // SS11 folded the shelter guest into pine.life).
 // HOST-AUDIT HA15: with the shelter row wired, its sim module's live and rewind copies too.
-const scriptMemory = 14 * 65536 + CONTRACT_PROGRAM_SCRIPT.pages * 65536 * 2 + (SHELTER_ROWS_WIRED ? SHELTER_ROW_PAGES * 65536 * 2 : 0);
+// HOST-AUDIT HA15: the contract guest folded into life (lifeContracts.ts) is no module of its own; the shelter row is one
+const scriptMemory = 14 * 65536 + (CONTRACTS_IN_LIFE ? 0 : CONTRACT_PROGRAM_SCRIPT.pages * 65536 * 2) + (SHELTER_ROWS_WIRED ? SHELTER_ROW_PAGES * 65536 * 2 : 0);
 // SS11: the page's ambient guest, a view module the page alone runs, charged to the render library the same way.
 // HOST-AUDIT HA16: once page life leaves, Pine's own view modules (viewPrograms.ts) in its place
 const viewMemory = ((PAGE_LIFE_VIEWS ? 0 : returnGuest('ambient').row.pages) + viewModulePages()) * 65536 * 2;

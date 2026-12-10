@@ -46,6 +46,8 @@ async function load(dir, shelter = false) {
     shard.creatures.camps = (shard.creatures.camps ?? []).map(camp => shelterLook.kinds.includes(kinds.get(camp.species) ?? '')
       ? { ...camp, shelter: { weather: [{ channel: 'rain', min: shelterLook.wet }], tags: ['crown'], reach: shelterLook.reach, spread: shelterLook.spotR } } : camp);
   }
+  // DROP_CAMP=<id>: play the product without that camp (e.g. the hares), to see what it alone changes
+  if (process.env.DROP_CAMP !== undefined && shard.creatures.camps !== undefined) shard.creatures.camps = shard.creatures.camps.filter(camp => camp.id !== process.env.DROP_CAMP);
   const assets = new Map(descriptor.index.files.map(file => [file.commons === true ? `commons:${file.hash}` : file.hash, readFileSync(join(directory, file.path))]));
   return { shard, assets, product, rapier: await loadRapier(rapierBytes) };
 }
@@ -139,7 +141,31 @@ async function rain(dir, camped) {
   return out;
 }
 
-if (mode === 'walk') report(await walk(oldDir), await walk(newDir));
+// trace: every draw on the shared `ai` stream through install and the walk, by tick, and which body's step drew it
+async function trace(dir) {
+  const { Rng } = await import('@wildshard/format/seededRng');
+  const counts = new WeakMap(), next = Rng.prototype.next; let log = null, tick = -1, live = null, who = '?';
+  const { HuntingStalkerCore } = await import(join(engine, 'src/shared/engine/ai/huntPattern.ts'));
+  const decide = HuntingStalkerCore.prototype.decideHunt;
+  HuntingStalkerCore.prototype.decideHunt = function (a, ...rest) { who = String(a.entityId ?? a.id ?? '?'); try { return decide.call(this, a, ...rest); } finally { who = '?'; } };
+  Rng.prototype.next = function () { counts.set(this, (counts.get(this) ?? 0) + 1); const value = next.call(this);
+    if (log !== null && this === live) { const frame = (new Error().stack ?? '').split('\n').slice(2, 7).map(line => line.trim().replace(/^at /, '').replace(/\(.*\/(src\/[^)]*)\)/, '($1)')).join(' < '); log.push(`${tick} ${value.toFixed(6)} body=${who} ${frame.slice(0, 120)}`); } return value; };
+  try {
+    const { resident } = await open(dir), host = resident.host; live = host.rng.stream('ai');
+    const install = counts.get(live) ?? 0; log = [];
+    const proof = JSON.parse(readFileSync('src/proof.json', 'utf8')).tape;
+    for (const commands of [...proof].slice(0, Number(arg ?? 120))) { tick = host.state.tick; resident.step([...commands]); }
+    resident.dispose();
+    return { install, log };
+  } finally { Rng.prototype.next = next; HuntingStalkerCore.prototype.decideHunt = decide; }
+}
+if (mode === 'trace') { const a = await trace(oldDir), b = await trace(newDir);
+  console.log(`ai stream draws at install: old ${a.install} new ${b.install}`);
+  const first = a.log.findIndex((row, i) => row.split(' ').slice(0, 2).join(' ') !== (b.log[i] ?? '').split(' ').slice(0, 2).join(' '));
+  console.log(`draws after install: old ${a.log.length} new ${b.log.length}; first differing draw #${first}`);
+  for (const [name, side] of [['old', a], ['new', b]]) for (const row of side.log.slice(Math.max(0, first - 1), first + 3)) console.log(name, row.slice(0, 400));
+}
+else if (mode === 'walk') report(await walk(oldDir), await walk(newDir));
 else if (mode === 'fight') report(await fight(oldDir), await fight(newDir));
 else if (mode === 'rain') { console.log('old', JSON.stringify(await rain(oldDir, false))); console.log('camp', JSON.stringify(await rain(newDir, BAND))); }
 else throw new Error('usage: compare.mjs walk|fight|rain <old> <new> [arg]');

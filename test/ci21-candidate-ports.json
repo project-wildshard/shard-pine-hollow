@@ -212,6 +212,7 @@
     }
   ],
   "typedLintFiles": [
+    "src/generators/ambientLife.ts",
     "src/generators/contractProgram.ts",
     "src/generators/contractRows.ts",
     "src/generators/floorNoise.ts",
@@ -219,6 +220,7 @@
     "src/generators/forestRows.ts",
     "src/generators/geography.ts",
     "src/generators/geographyRows.ts",
+    "src/generators/hares.ts",
     "src/generators/layout.ts",
     "src/generators/physics.ts",
     "src/generators/questPrompts.ts",
@@ -227,6 +229,8 @@
     "src/generators/seedStream.ts",
     "src/generators/spots.ts",
     "src/generators/viewSwitches.ts",
+    "src/generators/wildlife.ts",
+    "src/generators/wildlifeKinds.ts",
     "test/ci21-candidate/contract-page-admission.test.ts",
     "test/ci21-candidate/king-encounter-script.test.ts",
     "test/ci21-candidate/pine-ammunition-verbs.test.ts",

@@ -20,13 +20,15 @@ import { KIND } from '../src/generators/wildlifeKinds';
 import bindings from '../src/data/terrainBindings.json' with { type: 'json' };
 import physics from '../src/data/physicsRows.json' with { type: 'json' };
 import { runHareProof } from './fixtures/hareProof';
+import { SHELTER_ROWS_WIRED } from '../src/generators/shelterRows';
 
 /* oxlint-disable typescript/no-explicit-any -- the installed engine's modules, loaded by path */
 type Any = any;
 const forager = PINE_LIFE.forager, policy = forager.policy;
 
-test("the hare's numbers are the old forager's, and it is not wired yet", () => {
-  expect(HARES_CREATURES, 'flipped with CAMPS_WIRED: a shard of camps stands no roster beside them').toBe(false);
+test("the hare's numbers are the old forager's, and it stands only with the camps", () => {
+  // shardfile.ts refuses hares without the camps (and so the shelter row): a shard of camps stands no roster beside them
+  expect(!HARES_CREATURES || SHELTER_ROWS_WIRED, 'hares only with CAMPS_WIRED').toBe(true);
   expect(pineNativeSpecies().map(row => row.id)).not.toContain(HARE_SPECIES);
   expect(HARE_TUNING.panicDist, 'walking scare radius: bolts at once').toBe(policy.scare[0]);
   expect(HARE_TUNING.hearSprint, 'sprinting scare radius').toBe(policy.scare[1]);

@@ -23,8 +23,11 @@ import { PINE_LIFE } from './ambientLife';
 import points from '../data/harePoints.json' with { type: 'json' };
 import keepAway from '../data/hareKeepAway.json' with { type: 'json' };
 
-/** Flipped with `CAMPS_WIRED`: a shard of camps stands no roster, so the hare camp needs the elites camped too. */
-export const HARES_CREATURES = false;
+/** Only with `CAMPS_WIRED`: a shard of camps stands no roster, so the hare camp needs the elites camped too. The 44
+ *  hare bodies adopt and think on the shared `ai` stream (132 more draws at install), so the other bodies' draws move and
+ *  the forest is not the old one tick for tick; accepted for HOST-AUDIT wave 1 on a 40-seed distribution proof (walk,
+ *  bear, boar and elite fights: the same ranges, every mean inside the seed spread). A camp's own stream is wave 2. */
+export const HARES_CREATURES = true;
 /** The hare species' id, its camp's and its kind (the old crowd target's kind). */
 export const HARE_SPECIES = 'pine.creature.hare';
 export const HARE_CAMP = 'pine.hares';

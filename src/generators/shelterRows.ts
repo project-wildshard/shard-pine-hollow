@@ -16,9 +16,10 @@ import trees from '../data/physicsRows.json' with { type: 'json' };
 import look from '../data/populationShelter.json' with { type: 'json' };
 import { PINE_DECLARED_SPAWNS } from './declaredRoster';
 
-/** Whether the shipped shardfile carries the row. Off: it would be the tenth sim module, and format's SCRIPT_LIMITS.instances
- *  is 9 (king, night, four elites, life, contracts, clock). Proven grafted in memory (test/pine-shelter-camps). */
-export const SHELTER_ROWS_WIRED = false;
+/** Whether the shipped shardfile carries the row. On with `CAMPS_WIRED` and `CONTRACTS_IN_LIFE`: format's
+ *  SCRIPT_LIMITS.instances is 9 (king, night, four elites, life, contracts, clock), so the row takes the module the
+ *  contract guest gives up by folding into life. */
+export const SHELTER_ROWS_WIRED = true;
 /** The row's id, its authored source and the baked spots it imports. */
 export const SHELTER_ROW_ID = 'pine.shelter';
 export const SHELTER_SOURCE = 'behaviour/shelterRain.as';

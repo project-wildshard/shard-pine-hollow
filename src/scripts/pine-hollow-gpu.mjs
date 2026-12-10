@@ -172,7 +172,7 @@ function installProbe() {
   const GROUPS = [
     ['terrain', /^terrain/], ['undergrowth', /^under/], ['grass', /^grass/], ['props', /^props/], ['cabins', /^cabin/],
     ['animals', /^(animals|wildlife)/], ['water', /^(water|streams|pond)/], ['sky', /^(sky|horizon)/], ['particles', /^particles/],
-    ['viewmodel', /^(crossbow|hands|camera|weapons)/], ['crags', /crag/i], ['boundary', /^boundary/], ['landmarks', /^(lookout|pineLife|landmark)/],
+    ['viewmodel', /^(crossbow|hands|camera|weapons)/], ['crags', /crag/i], ['boundary', /^boundary/], ['landmarks', /^(lookout|landmark)/],
   ];
   P.groupOf = (o) => {
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
@@ -182,6 +182,8 @@ function installProbe() {
       if (m === F.barkMaterial) return 'forest-bark';
       if (m === F.twigMaterial) return 'forest-twigs';
     }
+    // the wildlife view program's posed draws (its `pine-wildlife` library) stand in the scene under no world key
+    if (/wildlife/.test(o.name)) return 'animals';
     for (let p = o; p !== null; p = p.parent) {
       const l = labels.get(p);
       if (l !== undefined) { const hit = GROUPS.find(([, re]) => re.test(l)); return hit ? hit[0] : `other:${l.split(/[.[{]/)[0]}`; }

@@ -27,3 +27,19 @@ What keeps the rest off:
 - Page life views: engine `runtimeAudio.ts` installs the audio-bus cue router only with `gameplay.cues`, so view sounds
   are silent on Pine. A generic `else` branch fixes it (handed to the engine lane).
 - Quest views: dropping `quest.views` loses the chapter lead, its puffs and the journal emitter (no generic home yet).
+
+## On the branch: everything that proves equal
+
+`plan/w1-pine` turns on camps, the shelter row, the contracts-into-life fold, hares, tree tags, the timed harvest and
+the page-life views (with their sounds and the hare view); quest views stay on the old host until Wave 2's guides and
+compendium achievements. Proven on engine `plan/w1-engine` f6ee1a60a and sdk `plan/w1-sdk` f4ec599c, both clean:
+
+- With hares off, the walk (1440 rows) and the four fights (boar 2, elk 0, bear 50, ironhide 3 blows, 1500 rows each)
+  play tick for tick with the old rows, and the tape replays. The shelter beat on the built product: herd 29 under
+  trees 1.76-3.10 m (old 2.19-3.79), the struck deer flees 7.19 m (7.03).
+- The fold: 1260 projections signal for signal, a 400-step board run identical (9 claims, 37 draws).
+- Hares move the shared ai stream (Wave 2: a camp's own stream), so with them on the proof is 40 seeds: herd distance
+  to home 3.52 both, spread 3.47 both, bear blows 34.9 (1.7) vs 34.6 (1.3), bear length 1440 vs 1437 ticks, every mean
+  inside 0.32 sd. One seed of 40 has a third boar blow (a herd boar wandering back).
+- Views: every cue through the engine's own `installPageCues` ends in page life's shot; the hare pool fills 44/44 and
+  a shot hare hides on its frame.

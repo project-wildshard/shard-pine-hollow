@@ -12,6 +12,7 @@ import { expect, test } from 'vitest';
 import look from '../src/data/populationShelter.json' with { type: 'json' };
 import { SHELTER_ROWS_WIRED, SHELTER_SPOTS_SOURCE, shelterHerds, shelterSpot, shelterSpotsSource, shelterTrees } from '../src/generators/shelterRows';
 import { runShelterBeat } from './fixtures/shelterBeat';
+import { CONTRACTS_IN_LIFE } from '../src/generators/lifeContracts';
 
 const SPOTS = path.join('src', SHELTER_SPOTS_SOURCE);
 
@@ -20,7 +21,7 @@ test('the baked shelter spots are the generator\'s, each the old program\'s pick
   if (process.env['WS_WRITE_SHELTER'] === '1') writeFileSync(SPOTS, shelterSpotsSource(herds));
   expect(readFileSync(SPOTS, 'utf8'), 'regenerate with WS_WRITE_SHELTER=1').toBe(shelterSpotsSource(herds));
   expect(herds.length, 'every deer, elk and boar herd').toBe(50);
-  expect(SHELTER_ROWS_WIRED, 'wired once Pine fits a tenth sim module (format SCRIPT_LIMITS.instances 9)').toBe(false);
+  expect(SHELTER_ROWS_WIRED, 'on with the camps, in the module the contract guest gives up folding into life (format SCRIPT_LIMITS.instances 9)').toBe(CONTRACTS_IN_LIFE);
   for (const herd of herds) {
     expect(herd.spot, herd.camp).toEqual(shelterSpot(big, herd.home));
     if (herd.spot !== null) expect(Math.hypot(herd.spot[0] - herd.home[0], herd.spot[1] - herd.home[1]), herd.camp).toBeLessThanOrEqual(look.reach + 8);
