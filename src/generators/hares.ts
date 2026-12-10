@@ -24,9 +24,8 @@ import points from '../data/harePoints.json' with { type: 'json' };
 import keepAway from '../data/hareKeepAway.json' with { type: 'json' };
 
 /** Only with `CAMPS_WIRED`: a shard of camps stands no roster, so the hare camp needs the elites camped too. The 44
- *  hare bodies adopt and think on the shared `ai` stream (132 more draws at install), so the other bodies' draws move and
- *  the forest is not the old one tick for tick; accepted for HOST-AUDIT wave 1 on a 40-seed distribution proof (walk,
- *  bear, boar and elite fights: the same ranges, every mean inside the seed spread). A camp's own stream is wave 2. */
+ *  hare bodies adopt and think on the camp's own stream (`stream: 'own'`, format 0.110, HOST-AUDIT wave 2), so the
+ *  shared `ai` stream the other bodies draw from moves as without them and the forest is the old one tick for tick. */
 export const HARES_CREATURES = true;
 /** The hare species' id, its camp's and its kind (the old crowd target's kind). */
 export const HARE_SPECIES = 'pine.creature.hare';
@@ -249,7 +248,7 @@ export function hareCamp(): Camp {
   const rows = points.points;
   return {
     id: HARE_CAMP, species: HARE_SPECIES, count: { min: rows.length, max: rows.length }, area: { kind: 'disc', at: [0, 0], radius: 250 },
-    brain: null, strike: null, respawn: { ...HARE_RESPAWN }, keepAway: { ...HARE_KEEP, places: keepAway.places },
+    brain: null, strike: null, respawn: { ...HARE_RESPAWN }, keepAway: { ...HARE_KEEP, places: keepAway.places }, stream: 'own',
     points: rows.map(([x, y, z, yaw], index) => ({ at: [x, y, z], yaw, variant: 'snowshoe', scale, seed: points.seed + index, id: `${HARE_CAMP}.${String(index)}` })),
   } as Camp;
 }
