@@ -14,7 +14,9 @@
  *   set of voice bindings binds on both the held router and the page's audio router.
  * - `QUEST_VIEWS_WIRED`: the quest views program (behaviour/questViews.as: the wheel, the pool's look, the trickle), the
  *   hollow log's region trigger, the creek's driven pool level and the attached pool scene (`POOL_ATTACHED`) in place of
- *   `quest.views` (and `quests/forest-story.json`).
+ *   `quest.views` (and `quests/forest-story.json`). HA19 (Wave 2): with the chapter lead as the `stag` step's guide, the
+ *   lead's and the night spawns' puffs as the module's own puff pools, and the journal achievement as a compendium row
+ *   (questViewRows.ts, viewPrograms.ts `questViewQuests`).
  */
 import { HARES_CREATURES } from './hares';
 
@@ -27,6 +29,6 @@ export const PAGE_LIFE_VIEWS = true;
 export const HARE_VIEWS: boolean = HARES_CREATURES;
 /** With the modules that sound them. */
 export const VIEW_SOUNDS_ROUTED: boolean = PAGE_LIFE_VIEWS;
-/** Off: quest.views also steps the chapter lead (the Ghost Stag the `stag` step follows), the lead and spawn puffs and
- *  the journal achievement, none of which has a generic home yet. */
-export const QUEST_VIEWS_WIRED = false;
+/** On (HOST-AUDIT Wave 2: format 0.110's guides, compendium achievements and view puffs; engine `plan/w2-pine`'s quest
+ *  guides and page moments): quest.views goes. */
+export const QUEST_VIEWS_WIRED = true;
