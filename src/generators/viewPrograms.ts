@@ -11,7 +11,10 @@ import { pineQuestSites } from './bake-timber-scenes.mjs';
 import { pineAmbientPerches } from './perchInputs';
 import { wildlifeDataSource, wildlifeGround, wildlifeViewRows } from './wildlifeViews';
 import { skinningDataSource, skinningViewRows } from './skinningViews';
-import { hollowSecretTrigger, questViewProgram, questViewsDataSource } from './questViewRows';
+import { hollowSecretTrigger, questViewProgram, questViewsDataSource, stagGuide, type QuestPuffs } from './questViewRows';
+import { PINE_QUEST_RUNTIME } from './questRuntime';
+import { PAGE_STORY } from './pageStory';
+import { JOURNAL } from './journalContent';
 import { hareViewRows, hareViewsDataSource } from './hares';
 import { POOL_LEVEL } from './geographyRows';
 import { TERRAIN_SOURCE, type PineSources } from './pineSources';
@@ -39,8 +42,10 @@ export async function pineViewModules(ctx: Pick<ProjectGenerationContext, 'cache
   if (QUEST_VIEWS_WIRED) {
     const pool = waterLook.surfaces.pool, t = pool.transition;
     const views = { wheel: story.wheel, pool: { level: { look: pool.look, param: 'level' }, fade: { look: waterLook.surfaces.trickle.look, param: 'fade' } } };
+    // HA19 (Wave 2): the lead's and the night spawns' puffs, as the quest runtime's pages declared them
+    const puffs: QuestPuffs = { lead: PINE_QUEST_RUNTIME.leadPage.puffs, spawns: PINE_QUEST_RUNTIME.spawns.puffs };
     modules.push({ id: 'quest-views', source: 'behaviour/questViews.as', data: 'questViewsData.ts',
-      dataSource: questViewsDataSource(views, { ...t, reveal: [t.reveal[0] ?? 0, t.reveal[1] ?? 1] }), rows: questViewProgram(views, POOL_LEVEL) });
+      dataSource: questViewsDataSource(views, { ...t, reveal: [t.reveal[0] ?? 0, t.reveal[1] ?? 1] }, puffs), rows: questViewProgram(views, POOL_LEVEL, puffs) });
   }
   return modules;
 }
@@ -80,12 +85,31 @@ export function viewClientPlan(plan: unknown, views: { readonly modules: readonl
 }
 
 /** The quest rows quest.views' secret leaves to (QUEST_VIEWS_WIRED): the hollow log's region trigger with its height band
- *  and toast, raising `secret:log` for each player on the server, and the flag declared. Unchanged when off. */
+ *  and toast, raising `secret:log` for each player on the server, and the flag declared. HA19 (Wave 2): and its chapter
+ *  lead as the `stag` step's guide. Unchanged when off. */
 export function questViewQuests<Q extends { readonly flags: readonly string[]; readonly triggers: readonly unknown[] }>(quests: Q, sources: PineSources): Q {
   if (!QUEST_VIEWS_WIRED) return quests;
   const hollow = pineQuestSites(sources).hollow;
   const trigger = hollowSecretTrigger({ mid: [hollow.mid[0], hollow.mid[1], hollow.mid[2]], floorY: hollow.floorY }, story.secret);
-  return { ...quests, flags: quests.flags.includes(trigger.flag) ? quests.flags : [...quests.flags, trigger.flag], triggers: [...quests.triggers, trigger] };
+  const achievements = (quests as { readonly achievements?: readonly { readonly id: string }[] }).achievements;
+  return { ...quests, flags: quests.flags.includes(trigger.flag) ? quests.flags : [...quests.flags, trigger.flag], triggers: [...quests.triggers, trigger],
+    guides: [pineStagGuide()], ...(achievements === undefined ? {} : { achievements: journalCompendium(achievements) }) };
+}
+
+/** HA19 (Wave 2): the journal achievement quest.views counted (every journal entry seen or taken, once) as the format's
+ *  compendium achievement. */
+export function journalCompendium<A extends { readonly id: string }>(achievements: readonly A[]): A[] {
+  if (!achievements.some(row => row.id === 'journal')) throw new Error('Pine lacks its journal achievement');
+  return achievements.map(row => row.id === 'journal' ? { ...row, compendium: { id: JOURNAL.id, reached: 'seen' } } : row);
+}
+
+/** HA19 (Wave 2): the chapter lead (the quest runtime's lead page and walk) as a guide, its appear and done the chapter
+ *  decision's `leadAppear` and `leadDone` effects. */
+export function pineStagGuide(): ReturnType<typeof stagGuide> {
+  const actions = PAGE_STORY.chapters?.decision?.actions, appear = actions?.['leadAppear'], done = actions?.['leadDone'];
+  if (appear === undefined || done === undefined) throw new Error('Pine chapter lead lacks its decision effects');
+  // the lead page spawned its actor by kind; the guide names the species row of that kind
+  return stagGuide(`pine.creature.${PINE_QUEST_RUNTIME.leadPage.actor.kind}`, PINE_QUEST_RUNTIME.leadPage, PINE_QUEST_RUNTIME.lead, { appear, done });
 }
 
 /** The pages the switched-on view modules hold (charged to the library as the ambient guest's were), from their rows. */
