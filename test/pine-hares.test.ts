@@ -79,6 +79,20 @@ test('the hare is posed by its clips, not the quadruped kit', () => {
   for (const clip of clips) expect(clip.tracks.map(track => track.name), `${clip.name} places the body`).toContain('body.position');
 });
 
+// hare-look: 0.0.22's hare wore the pbr family's defaults (metal 1, one side), so it showed only reflections, brown in
+// the sun and near black against it. It wears the old forager's surface: vertex colour, no metal, the fur's roughness,
+// both faces, its colours over the creature draw's 0.9 tint.
+test("the hare wears the old forager's surface", () => {
+  const { assets } = pineHareDeclaration(), skin = JSON.parse(new TextDecoder().decode(assets[1]));
+  expect(skin.binding.material).toEqual({ family: 'pbr', vertexColours: true, metalness: 0, roughness: 0.95, doubleSided: true });
+  const bake = wildlifeGeometry(KIND.hare), colour = bake.getAttribute('color');
+  let mean = 0; for (let i = 0; i < colour.count; i++) mean += colour.getX(i) / colour.count;
+  bake.dispose();
+  const { body } = hareBody(); let drawn = 0, n = 0;
+  body.traverse(node => { const c = (node as Any).geometry?.getAttribute('color'); if (c !== undefined) for (let i = 0; i < c.count; i++) { drawn += c.getX(i); n++; } });
+  expect(drawn / n * 0.9).toBeCloseTo(mean, 2);
+});
+
 test("every camp point stands on ground the old forager could stand on", async () => {
   const engine = path.dirname(enginePackagePath), E = async (file: string): Promise<Any> => import(path.join(engine, 'src', file));
   const [{ setTerrainHeight }, H, { configureLevel }, { declaredGround }, { installDeclaredBakedTerrain }, { AmbientForager }] = await Promise.all([

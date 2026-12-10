@@ -53,6 +53,10 @@ const HIP: V3 = [0.062, 0.16, -0.085], SHOULDER: V3 = [0.042, 0.15, 0.13], EAR: 
 /** the body bone: the old pose pitched the whole hare about its origin on the ground */
 const ROOT: V3 = [0, 0, 0];
 
+/** The generic creature draw tints every body's colour 0.9 (± its individual's spread: engine `AnimalFactory.instantiate`);
+ *  the old forager drew the bake's colour as it is, so the hare's colours are the bake's over this, the same on average. */
+const CREATURE_TINT = 0.9;
+
 interface BoneRow { readonly name: string; readonly parent: string | null; readonly at: V3; readonly part: number; readonly pivot: V3 | null }
 /** Each bone, the bake part it carries and the pivot that picks its side (null: every vertex of the part). */
 const BONES: readonly BoneRow[] = [
@@ -78,7 +82,7 @@ function partGeometry(source: THREE.BufferGeometry, bone: BoneRow): THREE.Buffer
     const known = map.get(i); if (known !== undefined) return known;
     const next = pos.length / 3; map.set(i, next);
     pos.push(position.getX(i) - bone.at[0], position.getY(i) - bone.at[1], position.getZ(i) - bone.at[2]);
-    nor.push(normal.getX(i), normal.getY(i), normal.getZ(i)); col.push(colour.getX(i), colour.getY(i), colour.getZ(i));
+    nor.push(normal.getX(i), normal.getY(i), normal.getZ(i)); col.push(colour.getX(i) / CREATURE_TINT, colour.getY(i) / CREATURE_TINT, colour.getZ(i) / CREATURE_TINT);
     return next;
   };
   for (let t = 0; t < index.count; t += 3) {
@@ -214,10 +218,18 @@ export interface PineHareDeclaration {
   readonly library: string[];
   readonly assets: Uint8Array[];
 }
+/**
+ * The hare's surface: the old forager's in the wildlife draw (`pine-wildlife`, the standard model): its vertex colour,
+ * no metal, the fur's roughness (the bake's 0.95; only the eye's few vertices were glossier), both faces lit. The pbr
+ * family's defaults are metal 1 and one face: a fully metal hare showed only its reflections, brown in the sun and
+ * near black against it.
+ */
+export const HARE_SURFACE = { family: 'pbr', vertexColours: true, metalness: 0, roughness: 0.95, doubleSided: true } as const;
+
 export function pineHareDeclaration(): PineHareDeclaration {
   const { body, clips: hareClips } = hareBody();
   const rig = creatureGlb(body, { clips: hareClips });
-  const skin = creatureSkin(rig, { id: HARE_SPECIES, family: 'pbr', binding: { loops: ['idle', 'idle.alert', 'walk', 'run'], material: { family: 'pbr', vertexColours: true } } });
+  const skin = creatureSkin(rig, { id: HARE_SPECIES, family: 'pbr', binding: { loops: ['idle', 'idle.alert', 'walk', 'run'], material: { ...HARE_SURFACE } } });
   const skinBytes = new TextEncoder().encode(encodeCanonicalJson({ row: skin.row, binding: skin.binding }));
   const glbHash = hashImmutableBytes(rig.glb), skinHash = hashImmutableBytes(skinBytes), { row, binding } = parseSkinFile(skinBytes);
   const look: LookRow = { id: `${HARE_SPECIES}.look`, species: HARE_SPECIES, recipe: 'platform.skin', material: null, parameters: { skin: skinHash },

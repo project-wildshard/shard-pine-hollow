@@ -1,0 +1,106 @@
+[
+ {
+  "shot": "noon sun-close",
+  "v22": {
+   "hare": 48.44,
+   "frame": 6.51,
+   "px": 31017
+  },
+  "new": {
+   "hare": 4.61,
+   "frame": 3.92,
+   "px": 31017
+  }
+ },
+ {
+  "shot": "noon against-close",
+  "v22": {
+   "hare": 38.23,
+   "frame": 4.59,
+   "px": 35514
+  },
+  "new": {
+   "hare": 4.01,
+   "frame": 2.61,
+   "px": 35514
+  }
+ },
+ {
+  "shot": "noon sun-deer",
+  "v22": {
+   "hare": 49.67,
+   "frame": 6.67,
+   "px": 4412
+  },
+  "new": {
+   "hare": 4.71,
+   "frame": 5.62,
+   "px": 4412
+  }
+ },
+ {
+  "shot": "noon against-deer",
+  "v22": {
+   "hare": 35.47,
+   "frame": 6.95,
+   "px": 3455
+  },
+  "new": {
+   "hare": 3.92,
+   "frame": 6.73,
+   "px": 3455
+  }
+ },
+ {
+  "shot": "dusk sun-close",
+  "v22": {
+   "hare": 49.96,
+   "frame": 5.82,
+   "px": 26188
+  },
+  "new": {
+   "hare": 2.94,
+   "frame": 2.7,
+   "px": 26188
+  }
+ },
+ {
+  "shot": "dusk against-close",
+  "v22": {
+   "hare": 44.28,
+   "frame": 5.22,
+   "px": 20584
+  },
+  "new": {
+   "hare": 2.66,
+   "frame": 3.97,
+   "px": 20584
+  }
+ },
+ {
+  "shot": "dusk sun-deer",
+  "v22": {
+   "hare": 52.52,
+   "frame": 5.48,
+   "px": 3952
+  },
+  "new": {
+   "hare": 3.0,
+   "frame": 5.76,
+   "px": 3952
+  }
+ },
+ {
+  "shot": "dusk against-deer",
+  "v22": {
+   "hare": 42.88,
+   "frame": 4.43,
+   "px": 2280
+  },
+  "new": {
+   "hare": 3.07,
+   "frame": 4.98,
+   "px": 2280
+  }
+ }
+]
