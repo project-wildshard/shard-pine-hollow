@@ -44,6 +44,7 @@ export const HARE_RESPAWN = { after: 600, scope: 'body', away: 95, unseen: true 
 type SpeciesRow = ShardRows['species'][number];
 type ShardFileRow = Shardfile['files'][number];
 type LookRow = ShardRows['looks'][number];
+type HareVolumes = NonNullable<NonNullable<SpeciesRow['body']>['volumes']>;
 type Track = THREE.KeyframeTrack;
 
 const policy = PINE_LIFE.forager.policy, escape = policy.escape, scale = PINE_LIFE.forager.scale;
@@ -128,7 +129,16 @@ function clips(): THREE.AnimationClip[] {
   const hit = new THREE.AnimationClip('hit', 0.2, [swing('body', [0, -0.3, 0], 0.2)]);
   const die = new THREE.AnimationClip('die', 0.45, [new THREE.QuaternionKeyframeTrack('body.quaternion', [0, 0.45], [...qz(0), ...qz(Math.PI / 2)]),
     lift([0, 0.08, 0.02], 0.45), swing('head', [0, 0.4], 0.45)]);
-  return [idle, watch, hop('walk', policy.grazing.duration, policy.grazing.height, 0.3), hop('run', escape.duration, escape.height, 0.5), hit, die];
+  return [idle, watch, hop('walk', policy.grazing.duration, policy.grazing.height, 0.3), hop('run', escape.duration, escape.height, 0.5), hit, die].map(posed);
+}
+
+/** A clip that poses every bone: the client plays a skin's clip over the last frame's pose, so a bone a clip leaves out
+ *  would keep the last clip's (a grazing hare's legs mid-bound). Each bone the clip leaves out holds its rest. */
+function posed(clip: THREE.AnimationClip): THREE.AnimationClip {
+  const named = new Set(clip.tracks.map(track => track.name)), rest: Track[] = [];
+  for (const bone of BONES) if (!named.has(`${bone.name}.quaternion`)) rest.push(new THREE.QuaternionKeyframeTrack(`${bone.name}.quaternion`, [0, clip.duration], [0, 0, 0, 1, 0, 0, 0, 1]));
+  if (!named.has('body.position')) rest.push(new THREE.VectorKeyframeTrack('body.position', [0, clip.duration], [...ROOT, ...ROOT]));
+  return new THREE.AnimationClip(clip.name, clip.duration, [...clip.tracks, ...rest]);
 }
 
 /** The snowshoe hare's body: the wildlife bake's own hare, a bone per swinging part, in vertex colour. */
@@ -167,6 +177,21 @@ export const HARE_TUNING = {
   zig: { every: escape.duration, stepsMin: escape.zigSteps[0], stepsMax: escape.zigSteps[1], spreadMin: escape.spread[0], spreadMax: escape.spread[1], steer: escape.steer },
 } as const;
 
+/**
+ * The hare's own rig (body, head, ears, four legs: the bake's parts) is no quadruped kit, so its body names no
+ * `skeleton`: the clips pose every bone (`clips`), as the old forager's hop posed every part. A `quadruped` skeleton made
+ * the client pose the kit's joints (neck1, tail, FL_shoulder ...) and prepare refused it ("Missing quadruped pose joint:
+ * neck1", engine v0.1.137). The hit volumes and lock point stay what the quadruped contract gave the hare (format
+ * `creature-skeletons.ts`: a 0.35 m capsule on `body` along z, half length 0.5; a 0.3 m sphere on `head`, x2; the lock
+ * at the body's origin), so the server's hits play as the camps proofs ran.
+ */
+function hareVolumes(): HareVolumes {
+  return [
+    { part: 'body', bone: 'body', shape: 'capsule', radius: 0.35, halfLength: 0.5, axis: 'z', multiplier: 1 },
+    { part: 'head', bone: 'head', shape: 'sphere', radius: 0.3, halfLength: 0, axis: 'y', multiplier: 2 },
+  ];
+}
+
 /** The hare species row (its body and look are `pineHareDeclaration`'s). One hit of anything kills it; no drops. */
 export function hareSpeciesRow(look: string): SpeciesRow {
   return {
@@ -176,7 +201,7 @@ export function hareSpeciesRow(look: string): SpeciesRow {
       feet: [[0.042, 0.158], [-0.042, 0.158], [0.06, -0.035], [-0.06, -0.035]] },
     variants: [{ id: 'snowshoe', label: 'Snowshoe hare', rarity: 'common', weight: 1, scale: [scale, scale], hp: 1,
       mods: { speed: 1, chargeDist: 1, damageTaken: 1, chargeDamage: 0, relentless: false } }],
-    body: { look, scale: 1, size: 'medium', skeleton: 'quadruped' },
+    body: { look, scale: 1, size: 'medium', volumes: hareVolumes(), lock: ['body'] },
     temperament: { brain: 'hunt', reaction: 'passive', leash: 500, assist: 0, home: { speed: 0.6, stop: 0 }, tuning: HARE_TUNING },
     presentation: { blood: true, sounds: {} },
   };

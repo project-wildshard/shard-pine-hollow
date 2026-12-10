@@ -63,6 +63,22 @@ test("the hare's body is the wildlife bake's whole hare, a bone per swinging par
   expect(files.find(file => file.kind === 'glb')?.triangles).toBe(triangles);
 });
 
+// W1 fix: engine v0.1.137's prepare refused the hare ("Missing quadruped pose joint: neck1"): a `quadruped` body is posed
+// by the kit's joints, which the hare's own rig has none of, and no headless proof poses a body. The hare names no
+// skeleton, keeps the quadruped contract's hit volumes and lock point (the sim plays as proven), and its clips pose every
+// bone, as the old forager's hop posed every part.
+test('the hare is posed by its clips, not the quadruped kit', () => {
+  const { rows } = pineHareDeclaration(), body = rows.species[0]?.body;
+  expect(body?.skeleton).toBeUndefined();
+  expect(body?.volumes?.map(row => [row.part, row.bone, row.shape, row.radius, row.halfLength, row.axis, row.multiplier]))
+    .toEqual([['body', 'body', 'capsule', 0.35, 0.5, 'z', 1], ['head', 'head', 'sphere', 0.3, 0, 'y', 2]]);
+  expect(body?.lock).toEqual(['body']);
+  const { body: rig, clips } = hareBody(), bones: string[] = [];
+  rig.traverse(node => { if (node.children.some(child => (child as Any).isMesh === true)) bones.push(node.name); });
+  for (const clip of clips) for (const bone of bones) expect(clip.tracks.map(track => track.name), `${clip.name} poses ${bone}`).toContain(`${bone}.quaternion`);
+  for (const clip of clips) expect(clip.tracks.map(track => track.name), `${clip.name} places the body`).toContain('body.position');
+});
+
 test("every camp point stands on ground the old forager could stand on", async () => {
   const engine = path.dirname(enginePackagePath), E = async (file: string): Promise<Any> => import(path.join(engine, 'src', file));
   const [{ setTerrainHeight }, H, { configureLevel }, { declaredGround }, { installDeclaredBakedTerrain }, { AmbientForager }] = await Promise.all([
