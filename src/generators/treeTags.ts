@@ -5,7 +5,7 @@ import type { PlaceTags } from '@wildshard/format/placeTags';
 import { shelterTrees } from './shelterRows';
 
 /** Whether the shipped build carries `world/tags` (flipped at the format pin, with the camps). */
-export const TREE_TAGS_WIRED = false;
+export const TREE_TAGS_WIRED = true;
 const CROWN = 'crown';
 
 /** Every big tree as a tagged point, in forest order. */

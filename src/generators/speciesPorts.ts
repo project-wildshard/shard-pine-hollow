@@ -11,7 +11,7 @@ import { skinningHarvestTime } from './skinningViews';
 import { legacyHarvest, legacyHarvestItems } from '@wildshard/kit/legacyHarvest';
 
 /** Flipped at the format pin (0.108 `harvestTime.step`), with page life's harvest beat leaving the page. */
-export const HARVEST_TIME_WIRED = false;
+export const HARVEST_TIME_WIRED = true;
 /** The kinds page life skinned. */
 export const HARVEST_KINDS: readonly string[] = ['deer', 'boar', 'elk', 'bear'];
 
