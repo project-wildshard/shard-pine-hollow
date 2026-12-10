@@ -29,6 +29,8 @@ export const PAGE_LIFE_VIEWS = true;
 export const HARE_VIEWS: boolean = HARES_CREATURES;
 /** With the modules that sound them. */
 export const VIEW_SOUNDS_ROUTED: boolean = PAGE_LIFE_VIEWS;
-/** On (HOST-AUDIT Wave 2: format 0.110's guides, compendium achievements and view puffs; engine `plan/w2-pine`'s quest
- *  guides and page moments): quest.views goes. */
-export const QUEST_VIEWS_WIRED = true;
+/** Off on engine v0.1.138: format 0.110's guides, compendium achievements and view puffs carry it, but its hollow-log
+ *  region trigger is Pine's first, and the engine's decision observer (`decisions.ts` `observe`) asks every region of
+ *  every decision actor's place, throwing `Decision world: absent actor` the first step a declared body is not standing
+ *  (test/ci/king-declared.test.mjs). It goes on once the observer counts an absent body outside. */
+export const QUEST_VIEWS_WIRED = false;

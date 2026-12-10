@@ -25,6 +25,14 @@
   "0.1.130 linux-x64": {
     "pine-hollow after its content tape": "a6b62753d4ef223c13e5c9cbcc1a23379527fab9109f786129a94718ac4923f1"
   },
+  "0.1.138 darwin-arm64": {
+    "pine-hollow after its content tape": "78f783c362da5ad4068f67e72a7813cf4fb4aeef6b7894e2200cbd458612e7e0",
+    "pine-hollow": "b44613c4f0e186f6928f29d50129b848a16dec3d404884d689692270d06c14be"
+  },
+  "0.1.138 linux-x64": {
+    "pine-hollow after its content tape": "78f783c362da5ad4068f67e72a7813cf4fb4aeef6b7894e2200cbd458612e7e0",
+    "pine-hollow": "b44613c4f0e186f6928f29d50129b848a16dec3d404884d689692270d06c14be"
+  },
   "0.1.18 darwin-arm64": {
     "pine-hollow": "98569c2c25cc8d4d76c7b6c6bf0d5c1f7104b9f9b4a3d68e57451cb0114a2637",
     "pine-hollow after its content tape": "d53e6939d4d0754cacb6fd2d6c3572acf6c884bc3233d5eaafdf9b2656056f80"
