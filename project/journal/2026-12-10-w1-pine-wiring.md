@@ -43,3 +43,5 @@ compendium achievements. Proven on engine `plan/w1-engine` f6ee1a60a and sdk `pl
   inside 0.32 sd. One seed of 40 has a third boar blow (a herd boar wandering back).
 - Views: every cue through the engine's own `installPageCues` ends in page life's shot; the hare pool fills 44/44 and
   a shot hare hides on its frame.
+
+The pin commit bumps to format 0.109.0, engine 0.1.137 and sdk 0.10.7 (not 0.1.136 as 8ff2cab says: v0.1.136 is fix-only on format 0.101; the 0.109 pin ships as v0.1.137), then refreshes the hero and the proof tape.
