@@ -1,4 +1,6 @@
 import { PINE_FEATS } from './questInventory';
+import { viewModulePages } from './viewPrograms';
+import { PAGE_LIFE_VIEWS } from './viewSwitches';
 import { PINE_KEPT } from './kept';
 import { tradeEconomy } from './trades';
 import plumbing from '../data/plumbing.json' with { type: 'json' };
@@ -23,6 +25,15 @@ import { returnGuest } from './returnPrograms';
 import { CONTRACT_PROGRAM_SCRIPT } from './contractProgram';
 import type { PineSpeciesDeclaration } from './hullSpecies';
 import { PINE_DECLARED_SPAWNS, PINE_ELITE_SPAWNS, PINE_KING_THRALLS, PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, PINE_KING_ENCOUNTER } from './declaredRoster';
+import { spawnGroupCamps } from '@wildshard/sdk/hostRows';
+import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
+import { NIGHT_SPAWN } from './nightSpawn';
+import { HARES_CREATURES, hareCamp } from './hares';
+import { SHELTER_ROWS_WIRED, SHELTER_ROW_PAGES } from './shelterRows';
+
+/** HOST-AUDIT HA15: whether the herds and the four elites stand as camps. Off until `SHELTER_ROWS_WIRED` is on: a shard of
+ *  camps stands no herd shelter host, so the camps alone lose the rain beat. */
+export const CAMPS_WIRED = false;
 
 
 // GR8: called, not read from a scheduler job's output
@@ -51,9 +62,11 @@ const looks = pineLookMaterials();
 const base = emptyShardfile({ slug: 'pine-hollow', name: 'Pine Hollow', author: 'Wildshard', revision: 1, seed: identity.seed });
 // The original seven one-page guests plus the admitted contract guest (G20a), with live and rewind copies (SERVER-PARITY
 // SS11 folded the shelter guest into pine.life).
-const scriptMemory = 14 * 65536 + CONTRACT_PROGRAM_SCRIPT.pages * 65536 * 2;
+// HOST-AUDIT HA15: with the shelter row wired, its sim module's live and rewind copies too.
+const scriptMemory = 14 * 65536 + CONTRACT_PROGRAM_SCRIPT.pages * 65536 * 2 + (SHELTER_ROWS_WIRED ? SHELTER_ROW_PAGES * 65536 * 2 : 0);
 // SS11: the page's ambient guest, a view module the page alone runs, charged to the render library the same way.
-const viewMemory = returnGuest('ambient').row.pages * 65536 * 2;
+// HOST-AUDIT HA16: once page life leaves, Pine's own view modules (viewPrograms.ts) in its place
+const viewMemory = ((PAGE_LIFE_VIEWS ? 0 : returnGuest('ambient').row.pages) + viewModulePages()) * 65536 * 2;
 const row = (heights: readonly number[]): { heights: number[]; colours: [number, number, number][]; roadHeight: 0 } =>
   ({ heights: [...heights], colours: heights.map((): [number, number, number] => [0.25, 0.25, 0.25]), roadHeight: 0 });
 /** Pine's declaration, admitted with the journal and the timber world its program reads (GR8: `generate.ts`; no scheduler
@@ -63,6 +76,16 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   const criticalFiles = timbers.shardfile.files.filter(file => timbers.shardfile.critical.includes(file.hash));
   const world = withPineGround(timbers.props, timbers.shardfile, ground);
   const libraryFiles = [...world.shardfile.files.filter(file => world.shardfile.library.includes(file.hash)), ...journal.files, ...species.files];
+  const spawns = [...PINE_DECLARED_SPAWNS, ...PINE_ELITE_SPAWNS, ...PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, ...PINE_KING_THRALLS];
+  // HOST-AUDIT HA15: the herds and the four elites are camps with a point per body (place, yaw, variant, scale, seed and
+  // id kept; an elite is a one-point camp on rank elite, its rivals points of its own the fight stands); the night's
+  // thralls and the King's bodies stay rows. The roster file stays: it keeps the bodies' clocks until the format has a
+  // body scheduler row. No camp shelter: the rain shelter is Pine's own decision row (shelterRows.ts). The hares are a
+  // camp of their own (hares.ts). The population's least wind-up is the quickest creature strike, so it slows none (HD40).
+  const camped = CAMPS_WIRED ? spawnGroupCamps(spawns, { scripts: [NIGHT_SPAWN, ...ELITE_FEATURE_ROWS.fights.map(fight => fight.program)] }) : { spawns, camps: [] };
+  const camps = [...camped.camps, ...HARES_CREATURES ? [hareCamp()] : []];
+  const windups = { ...base.rows, ...species.rows }.strikes.map(strike => strike.windup).filter(windup => windup > 0);
+  const population = camps.length === 0 ? {} : { camps, population: { seed: 0, windup: { min: windups.length === 0 ? 0.05 : Math.min(...windups) } } };
   return parseShardfile({
   ...base, ...world.shardfile, plumbing, props: world.props,
   // DL17 (G1000, G872): the level is complete at control: the entered cell attaches every fine tile before control and none
@@ -83,7 +106,7 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
     ...species.materials } },
   // OF23c: r6's herd bodies, its four elites (rank elite) and the night's thralls are declared spawns (declaredRoster.ts);
   // OF23d: so are the Antler King and his thralls, and his `boss` encounter row declares him (declaredRoster.ts)
-  creatures: { ...base.creatures, spawns: [...PINE_DECLARED_SPAWNS, ...PINE_ELITE_SPAWNS, ...PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, ...PINE_KING_THRALLS] },
+  creatures: { ...base.creatures, spawns: camped.spawns, ...population },
   encounters: [PINE_KING_ENCOUNTER],
   edge: { north: row(PINE_EDGE_HEIGHTS.north), east: row(PINE_EDGE_HEIGHTS.east), south: row(PINE_EDGE_HEIGHTS.south), west: row(PINE_EDGE_HEIGHTS.west) },
   runtime: { kind: 'client-plan', cost: PINE_RUNTIME_COST, binds: ['terrain', 'props', 'quests', 'ledger', 'items', 'spawns', 'state', 'modes', 'movers', 'clientChannels'], spawns: PINE_RUNTIME_SPAWNS },

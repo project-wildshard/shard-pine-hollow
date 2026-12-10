@@ -16,7 +16,8 @@ import trees from '../data/physicsRows.json' with { type: 'json' };
 import look from '../data/populationShelter.json' with { type: 'json' };
 import { PINE_DECLARED_SPAWNS } from './declaredRoster';
 
-/** Whether the shipped shardfile carries the row (false until engine pins format 0.106+ and the camps port lands). */
+/** Whether the shipped shardfile carries the row. Off: it would be the tenth sim module, and format's SCRIPT_LIMITS.instances
+ *  is 9 (king, night, four elites, life, contracts, clock). Proven grafted in memory (test/pine-shelter-camps). */
 export const SHELTER_ROWS_WIRED = false;
 /** The row's id, its authored source and the baked spots it imports. */
 export const SHELTER_ROW_ID = 'pine.shelter';
@@ -24,6 +25,8 @@ export const SHELTER_SOURCE = 'behaviour/shelterRain.as';
 export const SHELTER_SPOTS_SOURCE = 'behaviour/shelterSpots.as';
 /** Commands a decision call may send (engine DecisionHost's pool). */
 export const SHELTER_COMMANDS_PER_CALL = 32;
+/** The row's pages (the shard file charges its live and rewind copies to the sim budget). */
+export const SHELTER_ROW_PAGES = 1;
 
 type Tree = readonly number[];
 /** One sheltering herd: its camp id, the row's alias, its home and its spot (null: no big tree in reach). */
@@ -92,7 +95,7 @@ export function shelterDecisionRow(herds: readonly ShelterHerd[] = shelterHerds(
     ({ name, type, default: value, scope: 'binding', ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) });
   return {
     id: SHELTER_ROW_ID, abi: '2.0', side: 'sim', module: `blobs/wasm/${'0'.repeat(64)}.wasm`, source: SHELTER_SOURCE, binding: { shard: true },
-    pages: 1, onFail: 'hold', tick: 10, on: ['start', 'tick'], reads: ['weatherChannel'], commands: ['camp.goal', 'camp.centre'],
+    pages: SHELTER_ROW_PAGES, onFail: 'hold', tick: 10, on: ['start', 'tick'], reads: ['weatherChannel'], commands: ['camp.goal', 'camp.centre'],
     actors: {}, spawns: Object.fromEntries(herds.map(herd => [herd.alias, herd.camp])),
     stateVersion: 1,
     state: [slot('last', 'f64', 0, 0, 2 ** 52), slot('elapsed', 'f64', 0, 0, 1), slot('present', 'bool', false), slot('hold', 'f64', 0, 0, look.homeHold),

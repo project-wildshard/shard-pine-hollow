@@ -60,7 +60,10 @@ export async function runShelterBeat(engine: string): Promise<{ old: ShelterRoom
     'src/shared/engine/sim/actRoutes.ts', 'src/server/game/shardfile/declaredHerds.ts', 'node_modules/@wildshard/format/src/format/decisionBindings.ts',
     'node_modules/@wildshard/format/src/format/actorMoves.ts', 'node_modules/@wildshard/format/src/format/creatures.ts', 'node_modules/@wildshard/format/src/format/worldTargets.ts',
     'node_modules/@wildshard/format/src/format/nativeRuntimePlan.ts', 'node_modules/@wildshard/format/src/format/decisionScripts.ts'].map(load));
-  const directory = path.join(engine, 'out/pine-hollow'), product: Any = await loadHeadlessFolder(directory), descriptor: Any = outputDescriptor(product.shardfile);
+  // WS_SHELTER_OLD / WS_SHELTER_NEW: play two built products (the shipped rows, and a build with the camps and the shelter
+  // row wired) as built, in place of the engine's out/ product and the in-memory graft
+  const builtNew = process.env['WS_SHELTER_NEW'];
+  const directory = process.env['WS_SHELTER_OLD'] ?? path.join(engine, 'out/pine-hollow'), product: Any = await loadHeadlessFolder(directory), descriptor: Any = outputDescriptor(product.shardfile);
   const rapier = await loadRapier(readFileSync(path.join(engine, 'public/assets/physics/rapier.wasm')));
   const assetsOf = (shardfile: Any): Map<string, Uint8Array> => new Map(serverInputFiles(descriptor.index.files, shardfile)
     .map((file: Any) => [file.commons === true ? `commons:${file.hash}` : file.hash, Uint8Array.from(readFileSync(path.join(directory, file.path)))]));
@@ -73,22 +76,34 @@ export async function runShelterBeat(engine: string): Promise<{ old: ShelterRoom
   old.step([]);
 
   // the camped room: the herds as camps (no shelter of their own), the shelter row beside the King's
-  const scripts = (product.has('actors/spawn-scripts') ? product.section('actors/spawn-scripts') : []) as unknown[];
-  const shardfile = { ...product.shardfile, creatures: campedCreatures(product.shardfile, new Set(), scripts) };
-  const sections: Map<string, unknown> = descriptor.sections, shipped = sections.get('sim/scripts') as unknown[];
-  const row = shelterDecisionRow(shelterHerds()), declared = parseDecisionScripts([...shipped, row]);
-  const plan = sections.get('sim/runtime-plan'), rootStrikes = new Set(shardfile.rows.strikes.map((strike: Any) => strike.id));
-  // the engine names handles from the shard as its sim reads it, the camps standing as spawn rows
-  const { countedShard } = await load('src/server/game/shardfile/declaredSpawnCount.ts');
-  const registries = bindings.buildDecisionRegistries(countedShard(shardfile), parseActorMoves(sections.get('actors/moves') ?? []),
-    sections.has('world/targets') ? parseWorldTargets(sections.get('world/targets')) : undefined,
-    readCreatureStrikes(sections.get('actors/strikes') ?? []).filter((strike: Any) => !rootStrikes.has(strike.id)), declared,
-    shardfile.runtime === null && plan !== undefined ? nativeRuntimeActorIds(plan) : []);
-  const bytes = await compileShelter(row, registries), hash = hashImmutableBytes(bytes);
-  const assets = assetsOf(shardfile); assets.set(hash, bytes);
-  sections.set('sim/scripts', [...shipped, { ...row, module: `blobs/wasm/${hash}.wasm` }]);
+  // the camped room's base: a build whose creatures are camps already (WS_SHELTER_NEW), or the old product's herds as
+  // camps (that engine's own camp-port fixture, no camp shelter)
+  const base: Any = builtNew === undefined ? product : await loadHeadlessFolder(builtNew), baseDirectory = builtNew ?? directory;
+  const baseDescriptor: Any = builtNew === undefined ? descriptor : outputDescriptor(base.shardfile);
+  const scripts = (base.has('actors/spawn-scripts') ? base.section('actors/spawn-scripts') : []) as unknown[];
+  const shardfile = builtNew === undefined ? { ...product.shardfile, creatures: campedCreatures(product.shardfile, new Set(), scripts) } : base.shardfile;
+  const sections: Map<string, unknown> = baseDescriptor.sections, shipped = sections.get('sim/scripts') as { id: string }[];
+  const row = shelterDecisionRow(shelterHerds()), ships = shipped.some(script => script.id === row['id']);
+  const baseAssets = (shard: Any): Map<string, Uint8Array> => new Map(serverInputFiles(baseDescriptor.index.files, shard)
+    .map((file: Any) => [file.commons === true ? `commons:${file.hash}` : file.hash, Uint8Array.from(readFileSync(path.join(baseDirectory, file.path)))]));
   let camped: Any;
-  try { camped = await room({ ...product, shardfile }, assets); camped.step([]); } finally { sections.set('sim/scripts', shipped); }
+  if (ships) { camped = await room(base, baseAssets(shardfile)); camped.step([]); } else {
+    const declared = parseDecisionScripts([...shipped, row]);
+    const plan = sections.get('sim/runtime-plan'), rootStrikes = new Set(shardfile.rows.strikes.map((strike: Any) => strike.id));
+    // the engine names handles from the shard as its sim reads it, the camps standing as spawn rows
+    const { countedShard } = await load('src/server/game/shardfile/declaredSpawnCount.ts');
+    const registries = bindings.buildDecisionRegistries(countedShard(shardfile), parseActorMoves(sections.get('actors/moves') ?? []),
+      sections.has('world/targets') ? parseWorldTargets(sections.get('world/targets')) : undefined,
+      readCreatureStrikes(sections.get('actors/strikes') ?? []).filter((strike: Any) => !rootStrikes.has(strike.id)), declared,
+      shardfile.runtime === null && plan !== undefined ? nativeRuntimeActorIds(plan) : []);
+    const bytes = await compileShelter(row, registries), hash = hashImmutableBytes(bytes);
+    const assets = baseAssets(shardfile); assets.set(hash, bytes);
+    sections.set('sim/scripts', [...shipped, { ...row, module: `blobs/wasm/${hash}.wasm` }]);
+    // the row is the shelter: the engine's herd shelter host (actors/shelter.json) does not stand beside it
+    try { camped = await room({ ...base, shardfile, hasFile: (file: string): boolean => file !== 'actors/shelter.json' && base.hasFile(file) }, assets); camped.step([]); }
+    finally { sections.set('sim/scripts', shipped); }
+  }
+  if (process.env['WS_SHELTER_DEBUG'] === '1') console.log('CAMPED', builtNew ?? 'graft', ships ? 'row as built' : 'row grafted', 'shelter host', camped.host.adapters.has('pine.rain-shelter'));
 
   const both: Any[] = [old, camped], name = (r: Any): string => r === old ? 'old' : 'camped';
   const herdIds = (product.shardfile.creatures.spawns as Any[]).filter(s => s.group === HERD).map(s => s.id as string);

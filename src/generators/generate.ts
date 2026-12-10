@@ -1,4 +1,5 @@
 import { withPlainNormals } from './plainNormals';
+import { questViewQuests } from './viewPrograms';
 import type { GeneratedProject, ProjectGenerationContext } from '@wildshard/sdk/projectGeneration';
 import { parseShardfile } from '@wildshard/format/shardSchema';
 import { pineShardfile } from './shardfile';
@@ -14,6 +15,7 @@ import { pineBootProgram } from './bootProgram';
 import { pineMapPixels } from './mapProgram';
 import { pineLateMaterialFiles } from './lateMaterials';
 import { pineHullInputs, pineHullSpecies, pineSpeciesDeclaration } from './hullSpecies';
+import { withSpeciesPorts } from './speciesPorts';
 
 /** GR8 (G19, G30): Pine's source program. It computes the rows the declaration reads from committed inputs through
  *  `ctx` (the journal from its art, the canoe mover from the retained terrain), admits the declaration with them and
@@ -35,11 +37,12 @@ export async function generate(ctx: ProjectGenerationContext): Promise<Generated
     return [url.slice(1), bytes];
   })));
   // OF23e5: plain float normals on every skin until Pine pins an engine whose far herd takes interleaved ones (500b4213c)
-  const species = pineSpeciesDeclaration(await withPlainNormals(await pineHullSpecies(url => {
+  // HOST-AUDIT HA15/HA16: the timed harvest and the hares, each behind its switch (speciesPorts.ts)
+  const species = withSpeciesPorts(pineSpeciesDeclaration(await withPlainNormals(await pineHullSpecies(url => {
     const bytes = hullInputs.get(url.slice(1));
     if (bytes === undefined) throw new Error(`Undeclared Pine hull input ${url}`);
     return bytes;
-  }, { read: ctx.readImagePixels, write: writeImage })));
+  }, { read: ctx.readImagePixels, write: writeImage }))));
   for (const bytes of species.assets) ctx.asset(bytes);
   const output = await prepareOutput(ctx), journal = await pineJournal(ctx);
   const declaration = pineShardfile(journal, ground.rows, timberWorld(sources), species);
@@ -47,6 +50,8 @@ export async function generate(ctx: ProjectGenerationContext): Promise<Generated
   // output; the server holds the same bytes, so the declared server memory covers them too
   const critical = output.namedFiles.reduce((n, file) => file.critical ? n + file.decoded + file.gpu : n, 0);
   const shard = parseShardfile({ ...declaration, serverBudget: { ...declaration.serverBudget, memory: declaration.serverBudget.memory + critical },
+    // HOST-AUDIT HA16: the hollow log's trigger, once quest.views (and its server secret) goes (viewPrograms.ts)
+    quests: questViewQuests(declaration.quests, sources),
     movers: canoeMovers(sources), modes: PINE_MODES });
   // G33b: the declared ground, forest-query and pond-clip rows the manifest binds as program discovery; G35: the
   // page-mode boot rows, GPU tables and capture poses

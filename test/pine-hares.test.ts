@@ -2,6 +2,7 @@
 // one bolt kills and nothing is harvested, the body is the wildlife bake's whole hare, and every camp point is ground the
 // old forager could stand on. With a built product whose creatures speak camps (WS_HARE_PRODUCT names its folder: a
 // format 0.101 build with a population row), the old page-life hares and the camp's play the same walk side by side.
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from 'vitest';
@@ -25,7 +26,7 @@ type Any = any;
 const forager = PINE_LIFE.forager, policy = forager.policy;
 
 test("the hare's numbers are the old forager's, and it is not wired yet", () => {
-  expect(HARES_CREATURES, 'flipped at the format pin, with page life').toBe(false);
+  expect(HARES_CREATURES, 'flipped with CAMPS_WIRED: a shard of camps stands no roster beside them').toBe(false);
   expect(pineNativeSpecies().map(row => row.id)).not.toContain(HARE_SPECIES);
   expect(HARE_TUNING.panicDist, 'walking scare radius: bolts at once').toBe(policy.scare[0]);
   expect(HARE_TUNING.hearSprint, 'sprinting scare radius').toBe(policy.scare[1]);
@@ -90,7 +91,8 @@ const product = process.env['WS_HARE_PRODUCT'], engineRoot = process.env['WS_HAR
 test.skipIf(product === undefined || engineRoot === undefined)('the camp plays the old hares over the same walk', async () => {
   const proof = await runHareProof(product ?? '', engineRoot);
   const out = process.env['WS_HARE_OUT'];
-  if (out !== undefined) writeFileSync(out, JSON.stringify(proof, null, 1));
+  const git = (...args: string[]): string => execFileSync('git', ['-C', engineRoot ?? '', ...args], { encoding: 'utf8' }).trim();
+  if (out !== undefined) writeFileSync(out, JSON.stringify({ engine: `${git('rev-parse', '--short', 'HEAD')} diff: ${git('diff', '--stat').split('\n').at(-1) ?? ''}`, product, ...proof }, null, 1));
   expect(proof.rules, 'the grafted product keeps the format rules').toEqual([]);
   expect(proof.bodies).toBe(44);
   // count near the player: the camp holds the old roam's five within 95 m on average (the old is exactly five)

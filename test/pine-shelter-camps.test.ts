@@ -5,6 +5,7 @@
 // built product, and whose native assembly hands a shard-bound row with no actors to the declared host rather than the
 // plan's keeper), the old room (the shipped rows, the old program) and the camped room (the herds as camps with no
 // shelter of their own, this row in sim/scripts) play the same rain beat side by side.
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from 'vitest';
@@ -19,7 +20,7 @@ test('the baked shelter spots are the generator\'s, each the old program\'s pick
   if (process.env['WS_WRITE_SHELTER'] === '1') writeFileSync(SPOTS, shelterSpotsSource(herds));
   expect(readFileSync(SPOTS, 'utf8'), 'regenerate with WS_WRITE_SHELTER=1').toBe(shelterSpotsSource(herds));
   expect(herds.length, 'every deer, elk and boar herd').toBe(50);
-  expect(SHELTER_ROWS_WIRED, 'wired at the format pin, with the camps port').toBe(false);
+  expect(SHELTER_ROWS_WIRED, 'wired once Pine fits a tenth sim module (format SCRIPT_LIMITS.instances 9)').toBe(false);
   for (const herd of herds) {
     expect(herd.spot, herd.camp).toEqual(shelterSpot(big, herd.home));
     if (herd.spot !== null) expect(Math.hypot(herd.spot[0] - herd.home[0], herd.spot[1] - herd.home[1]), herd.camp).toBeLessThanOrEqual(look.reach + 8);
@@ -28,7 +29,11 @@ test('the baked shelter spots are the generator\'s, each the old program\'s pick
 
 const engine = process.env['WS_CAMP_ENGINE'];
 test.skipIf(engine === undefined)('the shelter row plays the old herd shelter\'s rain beat', async () => {
+  const git = (...args: string[]): string => execFileSync('git', ['-C', engine ?? '', ...args], { encoding: 'utf8' }).trim();
+  console.log(`engine ${String(engine)} ${git('rev-parse', '--short', 'HEAD')} diff: ${git('diff', '--stat').split('\n').at(-1) ?? ''}`);
   const beat = await runShelterBeat(engine ?? '');
+  const out = process.env['WS_SHELTER_OUT'];
+  if (out !== undefined) writeFileSync(out, JSON.stringify({ engine: `${git('rev-parse', '--short', 'HEAD')} diff: ${git('diff', '--stat').split('\n').at(-1) ?? ''}`, old: process.env['WS_SHELTER_OLD'] ?? 'engine out', new: process.env['WS_SHELTER_NEW'] ?? 'graft', beat }, null, 1));
   for (const room of [beat.old, beat.camped]) {
     // through the rain every member stands in under a big tree (the spot's 2.2 m clearance plus its 3.5 m wander)
     expect(Math.max(...room.underTrees), `${room.name} ${room.underTrees.join(' ')}`).toBeLessThan(look.clear + look.spotR);

@@ -23,7 +23,7 @@ import { PINE_LIFE } from './ambientLife';
 import points from '../data/harePoints.json' with { type: 'json' };
 import keepAway from '../data/hareKeepAway.json' with { type: 'json' };
 
-/** Flipped at the format pin, when page life (and its hares) leaves the plan. */
+/** Flipped with `CAMPS_WIRED`: a shard of camps stands no roster, so the hare camp needs the elites camped too. */
 export const HARES_CREATURES = false;
 /** The hare species' id, its camp's and its kind (the old crowd target's kind). */
 export const HARE_SPECIES = 'pine.creature.hare';

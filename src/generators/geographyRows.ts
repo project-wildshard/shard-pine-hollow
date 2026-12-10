@@ -4,6 +4,9 @@ import * as LAYOUT from './layout';
 import TERRAIN from '../data/terrainBindings.json' with { type: 'json' };
 import manifest from '../manifest.json' with { type: 'json' };
 import { Noise2D } from './floorNoise';
+import { poolLevelDrivers } from './questViewRows';
+import { QUEST_VIEWS_WIRED } from './viewSwitches';
+import waterLook from '../data/waterLook.json' with { type: 'json' };
 
 /** One straight run of the creek's centreline, with its arc length from the source. */
 interface CreekLine { x: number; z: number; vx: number; vz: number; l2: number; length: number; arc: number }
@@ -123,7 +126,9 @@ function pineGround(geography: ReturnType<typeof pineGeography>) {
   });
   return { terrain: { key: TERRAIN.key, seed: TERRAIN.seed }, trails, cabinSites: LAYOUT.CABIN_SITES, pond, water: LAYOUT.POND.level,
     bodies: [{ id: 'pond', kind: 'pool', level: LAYOUT.POND.level, shape: { kind: 'polygon', points: basin } },
-      { id: 'creek', kind: 'stream', width: creek.halfWidth * 2, points, levels: { [POOL_LEVEL]: pool } }] };
+      // HOST-AUDIT HA16 (QUEST_VIEWS_WIRED): the sluice's flag drives the pool level, as quest.views' surface lowered it (forestStory.ts `pool.flag`)
+      { id: 'creek', kind: 'stream', width: creek.halfWidth * 2, points, levels: { [POOL_LEVEL]: pool },
+        ...(QUEST_VIEWS_WIRED ? { drivers: poolLevelDrivers(POOL_LEVEL, 'open:dam-sluice', waterLook.surfaces.pool.transition) } : {}) }] };
 }
 
 /** Pine's declared geography rows, computed in the program (the retired pine-geography job wrote them as

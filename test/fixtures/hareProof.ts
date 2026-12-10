@@ -19,7 +19,7 @@ import { bakedSamplers } from '@wildshard/format/bakedTerrainSampling';
 import { Rng } from '@wildshard/format/seededRng';
 import { PINE_LIFE } from '../../src/generators/ambientLife';
 import { pineGeographyRows } from '../../src/generators/geographyRows';
-import { HARE_CAMP, hareCamp, pineHareDeclaration } from '../../src/generators/hares';
+import { HARE_CAMP, HARE_SPECIES, hareCamp, pineHareDeclaration } from '../../src/generators/hares';
 import bindings from '../../src/data/terrainBindings.json' with { type: 'json' };
 import physics from '../../src/data/physicsRows.json' with { type: 'json' };
 import points from '../../src/data/harePoints.json' with { type: 'json' };
@@ -92,11 +92,14 @@ async function newRoom(product: string, engineRoot: string | undefined): Promise
   const folder: Any = await (own?.[0].loadHeadlessFolder ?? loadHeadlessFolder)(product), shard = folder.shardfile;
   const descriptor: Any = (own?.[1].outputDescriptor ?? outputDescriptor)(shard);
   const assets = new Map<string, Uint8Array>(descriptor.index.files.map((file: Any) => [file.commons === true ? `commons:${file.hash}` : file.hash, Uint8Array.from(readFileSync(path.join(product, file.path)))]));
-  const hare = pineHareDeclaration();
-  shard.rows.species.push(...hare.rows.species); shard.rows.looks.push(...hare.rows.looks);
-  hare.files.forEach((file, i) => { shard.files.push(file); assets.set(file.hash, hare.assets[i] ?? new Uint8Array()); });
-  if (Array.isArray(shard.library)) shard.library.push(...hare.library);
-  shard.creatures.camps = [...shard.creatures.camps ?? [], hareCamp()];
+  // a product built with HARES_CREATURES ships the hare already: play it as built, no graft
+  if (!(shard.rows.species as Any[]).some(row => row.id === HARE_SPECIES)) {
+    const hare = pineHareDeclaration();
+    shard.rows.species.push(...hare.rows.species); shard.rows.looks.push(...hare.rows.looks);
+    hare.files.forEach((file, i) => { shard.files.push(file); assets.set(file.hash, hare.assets[i] ?? new Uint8Array()); });
+    if (Array.isArray(shard.library)) shard.library.push(...hare.library);
+    shard.creatures.camps = [...shard.creatures.camps ?? [], hareCamp()];
+  }
   const schema = own?.[4] ?? { parseShardfile, shardfileRules };
   const rules = schema.shardfileRules(schema.parseShardfile(shard));
   if (own !== null) {

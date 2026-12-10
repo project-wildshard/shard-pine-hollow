@@ -1,0 +1,29 @@
+# Wave 1: Pine's ports wired, every switch off (lane w1-pine)
+
+HOST-AUDIT Wave 1. Pine's port off its engine hosts is in the build now, each piece behind its own switch, all off:
+`CAMPS_WIRED` (shardfile.ts), `SHELTER_ROWS_WIRED`, `HARES_CREATURES`, `TREE_TAGS_WIRED` (treeTags.ts),
+`HARVEST_TIME_WIRED` (speciesPorts.ts), `PAGE_LIFE_VIEWS`, `HARE_VIEWS`, `QUEST_VIEWS_WIRED` (viewSwitches.ts, which
+also carry `POOL_ATTACHED` and the view sounds' routing). Off, the build is today's to the byte but for the source
+hashes. On, they need format 0.109 and an sdk compiled on it, so they flip in the pin commit on `plan/w1-pine`.
+
+Proven in scratch clones linked to engine `plan/w1-engine` (eef2a69d6, clean), shard-format 0.109 main and sharddev main
+recompiled against 0.109 (sdk 0.10.5's `build.mjs` bundles format 0.101 and refuses a 0.109 build). Harnesses in
+`test/w1-proof/`; each prints the engine sha.
+
+- Tape: 240 ticks, 17.0 m, checkpoint 120 replays exactly, old and new.
+- Camps: walk identical to tick 78 then the herds' wander parts (13.7 m widest in 1200 ticks); fights boar 2/2 on the
+  same ticks, elk 0/0, bear 50/44, elite 3/3.
+- Shelter row grafted on the camps build: herd 29 under trees 1.55-4.00 m (old 2.19-3.79), mean gaps rain 2.32 (2.82),
+  home 4.13 (4.76), second shower 3.20 (3.79).
+- Hares: within 60 m 0.98/0.91, 95 m 5.00/5.10, bolt 11.94 m both, startles 2/10 (accepted), respawn after 600 s.
+- Timed harvest: a shot deer and boar hold 1.517 s, one kneel step on the litter, then the old drops.
+- Views: wildlife 12,000 frames worst 7.6e-6, skinning 9 cuts 2.2e-16, quest views 2.6e-15, secret 48,535 points, pool
+  2.8 mm; the built plan has the four `view.program` features, the engine admits them, every cue ends in page life's shot.
+
+What keeps the rest off:
+- Camps, shelter and hares: format's nine-module cap (`SCRIPT_LIMITS.instances`). Pine ships nine sim modules; the
+  shelter row is the tenth and the build refuses. Camps without the row lose the shelter (no host runs it once camps
+  stand), and a hare camp beside rows ends the roster. Needs a cap of ten (format) or the row merged into another.
+- Page life views: engine `runtimeAudio.ts` installs the audio-bus cue router only with `gameplay.cues`, so view sounds
+  are silent on Pine. A generic `else` branch fixes it (handed to the engine lane).
+- Quest views: dropping `quest.views` loses the chapter lead, its puffs and the journal emitter (no generic home yet).

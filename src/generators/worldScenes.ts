@@ -1,4 +1,5 @@
 import { registeredJsonSchema } from '@wildshard/sdk/formatJsonSchema';
+import { QUEST_VIEWS_WIRED } from './viewSwitches';
 
 import codeParts from '../data/codeParts.json' with { type: 'json' };
 import { parseSectionValue } from '@wildshard/sdk/sections';
@@ -38,7 +39,8 @@ const recipe = { scene: { version: 1, root: 'root', nodes: [
 // and draw order, receiving shadows and casting none. Today the quest views draw them from this geometry and the world
 // never adds the group; at the format pin (0.107, HOST-AUDIT HA16) the step is attached (`POOL_ATTACHED`): the world draws
 // it and lends `pool.trickle` to the quest views module, whose `visible` channel shows it.
-export const POOL_ATTACHED = false;
+// it goes with quest.views (viewSwitches.ts QUEST_VIEWS_WIRED): both drawing it would stand two surfaces on the pool
+export const POOL_ATTACHED: boolean = QUEST_VIEWS_WIRED;
 const POOL_PARTS = { still: WATER_SURFACES.pool, trickle: WATER_SURFACES.trickle } as const;
 export const POOL_RECIPE = { scene: { version: 1, root: 'root', nodes: [
   { kind: 'group', id: 'root', children: ['still', 'trickle'] },
