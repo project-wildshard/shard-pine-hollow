@@ -33,3 +33,7 @@ Why nothing caught it: every proof is headless (sim tapes, the view lane, the ha
 client pose, and `wildshard check` does not run prepare. The cheap generic check is format's: a body naming a fixed
 skeleton must have that contract's chain bones in its skin's rig, at build. That is a row for the format lane in
 Wave 2, not needed for this upload.
+
+Uploaded 0.0.22 (catalogue 23, shard file 13344f15) to staging and production, both on engine v0.1.137. Upload's
+hero commit failed in its hands on this clone's hooks, so I made it by hand. The pin run (shard-pin r23) is
+dispatched by hand: a local upload writes no published.json, so the sweep would not see it.
