@@ -179,7 +179,7 @@ export function hareSpeciesRow(look: string): SpeciesRow {
     body: { look, scale: 1, size: 'medium', skeleton: 'quadruped' },
     temperament: { brain: 'hunt', reaction: 'passive', leash: 500, assist: 0, home: { speed: 0.6, stop: 0 }, tuning: HARE_TUNING },
     presentation: { blood: true, sounds: {} },
-  } as SpeciesRow;
+  };
 }
 
 /** The hare's species, look and files, as Pine's hull species declare theirs (`pineSpeciesDeclaration`). */
@@ -196,7 +196,7 @@ export function pineHareDeclaration(): PineHareDeclaration {
   const skinBytes = new TextEncoder().encode(encodeCanonicalJson({ row: skin.row, binding: skin.binding }));
   const glbHash = hashImmutableBytes(rig.glb), skinHash = hashImmutableBytes(skinBytes), { row, binding } = parseSkinFile(skinBytes);
   const look: LookRow = { id: `${HARE_SPECIES}.look`, species: HARE_SPECIES, recipe: 'platform.skin', material: null, parameters: { skin: skinHash },
-    animation: { recipe: 'platform.clips', parameters: { attackSpan: 1 }, clipMap: { states: { idle: 'idle', 'idle.graze': 'idle', walk: 'walk', hit: 'hit', die: 'die' } } } } as LookRow;
+    animation: { recipe: 'platform.clips', parameters: { attackSpan: 1 }, clipMap: { states: { idle: 'idle', 'idle.graze': 'idle', walk: 'walk', hit: 'hit', die: 'die' } } } };
   const files: ShardFileRow[] = [
     { hash: glbHash, kind: 'glb', compressed: rig.glb.length, ...parseGlb(rig.glb), dependencies: [], critical: false },
     { hash: skinHash, kind: 'json', compressed: skinBytes.length, decoded: skinBytes.length * 2, gpu: 0, triangles: 0, draws: 0, dependencies: skinFileDependencies(row, binding), critical: false },
