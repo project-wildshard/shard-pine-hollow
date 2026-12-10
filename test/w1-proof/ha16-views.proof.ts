@@ -4,7 +4,7 @@
 // 3. the engine's client plan loader admits the plan and each module's v2 view contract;
 // 4. every cue the view programs sound routes to the same bank shot page life made, at the same point and gain.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 import { enginePackagePath } from '@wildshard/sdk/headless';
@@ -19,15 +19,18 @@ import { pageLife, PAGE_LIFE } from '../../src/generators/pageLife';
 import { pineAmbientPerches } from '../../src/generators/perchInputs';
 import { wildlifeDataSource, wildlifeGround, wildlifeViewRows } from '../../src/generators/wildlifeViews';
 import { skinningBeat, skinningDataSource, skinningViewRows } from '../../src/generators/skinningViews';
-import { questViewProgram, questViewsDataSource } from '../../src/generators/questViewRows';
+import { questViewProgram, questViewsDataSource, type QuestPuffs } from '../../src/generators/questViewRows';
+import { PINE_QUEST_RUNTIME } from '../../src/generators/questRuntime';
 import { hareViewRows, hareViewsDataSource } from '../../src/generators/hares';
 import { POOL_LEVEL } from '../../src/generators/geographyRows';
 import { HARE_VIEWS, PAGE_LIFE_VIEWS, QUEST_VIEWS_WIRED, VIEW_SOUNDS_ROUTED } from '../../src/generators/viewSwitches';
 
 const engine = path.dirname(enginePackagePath);
 const OUT = process.env['WS_PRODUCT'] ?? 'out/pine-hollow';
-const sha = execFileSync('git', ['-C', engine, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
-const dirty = execFileSync('git', ['-C', engine, 'diff', '--stat'], { encoding: 'utf8' }).trim().split('\n').at(-1) ?? '';
+// a linked checkout names its sha and diff, an installed release its version
+const linked = existsSync(path.join(engine, '.git'));
+const sha = linked ? execFileSync('git', ['-C', engine, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim() : `release ${(JSON.parse(readFileSync(path.join(engine, 'package.json'), 'utf8')) as { version: string }).version}`;
+const dirty = linked ? execFileSync('git', ['-C', engine, 'diff', '--stat'], { encoding: 'utf8' }).trim().split('\n').at(-1) ?? '' : '';
 console.log(JSON.stringify({ engine: sha, diff: dirty || '(clean)', product: OUT }));
 
 const shard = JSON.parse(readFileSync(path.join(OUT, 'shard.json'), 'utf8')) as { files: { name?: string; path: string; hash: string }[] };
@@ -61,13 +64,15 @@ test('each module in the product is the module its test compiles', async () => {
   if (terrain === null) throw new Error('terrain');
   const ground = wildlifeGround(bakedSamplers(terrain).heightAt);
   const pool = waterLook.surfaces.pool, t = pool.transition;
+  const puffs: QuestPuffs = { lead: PINE_QUEST_RUNTIME.leadPage.puffs, spawns: PINE_QUEST_RUNTIME.spawns.puffs };
   const qv = { wheel: story.wheel, pool: { level: { look: pool.look, param: 'level' }, fade: { look: waterLook.surfaces.trickle.look, param: 'fade' } } };
   const cases = [
     { id: 'wildlife', file: 'src/behaviour/wildlife.as', rows: wildlifeViewRows(life), sources: { 'wildlifeData.ts': wildlifeDataSource(life, ground) } },
     { id: 'skinning', file: 'src/behaviour/skinning.as', rows: skinningViewRows(PAGE_LIFE), sources: { 'skinningData.ts': skinningDataSource(PAGE_LIFE) } },
     { id: 'hares', file: 'src/behaviour/hareViews.as', rows: hareViewRows(), sources: { 'hareViewsData.ts': hareViewsDataSource() } },
-    { id: 'quest-views', file: 'src/behaviour/questViews.as', rows: questViewProgram(qv, POOL_LEVEL),
-      sources: { 'questViewsData.ts': questViewsDataSource(qv, { ...t, reveal: [t.reveal[0] ?? 0, t.reveal[1] ?? 1] }) } },
+    // HA19 (Wave 2): the module carries the lead's and the spawns' puff pools, as viewPrograms.ts builds it
+    { id: 'quest-views', file: 'src/behaviour/questViews.as', rows: questViewProgram(qv, POOL_LEVEL, puffs),
+      sources: { 'questViewsData.ts': questViewsDataSource(qv, { ...t, reveal: [t.reveal[0] ?? 0, t.reveal[1] ?? 1] }, puffs) } },
   ];
   const { admitScriptV2 } = await import('@wildshard/format/scriptAdmissionV2');
   for (const c of cases.filter(row => on.includes(row.id))) {

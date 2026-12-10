@@ -2,12 +2,12 @@
 // installed @wildshard/dev 0.10.5 still sends a native shard to proveAuthorSimulation, which refuses it).
 import '@wildshard/sdk/headless/scripts/sim-node-loader.mjs';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 const { engineRequire } = await import('@wildshard/sdk/headless');
 const engine = dirname(engineRequire.resolve('@wildshard/engine/package.json'));
 const git = (...a) => execFileSync('git', ['-C', engine, ...a], { encoding: 'utf8' }).trim();
-console.log(`engine ${engine} ${git('rev-parse', '--short', 'HEAD')} diff: ${git('diff', '--stat').split('\n').at(-1) || 'none'}`);
+console.log(`engine ${engine} ${existsSync(join(engine, '.git')) ? `${git('rev-parse', '--short', 'HEAD')} diff: ${git('diff', '--stat').split('\n').at(-1) || 'none'}` : `release ${JSON.parse(readFileSync(join(engine, 'package.json'), 'utf8')).version}`}`);
 const { validateOutputProduct } = await import(join(engine, 'src/server/host/outputProduct.ts')).catch(() => ({}));
 const { loadHeadlessFolder } = await import('@wildshard/sdk/headless/host/headlessFolder');
 const { outputDescriptor } = await import('@wildshard/sdk/headless/game/shardfile/outputDescriptor');

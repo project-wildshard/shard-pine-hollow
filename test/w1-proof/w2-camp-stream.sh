@@ -4,6 +4,6 @@
 set -u
 O=${OLD:-$HOME/projects/games/wildshard/shard-pine-hollow/tmp/ha-pine/products/old-3/pine-hollow}; N=$1
 quiet() { grep -v -i "warning\|Headless memory" | cut -c1-220; }
-echo "== tape"; node --experimental-transform-types test/w1-proof/tape.mjs $O $N 2>&1 | quiet
-echo "== walk (hares on, traced without them)"; SKIP=pine.hares node --experimental-transform-types test/w1-proof/compare.mjs walk $O $N 1200 2>&1 | quiet
-for c in creature:8 creature:4 creature:158 creature:164; do echo "== fight $c (hares on)"; SKIP=pine.hares node --experimental-transform-types test/w1-proof/compare.mjs fight $O $N $c 2>&1 | quiet | grep -v "^engine"; done
+echo "== tape"; node test/w1-proof/tape.mjs $O $N 2>&1 | quiet
+echo "== walk (hares on, traced without them)"; SKIP=pine.hares node test/w1-proof/compare.mjs walk $O $N 1200 2>&1 | quiet
+for c in creature:8 creature:4 creature:158 creature:164; do echo "== fight $c (hares on)"; SKIP=pine.hares node test/w1-proof/compare.mjs fight $O $N $c 2>&1 | quiet | grep -v "^engine"; done

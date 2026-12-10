@@ -3,7 +3,7 @@
 // body per hare in the built camp. The pool fills, a shot hare is hidden the frame it dies and stays hidden, and no live
 // hare is touched. Page life is gone from the plan.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { expect, test } from 'vitest';
@@ -11,7 +11,8 @@ import { enginePackagePath } from '@wildshard/sdk/headless';
 
 const engine = path.dirname(enginePackagePath);
 const OUT = process.env['WS_PRODUCT'] ?? 'out/pine-hollow';
-const sha = execFileSync('git', ['-C', engine, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+// a linked checkout names its sha, an installed release its version
+const sha = existsSync(path.join(engine, '.git')) ? execFileSync('git', ['-C', engine, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim() : `release ${(JSON.parse(readFileSync(path.join(engine, 'package.json'), 'utf8')) as { version: string }).version}`;
 console.log(JSON.stringify({ engine: sha, product: OUT }));
 
 interface Feature { kind: string; id?: string; module?: string; rows?: { pools: { id: string; group: string; count: number }[] } }

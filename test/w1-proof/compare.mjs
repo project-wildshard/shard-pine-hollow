@@ -4,7 +4,7 @@
 //   node --experimental-transform-types ../compare.mjs fight <old> <new> <body id>     stand 3 m from a body for 1500 ticks
 //   node --experimental-transform-types ../compare.mjs rain <old> <new> [herd]         the rain shelter beat on both
 import '@wildshard/sdk/headless/scripts/sim-node-loader.mjs';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { Vector3 } from 'three';
 
@@ -24,7 +24,7 @@ const goalOf = (host, id) => BAND ? campShelterGoal(host, id) : campGoal(host, h
 const [mode, oldDir, newDir, arg] = process.argv.slice(2);
 // every run names the engine it ran on (the linked engine checkout's sha and its uncommitted diff)
 { const { execFileSync } = await import('node:child_process'); const git = (...a) => execFileSync('git', ['-C', engine, ...a], { encoding: 'utf8' }).trim();
-  console.log(`engine ${engine} ${git('rev-parse', '--short', 'HEAD')} diff: ${git('diff', '--stat').split('\n').at(-1) || 'none'}`); }
+  console.log(`engine ${engine} ${existsSync(join(engine, '.git')) ? `${git('rev-parse', '--short', 'HEAD')} diff: ${git('diff', '--stat').split('\n').at(-1) || 'none'}` : `release ${JSON.parse(readFileSync(join(engine, 'package.json'), 'utf8')).version}`}`); }
 // RAIN_BAND=1 adds the camps' in-memory shelter band on the new side (ha-sdk's draft); off, the new side's shelter is its own row
 const BAND = process.env.RAIN_BAND === '1';
 const rapierBytes = readFileSync(engineRequire.resolve('@dimforge/rapier3d-simd/rapier_wasm3d_bg.wasm'));
