@@ -106,7 +106,7 @@ export function journalCompendium<A extends { readonly id: string }>(achievement
 /** HA19 (Wave 2): the chapter lead (the quest runtime's lead page and walk) as a guide, its appear and done the chapter
  *  decision's `leadAppear` and `leadDone` effects. */
 export function pineStagGuide(): ReturnType<typeof stagGuide> {
-  const actions = PAGE_STORY.chapters?.decision?.actions, appear = actions?.['leadAppear'], done = actions?.['leadDone'];
+  const actions = PAGE_STORY.chapters?.decision?.actions, appear = actions?.leadAppear, done = actions?.leadDone;
   if (appear === undefined || done === undefined) throw new Error('Pine chapter lead lacks its decision effects');
   // the lead page spawned its actor by kind; the guide names the species row of that kind
   return stagGuide(`pine.creature.${PINE_QUEST_RUNTIME.leadPage.actor.kind}`, PINE_QUEST_RUNTIME.leadPage, PINE_QUEST_RUNTIME.lead, { appear, done });
