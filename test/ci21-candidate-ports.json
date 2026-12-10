@@ -369,7 +369,7 @@
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-capture.json",
-      "targetBlob": "051db46bcfbc10d5559c6d77337e9fab8d0b3e0c"
+      "targetBlob": "20afbf9a708494aaafd8575746987a15ad5f9af3"
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-provenance.ts",
@@ -421,7 +421,7 @@
     },
     {
       "targetPath": "test/proof/pine-hollow/checkpoints/manifest.json",
-      "targetBlob": "45e94be3ff4e7759d17011d39a06fc0c0ab52931"
+      "targetBlob": "dbde807639291e41dc96978e176460167bc3dbc9"
     },
     {
       "targetPath": "test/proof/pine-hollow/controller.ts",
