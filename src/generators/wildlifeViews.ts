@@ -8,8 +8,9 @@ import type { PageLifeRows } from '@wildshard/sdk/rows';
  * numbers, and the ground grid the birds read) from the same page-life rows, and the view program's rows: the
  * wildlife posed draw and the guide flock's draw (both from `look/wildlife-draw.json`, each copy's matrix and its
  * two pose attributes), the player, the clock, the sky's night, combat, the camera's flat forward and sprinting,
- * the four carcass species' pools and the compendium's places as samples, the draw's glow as a look channel, and
- * the birds' calls as view sounds.
+ * the page's timed harvest (its count and last body), the four carcass species' pools and the compendium's places as
+ * samples, the draw's glow as a look channel, each carcass slot's coat share and fade as field channels (a skinned
+ * carcass dims, then fades when the ravens leave it or give up), and the birds' calls as view sounds.
  */
 
 type Life = PageLifeRows;
@@ -67,8 +68,10 @@ export const GUIDE_KEYS = [
   'G_SPEED', 'G_BORROW', 'G_START0', 'G_START1', 'G_START2', 'G_PASS0', 'G_PASS1', 'G_PASS2', 'G_END_MIN', 'G_END_MAX', 'G_END_UP', 'G_STAGGER', 'G_BANK',
   'GP_CENTRE', 'GP_MIN', 'GP_MAX', 'GP_INITIAL', 'GP_PERIOD0', 'GP_PERIOD1', 'GP_CUE', 'GP_GAIN',
 ] as const;
-/** the page's carcass rules' numbers (its `carcasses` row and the ambient program's) */
-export const CARCASS_KEYS = ['SEED', 'ARRIVAL0', 'ARRIVAL1', 'REACH', 'GIVE_UP', 'KEEP', 'GLOW0', 'GLOW1', 'WIDTH0', 'WIDTH1', 'WIDTH2', 'WIDTH3', 'VISITORS0', 'VISITORS1', 'VISITORS2', 'VISITORS3'] as const;
+/** the page's carcass rules' numbers (its `carcasses` row and the ambient program's): a skinned carcass's coat share
+ *  (`TINT`), the age an untracked one is given and the share of the arrival draw the ravens take to come to it */
+export const CARCASS_KEYS = ['SEED', 'ARRIVAL0', 'ARRIVAL1', 'REACH', 'GIVE_UP', 'KEEP', 'GLOW0', 'GLOW1', 'WIDTH0', 'WIDTH1', 'WIDTH2', 'WIDTH3', 'VISITORS0', 'VISITORS1', 'VISITORS2', 'VISITORS3',
+  'TINT', 'UNTRACKED_AGE', 'HARVEST_DELAY'] as const;
 
 type Pair = readonly [number, number] | readonly number[];
 const pair = (value: Pair | undefined): [number, number] => [value?.[0] ?? 0, value?.[1] ?? 0];
@@ -157,7 +160,8 @@ export function carcassConfig(life: Life): number[] {
   const width = (kind: string): number => c.bodyWidths[kind] ?? c.defaultWidth, visitors = (kind: string): number => c.visitors[kind] ?? c.defaultVisitors;
   return laid(CARCASS_KEYS, { SEED: life.seed, ARRIVAL0: c.arrival[0], ARRIVAL1: c.arrival[1], REACH: c.reach, GIVE_UP: c.giveUp, KEEP: 900,
     GLOW0: life.draw.glow[0], GLOW1: life.draw.glow[1], WIDTH0: width('deer'), WIDTH1: width('boar'), WIDTH2: width('elk'), WIDTH3: width('bear'),
-    VISITORS0: visitors('deer'), VISITORS1: visitors('boar'), VISITORS2: visitors('elk'), VISITORS3: visitors('bear') }, 'The carcass rules');
+    VISITORS0: visitors('deer'), VISITORS1: visitors('boar'), VISITORS2: visitors('elk'), VISITORS3: visitors('bear'),
+    TINT: c.tint, UNTRACKED_AGE: c.untrackedAge, HARVEST_DELAY: c.harvestDelay }, 'The carcass rules');
 }
 
 /** The cues the birds call with, by index. */
@@ -224,12 +228,14 @@ export function wildlifeDataSource(life: Life, ground: readonly number[]): strin
   return source;
 }
 
+/** a carcass slot's two written fields (HA16, the skinning beat's carcass): its coat share, then its fade */
+export const CARCASS_FIELDS = ['tint', 'fade'] as const;
 /** The view program's rows. */
 export function wildlifeViewRows(life: Life): {
   system: string; before: string[]; budget: { pages: number; ioBytes: number; fuel: number; targetMs: number };
   pools: { id: string; group: string; count: number; fields: never[] }[];
   samples: ({ kind: 'player'; field: 'x' | 'y' | 'z' } | { kind: 'clock' } | { kind: 'value'; source: string; field: string } | { kind: 'pool'; pool: string })[];
-  channels: { kind: 'look'; look: string; param: string }[]; transforms: never[]; arrays: { id: string; length: number }[];
+  channels: ({ kind: 'look'; look: string; param: string } | { kind: 'field'; pool: string; slot: number; field: string })[]; transforms: never[]; arrays: { id: string; length: number }[];
   draws: { id: string; library: string; capacity: number }[];
   batches: { draw: string; capacity: number; attributes: { name: string; itemSize: number }[] }[];
   bounds: { translation: number; scale: [number, number]; shear: number }; sounds: { cues: string[]; capacity: number };
@@ -242,8 +248,13 @@ export function wildlifeViewRows(life: Life): {
     samples: [{ kind: 'player', field: 'x' }, { kind: 'player', field: 'y' }, { kind: 'player', field: 'z' }, { kind: 'clock' },
       { kind: 'value', source: 'sky', field: 'night' }, { kind: 'value', source: 'combat', field: 'fighting' },
       { kind: 'value', source: 'viewer', field: 'fx' }, { kind: 'value', source: 'viewer', field: 'fz' }, { kind: 'value', source: 'viewer', field: 'sprinting' },
+      // the page's timed harvest (HA16): how many holds have started, and the last one's body
+      { kind: 'value', source: 'harvest', field: 'count' }, { kind: 'value', source: 'harvest', field: 'x' }, { kind: 'value', source: 'harvest', field: 'z' },
       ...CARCASS_KINDS.map(kind => ({ kind: 'pool' as const, pool: kind }))],
-    channels: [{ kind: 'look', look: WILDLIFE_LOOK, param: 'glow' }], transforms: [],
+    // the glow, then each carcass slot's coat share (pool by pool, slot by slot), then each one's fade
+    channels: [{ kind: 'look', look: WILDLIFE_LOOK, param: 'glow' },
+      ...CARCASS_FIELDS.flatMap(field => CARCASS_KINDS.flatMap(kind => Array.from({ length: CARCASS_SLOTS }, (_, slot) => ({ kind: 'field' as const, pool: kind, slot, field }))))],
+    transforms: [],
     arrays: [{ id: 'compendium.places', length: Math.max(4, WILDLIFE_PLACES.length * 4) }],
     draws: [{ id: WILDLIFE_DRAW, library: WILDLIFE_LIBRARY, capacity }, { id: GUIDE_DRAW, library: WILDLIFE_LIBRARY, capacity: guide?.row.count ?? 1 }],
     batches: [{ draw: WILDLIFE_DRAW, capacity, attributes }, { draw: GUIDE_DRAW, capacity: guide?.row.count ?? 1, attributes }],

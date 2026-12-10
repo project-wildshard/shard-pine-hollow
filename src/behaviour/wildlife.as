@@ -6,12 +6,14 @@
 // rows come from wildlifeData.ts, written by generators/wildlifeViews.ts from the same page-life rows.
 //
 // The one binding's current columns: the player's x, y, z, the clock, the sky's night, combat, the camera's flat
-// forward (x, z), sprinting, then the four carcass species' pools (per slot: present, x, y, z, yaw, alive, ground).
+// forward (x, z), sprinting, the page's timed harvest (holds started, the last one's body x, z), then the four carcass
+// species' pools (per slot: present, x, y, z, yaw, alive, ground).
 // The compendium's places are a lent array (x, z, r, seen each). Each scheduled frame: new deaths become carcasses
 // (their arrival drawn), the carcass rules run every tenth of a second, the place guide on its period, the three
 // visitor flocks step on the 30 Hz ambient tick and pack into the wildlife draw (batch 0: each copy's matrix and both
 // pose attributes), and the guide flock steps every frame into its own draw (batch 1). The draw's glow is a look
-// channel; the birds' calls are view sounds (kind 10: op view.sound, the cue's index, at the bird, its gain). ABI v2
+// channel, then each carcass slot's coat share and fade (a skinned carcass dims, and fades when it is removed); the
+// birds' calls are view sounds (kind 10: op view.sound, the cue's index, at the bird, its gain). ABI v2
 // memory never grows: every flock, bird, site and carcass is unmanaged memory past the static data, laid out in ws_init.
 import {
   VISITORS, PAGES, MAX_CALLS, KINDS, SLOTS, PLACES, DRAW_CAPACITY, SOUND_OP, config, perches, guideConfig, formation, carcass,
@@ -33,7 +35,7 @@ import {
   G_PHASES, G_PHASE0, G_AMPLITUDE, G_FOLD_PHASE, G_FOLD_AMPLITUDE, G_REST0, G_RATES0, G_GLIDE0, G_BEATS0, G_LANE0,
   G_G_SPEED, G_G_START0, G_G_PASS0, G_G_END_MIN, G_G_END_MAX, G_G_END_UP, G_G_STAGGER, G_G_BANK,
   G_GP_CENTRE, G_GP_MIN, G_GP_MAX, G_GP_INITIAL, G_GP_PERIOD0, G_GP_CUE, G_GP_GAIN,
-  C_SEED, C_ARRIVAL0, C_REACH, C_KEEP, C_GLOW0, C_GLOW1, C_WIDTH0, C_VISITORS0,
+  C_SEED, C_ARRIVAL0, C_REACH, C_GIVE_UP, C_KEEP, C_GLOW0, C_GLOW1, C_WIDTH0, C_VISITORS0, C_TINT, C_UNTRACKED_AGE, C_HARVEST_DELAY,
 } from './wildlifeData';
 
 const IO: i32 = 1024;
@@ -81,12 +83,14 @@ const HIDDEN = 0, FLY = 7, CIRCLE = 8, FEED = 9, VISIT = 10, GUIDING = 6;
 
 @unmanaged class Site { x: f64; z: f64; width: f64; feedLeft: f64; leaveT: f64; visit: i32; open: i32; }
 
-@unmanaged class Carcass { killT: f64; comeT: f64; kind: i32; slot: i32; site: i32; pad: i32; }
+@unmanaged class Carcass { killT: f64; comeT: f64; harvestT: f64; kind: i32; slot: i32; site: i32; pad: i32; }
 
 // ── the frame's samples ──
 let px: f64 = 0, py: f64 = 0, pz: f64 = 0, now: f64 = 0, night: f64 = 0, fighting: f64 = 0, fx: f64 = 0, fz: f64 = 1, fast: bool = false;
 let poolsAt: usize = 0;
 let placesAt: usize = 0;
+/** the page's timed harvest: holds started, the last one's body x and z */
+let harvestCount: f64 = 0, harvestX: f64 = 0, harvestZ: f64 = 0;
 /** a pool slot's column (0 present, 1 x, 2 y, 3 z, 4 yaw, 5 alive, 6 ground) */
 function slotValue(kind: i32, slot: i32, column: i32): f64 { return load<f64>(poolsAt + (<usize>((kind * SLOTS + slot) * SLOT_COLUMNS + column)) * 8); }
 
@@ -642,6 +646,9 @@ function guideTarget(): bool {
 let carcassesAt: usize = 0;
 let nCarcasses: i32 = 0;
 let aliveAt: usize = 0;
+/** per pool slot: its body dimmed (skinned), its body faded; both end when the slot's body goes or lives */
+let dimmedAt: usize = 0;
+let fadedAt: usize = 0;
 function carcassAt(i: i32): Carcass { return changetype<Carcass>(carcassesAt + <usize>i * offsetof<Carcass>()); }
 function crow(k: i32): f64 { return unchecked(carcass()[k]); }
 
@@ -656,18 +663,49 @@ function deaths(): void {
     if (was == 1 && present && !alive && nCarcasses < MAX_CARCASSES) {
       const c = carcassAt(nCarcasses); nCarcasses++;
       const draw = Math.max(0, Math.min(1, pageRng.next()));
-      c.kind = kind; c.slot = slot; c.killT = now; c.comeT = now + (crow(C_ARRIVAL0) + draw * (crow(C_ARRIVAL0 + 1) - crow(C_ARRIVAL0))); c.site = -1;
+      c.kind = kind; c.slot = slot; c.killT = now; c.comeT = now + (crow(C_ARRIVAL0) + draw * (crow(C_ARRIVAL0 + 1) - crow(C_ARRIVAL0))); c.harvestT = -1; c.site = -1;
     }
     store<u8>(aliveAt + <usize>(kind * SLOTS + slot), present && alive ? 1 : 0);
+    if (!present || alive) { store<u8>(dimmedAt + <usize>(kind * SLOTS + slot), 0); store<u8>(fadedAt + <usize>(kind * SLOTS + slot), 0); }
   }
 }
-/** ambient.as's carcass rule, for one carcass; whether it is removed (`gather` set when it gathers) */
+/** whether a pool slot holds a dead body at the harvest's point */
+function harvestedAt(kind: i32, slot: i32): bool {
+  return slotValue(kind, slot, 0) > 0.5 && slotValue(kind, slot, 5) < 0.5
+    && Math.abs(slotValue(kind, slot, 1) - harvestX) < 1e-3 && Math.abs(slotValue(kind, slot, 3) - harvestZ) < 1e-3;
+}
+/** a hold started (page life's harvest hook): its carcass is skinned now; one the page never tracked is tracked, aged
+ *  and its ravens' arrival drawn at the harvest's share (drawn even for a body past the pools, as page life draws) */
+let harvestSeen: bool = false;
+function harvests(count: f64): void {
+  if (!harvestSeen) { harvestSeen = true; harvestCount = count; return; }
+  if (count == harvestCount) return;
+  harvestCount = count;
+  for (let i = 0; i < nCarcasses; i++) { const c = carcassAt(i); if (harvestedAt(c.kind, c.slot)) { c.harvestT = now; return; } }
+  const draw = Math.max(0, Math.min(1, pageRng.next()));
+  if (nCarcasses >= MAX_CARCASSES) return;
+  for (let kind = 0; kind < KINDS; kind++) for (let slot = 0; slot < SLOTS; slot++) {
+    if (!harvestedAt(kind, slot)) continue;
+    const c = carcassAt(nCarcasses); nCarcasses++;
+    c.kind = kind; c.slot = slot; c.killT = now - crow(C_UNTRACKED_AGE);
+    c.comeT = now + (crow(C_ARRIVAL0) + draw * (crow(C_ARRIVAL0 + 1) - crow(C_ARRIVAL0))) * crow(C_HARVEST_DELAY); c.harvestT = now; c.site = -1;
+    return;
+  }
+}
+/** ambient.as's carcass rule, for one carcass; whether it is removed (`gather` set when it gathers; a skinned one
+ *  dims, and fades as it goes when its ravens have left or given up) */
 let gatherWanted: i32 = 0;
+let dimWanted: bool = false, fadeWanted: bool = false;
 function carcassRule(c: Carcass, present: bool, visit: i32, distance: f64): bool {
-  gatherWanted = 0;
+  gatherWanted = 0; dimWanted = false; fadeWanted = false;
   if (!present) return true;
   if (c.site == -1 && now >= c.comeT) gatherWanted = distance > crow(C_REACH) ? -2 : 1;
   const left = c.site == -2 || (c.site >= 0 && visit == 3);
+  if (c.harvestT >= 0) {
+    dimWanted = true;
+    if (left || now - c.harvestT > crow(C_GIVE_UP)) { fadeWanted = true; return true; }
+    return false;
+  }
   return left && now - c.killT > crow(C_KEEP);
 }
 function updateCarcasses(): void {
@@ -684,6 +722,8 @@ function updateCarcasses(): void {
       if (c.site < 0) c.site = -2;
       remove = carcassRule(c, present, ravens.siteVisit(c.site), distance);
     }
+    if (dimWanted) store<u8>(dimmedAt + <usize>(c.kind * SLOTS + c.slot), 1);
+    if (fadeWanted) store<u8>(fadedAt + <usize>(c.kind * SLOTS + c.slot), 1);
     if (remove) {
       if (c.site >= 0) ravens.release(c.site);
       for (let j = i; j < nCarcasses - 1; j++) memory.copy(carcassesAt + <usize>j * offsetof<Carcass>(), carcassesAt + <usize>(j + 1) * offsetof<Carcass>(), offsetof<Carcass>());
@@ -714,6 +754,10 @@ export function ws_init(lo: i32, hi: i32, fuel: i32): i32 {
   carcassesAt = at; at += <usize>MAX_CARCASSES * offsetof<Carcass>();
   aliveAt = at; at += (<usize>(KINDS * SLOTS) + 15) & ~15;
   memory.fill(aliveAt, 0, <usize>(KINDS * SLOTS));
+  dimmedAt = at; at += (<usize>(KINDS * SLOTS) + 15) & ~15;
+  memory.fill(dimmedAt, 0, <usize>(KINDS * SLOTS));
+  fadedAt = at; at += (<usize>(KINDS * SLOTS) + 15) & ~15;
+  memory.fill(fadedAt, 0, <usize>(KINDS * SLOTS));
   for (let i = 0; i < VISITORS; i++) at = visitors(i).init(i, at);
   at = guides.init(at);
   if (at > <usize>PAGES * 65536) unreachable();
@@ -729,16 +773,24 @@ export function ws_view(dt: f64, alpha: f64, fuel: i32): i32 {
   const c = <usize>IO + <usize>load<i32>(stamp + 20);
   px = load<f64>(c); py = load<f64>(c + 8); pz = load<f64>(c + 16); now = load<f64>(c + 24);
   night = load<f64>(c + 32); fighting = load<f64>(c + 40); fx = load<f64>(c + 48); fz = load<f64>(c + 56); fast = load<f64>(c + 64) > 0.5;
-  poolsAt = c + 72; placesAt = region(ARRAYS);
+  const count = load<f64>(c + 72); harvestX = load<f64>(c + 80); harvestZ = load<f64>(c + 88);
+  poolsAt = c + 96; placesAt = region(ARRAYS);
   calls = 0;
   if (!guideStarted) { guideStarted = true; guideNext = now + guideConfig()[G_GP_INITIAL]; }
   deaths();
-  // the draw's glow follows the night
-  const g0 = crow(C_GLOW0), t = Math.min(1, Math.max(0, (night - g0) / (crow(C_GLOW1) - g0)));
-  store<f64>(region(CHANNELS), t * t * (3 - 2 * t)); store<i32>(entry(CHANNELS) + 16, 1); store<i32>(IO + 76, 1);
+  harvests(count);
   const ambientDt = ambientStep(dt);
   decisionTime += dt;
   if (ambientDt > 0 && decisionTime >= 0.1) { updateCarcasses(); decisionTime = 0; }
+  // the channels: the draw's glow follows the night, then each slot's coat share (1 its own) and fade
+  const bank = region(CHANNELS), g0 = crow(C_GLOW0), t = Math.min(1, Math.max(0, (night - g0) / (crow(C_GLOW1) - g0)));
+  store<f64>(bank, t * t * (3 - 2 * t));
+  const tint = crow(C_TINT), slots = KINDS * SLOTS;
+  for (let i = 0; i < slots; i++) {
+    store<f64>(bank + <usize>(1 + i) * 8, load<u8>(dimmedAt + <usize>i) == 1 ? tint : 1.0);
+    store<f64>(bank + <usize>(1 + slots + i) * 8, load<u8>(fadedAt + <usize>i) == 1 ? 1.0 : 0.0);
+  }
+  store<i32>(entry(CHANNELS) + 16, 1 + 2 * slots); store<i32>(IO + 76, 1 + 2 * slots);
   // a gather's croak and a release's wings land in the ravens' calls, which their update clears unheard (pageLife's order)
   calls = 0;
   // the place guide on its period: a pass when it is not night and not a fight, and its call at the first guide bird
