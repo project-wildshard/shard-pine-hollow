@@ -35,10 +35,10 @@ export interface HareSide {
   /** the run's weave: each bound's turn (rad) from the one before, while it flees */
   readonly weave: Spread;
   readonly killed: boolean;
-  /** a shot hare 125 s on: still gone (page life retired its shot forager for good) */
+  /** a shot hare 125 s on: still gone (page life's for the page; the camp's until its long respawn) */
   readonly stayedGone: boolean;
 }
-export interface HareProof { readonly old: HareSide; readonly new: HareSide; readonly rules: string[]; readonly bodies: number; readonly kept: number }
+export interface HareProof { readonly old: HareSide; readonly new: HareSide; readonly rules: string[]; readonly bodies: number; readonly kept: number; readonly respawned: boolean }
 
 const engine = path.dirname(enginePackagePath), forager = PINE_LIFE.forager, SEED = PINE_LIFE.seed;
 const E = async (file: string): Promise<Any> => import(path.join(engine, 'src', file));
@@ -173,9 +173,12 @@ export async function runHareProof(product: string, engineRoot?: string): Promis
   host.combat.hit({ source: lead.health, sourceTags: ['actor.player'], target: body.combatActor(), amount: 1, point: body.position.clone(), dir: new Vector3(0, 0, 1) });
   for (let i = 0; i < 30; i++) resident.step([]);
   const newKilled = body.alive === false;
-  // 125 s on, the player far off: the shot hare is still gone (no respawn: page life retired its shot forager for good)
-  for (let i = 0; i < 125 * 60; i++) { hold(TOUR[0][0], TOUR[0][1], 0, 0); resident.step([]); }
+  // 125 s on, the player off: the shot hare is still gone; past HARE_RESPAWN (600 s), the player far from its point, it is back
+  const point = hareCamp().points?.find(q => q.id === id)?.at ?? [0, 0, 0], far = { x: point[0] + 150, z: point[2] };
+  for (let i = 0; i < 125 * 60; i++) { hold(far.x, far.z, 0, 0); resident.step([]); }
   const newGone = host.entities.get(id)?.alive !== true;
+  for (let i = 0; i < 480 * 60; i++) { hold(far.x, far.z, 0, 0); resident.step([]); }
+  const respawned = host.entities.get(id)?.alive === true;
   resident.dispose();
 
   // ── old: the same walk heard by page life's population, the same approaches at the camp's points, its own target ──
@@ -217,6 +220,6 @@ export async function runHareProof(product: string, engineRoot?: string): Promis
   return {
     old: side(before[0] ?? [], before[1] ?? [], oldStartles, oldRuns, oldKilled, oldGone),
     new: side(fresh[0] ?? [], fresh[1] ?? [], startles, newRuns, newKilled, newGone),
-    rules, bodies, kept,
+    rules, bodies, kept, respawned,
   };
 }

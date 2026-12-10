@@ -33,6 +33,10 @@ export const HARE_KIND = PINE_LIFE.forager.id;
  *  old roam seated its hares out of sight 45 to 85 m off and re-seated them as they fell behind, so a walker seldom met
  *  one (tuned by the proof: the old 1.01 hares within 60 m and one startle a walk). */
 export const HARE_KEEP = { near: 72, far: 95 } as const;
+/** A shot hare comes back this long after, only where no player sees its point and none stands within the old roam's
+ *  sight (95 m): page life's shot forager was gone for the page and back on the next. Ten minutes keeps the camp steady
+ *  in a long room: a hunter shooting one a minute holds it at about three in four. */
+export const HARE_RESPAWN = { after: 600, scope: 'body', away: 95, unseen: true } as const;
 
 type SpeciesRow = ShardRows['species'][number];
 type ShardFileRow = Shardfile['files'][number];
@@ -199,12 +203,13 @@ export function pineHareDeclaration(): PineHareDeclaration {
 
 /** The hare camp (the whole cell: the points place the bodies): a body on each point (`data/harePoints.json`, open ground
  *  as the old forager stood on it), solitary, keeping away (`HARE_KEEP`) onto `data/hareKeepAway.json`'s places. A shot
- *  hare never comes back, as page life retired its shot forager for good (the view hides it at once, `hareViews`). */
+ *  hare vanishes at once (`hareViews`) and comes back long after, unseen (`HARE_RESPAWN`), as page life's came back on
+ *  the next page. */
 export function hareCamp(): Camp {
   const rows = points.points;
   return {
     id: HARE_CAMP, species: HARE_SPECIES, count: { min: rows.length, max: rows.length }, area: { kind: 'disc', at: [0, 0], radius: 250 },
-    brain: null, strike: null, keepAway: { ...HARE_KEEP, places: keepAway.places },
+    brain: null, strike: null, respawn: { ...HARE_RESPAWN }, keepAway: { ...HARE_KEEP, places: keepAway.places },
     points: rows.map(([x, y, z, yaw], index) => ({ at: [x, y, z], yaw, variant: 'snowshoe', scale, seed: points.seed + index, id: `${HARE_CAMP}.${String(index)}` })),
   } as Camp;
 }

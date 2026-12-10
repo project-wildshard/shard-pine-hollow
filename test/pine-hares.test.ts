@@ -11,7 +11,7 @@ import { bakedSamplers } from '@wildshard/format/bakedTerrainSampling';
 import { Rng } from '@wildshard/format/seededRng';
 import { PINE_LIFE } from '../src/generators/ambientLife';
 import { pineGeographyRows } from '../src/generators/geographyRows';
-import { HARE_KEEP, HARE_SPECIES, HARE_TUNING, HARES_CREATURES, hareBody, hareCamp, pineHareDeclaration } from '../src/generators/hares';
+import { HARE_KEEP, HARE_RESPAWN, HARE_SPECIES, HARE_TUNING, HARES_CREATURES, hareBody, hareCamp, pineHareDeclaration } from '../src/generators/hares';
 import { pineNativeSpecies } from '../src/generators/speciesRows';
 import { PINE_ITEMS } from '../src/generators/items';
 import { wildlifeGeometry } from '../src/generators/wildlife';
@@ -34,7 +34,8 @@ test("the hare's numbers are the old forager's, and it is not wired yet", () => 
   expect(HARE_TUNING.zig.every, 'a zig-zag turn each bound').toBe(policy.escape.duration);
   expect([HARE_TUNING.zig.spreadMin, HARE_TUNING.zig.spreadMax]).toEqual(policy.escape.spread);
   expect(HARE_KEEP.far, "within the old roam's sight").toBeLessThanOrEqual(forager.place.visibleRange);
-  expect(hareCamp().respawn, 'page life retired a shot forager for good').toBeUndefined();
+  expect(hareCamp().respawn, 'back long after, unseen, out of the old sight, as on the next page').toEqual(HARE_RESPAWN);
+  expect(HARE_RESPAWN.away).toBe(forager.place.visibleRange);
 });
 
 test('one bolt kills a hare and it is never harvested', () => {
@@ -110,6 +111,7 @@ test.skipIf(product === undefined || engineRoot === undefined)('the camp plays t
   expect(Math.abs(proof.new.weave.p50 - proof.old.weave.p50), `weave ${JSON.stringify([proof.old.weave, proof.new.weave])}`).toBeLessThan(0.1);
   expect(Math.abs(proof.new.end.mean - proof.old.end.mean), 'the run ends as far from the player').toBeLessThan(4);
   expect(Math.abs(proof.new.ran.mean - proof.old.ran.mean), 'as far run').toBeLessThan(4);
-  // one hit kills on both sides, and the shot hare stays gone
+  // one hit kills on both sides, and the shot hare stays gone (the old one for the page); the camp's comes back long after
   for (const room of [proof.old, proof.new]) { expect(room.killed).toBe(true); expect(room.stayedGone).toBe(true); }
+  expect(proof.respawned, 'back after HARE_RESPAWN, unseen').toBe(true);
 }, 600_000);
