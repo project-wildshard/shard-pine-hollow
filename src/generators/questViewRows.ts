@@ -67,13 +67,18 @@ export function questViewsDataSource(views: QuestViewLooks, pool: PoolLook): str
 export interface QuestViewProgramRows {
   readonly system: string; readonly budget: { readonly pages: number; readonly ioBytes: number; readonly fuel: number; readonly targetMs: number };
   readonly samples: readonly { readonly kind: 'value'; readonly source: string; readonly field: string }[];
-  readonly channels: readonly ({ readonly kind: 'cell'; readonly cell: string } | { readonly kind: 'look'; readonly look: string; readonly param: string })[];
+  readonly channels: readonly ({ readonly kind: 'cell'; readonly cell: string } | { readonly kind: 'look'; readonly look: string; readonly param: string }
+    | { readonly kind: 'visible'; readonly object: string })[];
   readonly transforms: readonly never[]; readonly bounds: { readonly translation: number; readonly scale: readonly [number, number]; readonly shear: number };
 }
+/** the trickle's published id: the pool step's `trickle` part */
+export const POOL_TRICKLE = 'pool.trickle';
 export function questViewProgram(views: QuestViewLooks, level: string): QuestViewProgramRows {
   return { system: 'pine.quest-views', budget: { pages: 1, ioBytes: 4096, fuel: 100_000, targetMs: 0.5 },
     samples: [{ kind: 'value', source: 'quest.flags', field: views.wheel.flag }, { kind: 'value', source: 'water', field: level }],
     channels: [{ kind: 'cell', cell: 'buildings.wheelSpeed' }, { kind: 'look', look: views.pool.level.look, param: views.pool.level.param },
-      { kind: 'look', look: views.pool.fade.look, param: views.pool.fade.param }],
+      { kind: 'look', look: views.pool.fade.look, param: views.pool.fade.param },
+      // the trickle, an attached world-scene part (generators/worldScenes.ts `pool`), shown while it shows at all
+      { kind: 'visible', object: POOL_TRICKLE }],
     transforms: [], bounds: { translation: 1, scale: [1, 1], shear: 0 } };
 }

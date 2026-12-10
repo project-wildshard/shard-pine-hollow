@@ -1,10 +1,11 @@
 // HOST-AUDIT HA16: the quest page's mill wheel and beaver-pool look as a SCRIPT-ABI v2 view module (lane 3), in place of
 // the engine's quest-views host (engine game/quest/questPageViews). Its one binding's current columns are two page values
 // (engine shardfile/viewPageValues): the errand's flag (`quest.flags`) and the creek's pool level (`water`), which the
-// creek's own states driver moves (generators/questViewRows.ts). Each frame lands three channels:
+// creek's own states driver moves (generators/questViewRows.ts). Each frame lands four channels:
 //   0  the wheels' speed (cell `buildings.wheelSpeed`): the errand done, the wheel turns
 //   1  the pool surface's level (its look's `level`): the driven level itself
 //   2  the trickle's fade (its look's `fade`): the transition's reveal, read back from where the level stands on its curve
+//   3  the trickle's visibility (the attached pool scene's `pool.trickle`): shown while its reveal is above a thousandth
 import { WHEEL_SPEED, FULL, LOWERED, EXPONENT, REVEAL_FROM, REVEAL_TO } from './questViewsData';
 
 const IO: i32 = 1024;
@@ -12,7 +13,8 @@ const HEADER: i32 = 128;
 const ENTRY: i32 = 24;
 const SAMPLE_DIRECTORY: i32 = 15;
 const CHANNELS: i32 = 18;
-const COUNT: i32 = 3;
+const COUNT: i32 = 4;
+const SHOWN: f64 = 0.001;
 
 function entry(kind: i32): usize { return <usize>(IO + HEADER + (kind - 1) * ENTRY); }
 function region(kind: i32): usize { return <usize>IO + <usize>load<i32>(entry(kind) + 4); }
@@ -37,7 +39,9 @@ export function ws_view(dt: f64, alpha: f64, fuel: i32): i32 {
   const out = region(CHANNELS);
   store<f64>(out, errand > 0.5 ? WHEEL_SPEED : 0);
   store<f64>(out + 8, level);
-  store<f64>(out + 16, smoothstep(REVEAL_FROM, REVEAL_TO, travel(level)));
+  const reveal = smoothstep(REVEAL_FROM, REVEAL_TO, travel(level));
+  store<f64>(out + 16, reveal);
+  store<f64>(out + 24, reveal > SHOWN ? 1 : 0);
   store<i32>(entry(CHANNELS) + 16, COUNT); store<i32>(IO + 76, COUNT);
   return fuel;
 }

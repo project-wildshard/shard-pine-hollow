@@ -33,12 +33,21 @@ const recipe = { scene: { version: 1, root: 'root', nodes: [
   { kind: 'mesh', id: 'water', geometry: 'water', material: 'water', missing: 'empty', name: WATER_SURFACES.creek.name, receiveShadow: true, renderOrder: WATER_SURFACES.creek.renderOrder, frustumCulled: false },
   { kind: 'mesh', id: 'spray', geometry: 'quad', material: 'spray', missing: 'empty', name: 'waterfall-spray', renderOrder: 7, frustumCulled: false, instances: count },
 ], materials: [{ kind: 'port', id: 'water', source: 'water' }, { kind: 'port', id: 'spray', source: 'spray' }] }, imports: [] };
-// the beaver pool's still surface and dam trickle (G4): their geometry for the pool view (world/beaverPool.ts draws them
-// on its own water surfaces), published as `pool.still` / `pool.trickle`; the world never adds this group
-const poolRecipe = { scene: { version: 1, root: 'root', nodes: [
+// the beaver pool's still surface and dam trickle (G4), published as `pool.still` / `pool.trickle`. Each is drawn as the
+// quest views drew it on its own water surface: its surface row's look (the lent look a view's look channel writes), name
+// and draw order, receiving shadows and casting none. Today the quest views draw them from this geometry and the world
+// never adds the group; at the format pin (0.107, HOST-AUDIT HA16) the step is attached (`POOL_ATTACHED`): the world draws
+// it and lends `pool.trickle` to the quest views module, whose `visible` channel shows it.
+export const POOL_ATTACHED = false;
+const POOL_PARTS = { still: WATER_SURFACES.pool, trickle: WATER_SURFACES.trickle } as const;
+export const POOL_RECIPE = { scene: { version: 1, root: 'root', nodes: [
   { kind: 'group', id: 'root', children: ['still', 'trickle'] },
-  ...(['still', 'trickle'] as const).map(id => ({ kind: 'mesh', id, geometry: id, material: 'water', missing: 'empty', name: `pine-pool-${id}` })),
-], materials: [{ kind: 'port', id: 'water', source: 'water' }] }, imports: [] };
+  ...(['still', 'trickle'] as const).map(id => ({ kind: 'mesh', id, geometry: id, material: id, missing: 'empty', name: POOL_PARTS[id].name,
+    receiveShadow: true, renderOrder: POOL_PARTS[id].renderOrder })),
+], materials: [{ kind: 'port', id: 'still', source: 'still' }, { kind: 'port', id: 'trickle', source: 'trickle' }] }, imports: [] };
+/** the pool's two looks as scene materials, and the pool step's recipe ports to them */
+export const POOL_LOOK_MATERIALS = [{ id: 'pool-still', kind: 'look', look: POOL_PARTS.still.look }, { id: 'pool-trickle', kind: 'look', look: POOL_PARTS.trickle.look }] as const;
+export const POOL_STEP_MATERIALS = { still: 'pool-still', trickle: 'pool-trickle' } as const;
 /** The rows `worldScenes` makes. */
 export interface WorldScenes {
   readonly SCENE_BLOBS: NamedBlobType[];
@@ -55,7 +64,7 @@ export const worldScenes: (sources: PineSources) => Promise<WorldScenes> = perSo
   /** The bear cave (G483 world scene assembly): its baked interior, its mouth's frame, its look near the mouth and its rock. */
   const CAVE_INTERIOR = caveInteriorRows({ product: 'pine-hollow', file: 'world/crag-cave.json', roof: { url: codeParts.url, rows: codeParts.rows, part: codeParts.parts['cave-roof'] }, look: CAVE_LOOK,
     frame: { x: layout.BEAR_CAVE.x, z: layout.BEAR_CAVE.z, yaw: layout.BEAR_CAVE.rot }, rock: { look: CRAG_LOOK, fill: 'caveFill', pbr: '/assets/pine-hollow/tex/mossy_rock', grit: '/assets/pine-hollow/tex/rock_ground' } });
-  const SCENE_BLOBS: NamedBlobType[] = [nameBlob('world/crag-cave.json', 'json', encode(CRAG_CAVE_ROWS), { jsonSchema: registeredJsonSchema('world/crag-cave.json') }), nameBlob('world/cave-interior.json', 'json', encode(CAVE_INTERIOR), { jsonSchema: registeredJsonSchema('world/cave-interior.json') }), nameBlob('scenes/streams.json', 'json', encode(recipe), {jsonSchema:registeredJsonSchema('scenes/streams.json')}), nameBlob('scenes/pool.json', 'json', encode(poolRecipe), {jsonSchema:registeredJsonSchema('scenes/pool.json')}),
+  const SCENE_BLOBS: NamedBlobType[] = [nameBlob('world/crag-cave.json', 'json', encode(CRAG_CAVE_ROWS), { jsonSchema: registeredJsonSchema('world/crag-cave.json') }), nameBlob('world/cave-interior.json', 'json', encode(CAVE_INTERIOR), { jsonSchema: registeredJsonSchema('world/cave-interior.json') }), nameBlob('scenes/streams.json', 'json', encode(recipe), {jsonSchema:registeredJsonSchema('scenes/streams.json')}), nameBlob('scenes/pool.json', 'json', encode(POOL_RECIPE), {jsonSchema:registeredJsonSchema('scenes/pool.json')}),
     nameBlob(SPRAY, 'bin', new Uint8Array(Float32Array.from([...matrices, ...spray.seed, ...spray.size]).buffer)),
     ...CABIN_JSON_BLOBS, ...QUEST_RIDE_BLOBS,
     nameBlob('models/world-scenes.json', 'json', encode(SCENE_MODELS), { jsonSchema: registeredJsonSchema('models/world-scenes.json') }),
@@ -77,15 +86,16 @@ export const worldScenes: (sources: PineSources) => Promise<WorldScenes> = perSo
       { id: 'still', file: 'models/pool-still.glb', attributes: { _awater: 'aWater' } },
       { id: 'trickle', file: 'models/pool-trickle.glb', attributes: { _awater: 'aWater' } },
     ] }],
-    materials: [...MODEL_SCENES.materials, QUEST_RIDE_MATERIAL, { id: 'water', kind: 'look', look: WATER_SURFACES.creek.look }, { id: 'spray', kind: 'look', look: SPRAY_LOOK }],
+    materials: [...MODEL_SCENES.materials, QUEST_RIDE_MATERIAL, { id: 'water', kind: 'look', look: WATER_SURFACES.creek.look }, { id: 'spray', kind: 'look', look: SPRAY_LOOK },
+      ...POOL_LOOK_MATERIALS],
     steps: [QUEST_RIDE_STEP, { id: 'streams', scene: 'scenes/streams.json',
       geometry: { water: { library: 'streams', model: 'water' }, quad: { library: 'streams', model: 'quad' } },
       materials: { water: 'water', spray: 'spray' }, registry: [], bounds: [],
       instanceAttributes: [{ part: 'spray', target: 'instanceMatrix', width: 16, packet: sprayPacket(0) },
         { part: 'spray', name: 'aSeed', width: 4, packet: sprayPacket(16) }, { part: 'spray', name: 'aSize', width: 3, packet: sprayPacket(20) }],
       publish: { water: { kind: 'object', part: 'water' }, spray: { kind: 'object', part: 'spray' } },
-    }, { id: 'pool', scene: 'scenes/pool.json', geometry: { still: { library: 'pool', model: 'still' }, trickle: { library: 'pool', model: 'trickle' } },
-      materials: { water: 'water' }, registry: [], bounds: [], instanceAttributes: [],
+    }, { id: 'pool', scene: 'scenes/pool.json', ...(POOL_ATTACHED ? { attach: true } : {}), geometry: { still: { library: 'pool', model: 'still' }, trickle: { library: 'pool', model: 'trickle' } },
+      materials: { ...POOL_STEP_MATERIALS }, registry: [], bounds: [], instanceAttributes: [],
       publish: { still: { kind: 'object', part: 'still' }, trickle: { kind: 'object', part: 'trickle' } },
     }],
   };

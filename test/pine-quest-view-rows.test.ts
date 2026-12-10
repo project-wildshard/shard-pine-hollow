@@ -99,7 +99,7 @@ test('the quest views module lands the wheel and the pool look as the engine\'s 
   const lane = new ViewLane(bytes, rows.budget.pages, { bindings: [{ handle: 1, columns: rows.samples.length }], transforms: [], channels: rows.channels.length,
     bounds: rows.bounds, targetMs: 16, fuel: rows.budget.fuel }, { write: () => undefined, upload: () => undefined, channels: (values: Float64Array) => { landed = [...values]; } });
   const surface = new WaterSurface(pool, {}), dt = 1 / 60, values = new Float64Array(4);
-  let worst = 0, turning = 0;
+  let worst = 0, turning = 0, shown = 0;
   for (let f = 0; f < 30 * 60; f++) {
     const s = f * dt, open = (s >= 2 && s < 7) || s >= 10, errand = s >= 4 && s < 20;
     surface.setLowered(open); surface.update(dt);
@@ -109,10 +109,14 @@ test('the quest views module lands the wheel and the pool look as the engine\'s 
     expect(lane.frame(dt, 0, f + 1, [{ previousTick: f, currentTick: f + 1, values }], 60, () => 0)).toBe(true);
     expect(lane.isFrozen).toBe(false);
     for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs((landed[c] ?? Number.NaN) - (want[c] ?? 0)));
+    if (Math.abs(surface.reveal - 0.001) > 1e-6) expect(landed[3], `trickle shown at frame ${String(f)}`).toBe(surface.reveal > 0.001 ? 1 : 0);
+    if (landed[3] === 1) shown++;
     if (want[0] !== 0) turning++;
   }
   if (process.env['WS_QUEST_VIEW_REPORT'] !== undefined) console.log(JSON.stringify({ views: worst, turning }));
   expect(turning).toBeGreaterThan(0);
+  // the trickle shows (the gate open) and hides again (shut): it is the quest views' own `trickle.visible`
+  expect(shown).toBeGreaterThan(0); expect(shown).toBeLessThan(30 * 60);
   // the fade is read back from the level on its curve: f64 throughout, so it agrees to well under a thousandth
   expect(worst).toBeLessThan(1e-6);
 });
