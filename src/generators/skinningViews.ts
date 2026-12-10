@@ -40,7 +40,7 @@ export function skinningDataSource(life: PageLifeRows): string {
   return source;
 }
 
-/** The view program's rows: the hold and the camera as samples, the camera's pitch, height and roll as channels, the
+/** The view program's rows: the hold, the camera and the frame's real delta as samples, the camera's pitch, height and roll as channels, the
  *  two cuts as view sounds. */
 export function skinningViewRows(life: PageLifeRows): {
   system: string; before: string[]; budget: { pages: number; ioBytes: number; fuel: number; targetMs: number };
@@ -51,10 +51,20 @@ export function skinningViewRows(life: PageLifeRows): {
   const beat = skinningBeat(life);
   const harvest = ['active', 'elapsed', 'seconds', 'x', 'y', 'z', 'count'].map(field => ({ kind: 'value' as const, source: 'harvest', field }));
   const viewer = ['x', 'y', 'z', 'pitch'].map(field => ({ kind: 'value' as const, source: 'viewer', field }));
+  // the frame's real delta: the kick springs on it, as CameraFX does (a hit-stop slows the frame's dt, not the spring)
+  const time = { kind: 'value' as const, source: 'time', field: 'realDt' };
   return {
     system: SKINNING_SYSTEM, before: ['main.frame'], budget: { pages: 1, ioBytes: 4096, fuel: 200_000, targetMs: 0.5 },
-    pools: [], samples: [...harvest, ...viewer],
+    pools: [], samples: [...harvest, ...viewer, time],
     channels: [{ kind: 'camera', field: 'pitch' }, { kind: 'camera', field: 'y' }, { kind: 'camera', field: 'roll' }], transforms: [],
     bounds: { translation: 1, scale: [1, 1], shear: 0 }, sounds: { cues: [...beat.sounds], capacity: SKINNING_CALLS },
   };
+}
+
+/** The species' timed harvest the engine holds (format 0.108 `harvestTime`; wired at the pin on deer, boar, elk and
+ *  bear): the beat's length, the knife shown, the carcass kept for the ravens, and the kneel's step on the beat's own
+ *  surface (the needle litter, whatever the ground under the player). */
+export function skinningHarvestTime(life: PageLifeRows): { seconds: number; tool: true; keep: true; step: Harvest['surface'] } {
+  const beat = skinningBeat(life);
+  return { seconds: beat.len, tool: true, keep: true, step: beat.surface };
 }

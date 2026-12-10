@@ -2,7 +2,7 @@
 // camera and sound as the engine's page-life beat did. This compiles the module and runs it through a view lane frame
 // by frame beside the old beat: page life's updateBeat (engine client/game/population/pageLife.ts), transcribed line
 // for line, kicking the engine's own CameraFX, over the same harvest row, the same frames (uneven, with long ones), a
-// moving, looking player and four holds (one started again mid-hold). Each frame the camera's pitch, height and roll
+// moving, looking player, hit-stops (the frame's dt slowed, the camera effects on real time) and four holds (one started again mid-hold). Each frame the camera's pitch, height and roll
 // and the cuts heard must agree. The engine's timed hold (its elapsed time, what the `harvest` value lends) is its own
 // law: elapsed grows by the frame's dt from the start and the hold ends at `seconds`. The view lane that lands sound
 // records is the HA16 engine lane; WS_VIEW_LANE names one before the installed engine has it.
@@ -13,7 +13,7 @@ import { PerspectiveCamera } from 'three';
 import { compileScriptV2 } from '@wildshard/sdk/compileScriptV2';
 import { enginePackagePath } from '@wildshard/sdk/headless';
 import { PAGE_LIFE } from '../src/generators/pageLife';
-import { skinningBeat, skinningDataSource, skinningViewRows } from '../src/generators/skinningViews';
+import { skinningBeat, skinningDataSource, skinningHarvestTime, skinningViewRows } from '../src/generators/skinningViews';
 
 interface Lane {
   frame: (dt: number, alpha: number, tick: number, samples: readonly { previousTick: number; currentTick: number; values: ArrayLike<number> }[], displayHz: number,
@@ -40,6 +40,8 @@ function frames(): number[] {
   for (let i = 0; i < 1400; i++) out.push(i % 97 === 13 ? 0.12 : i > 600 && i < 800 ? 1 / 144 : (1 / 60) * (0.8 + 0.4 * next()));
   return out;
 }
+/** the hit-stop on each frame (the frame's dt is its real delta times this): stops of a few frames, some on a cut */
+function stops(): number[] { return frames().map((_, i) => (i % 113 < 4 ? 0.05 : i >= 1040 && i < 1046 ? 0.2 : 1)); }
 
 test.skipIf(!capable)('the skinning module kneels, tips, cuts and kicks as the engine page-life beat did, frame by frame (HA16)', async () => {
   const bytes = await compileScriptV2(readFileSync('src/behaviour/skinning.as', 'utf8'), {
@@ -101,7 +103,9 @@ test.skipIf(!capable)('the skinning module kneels, tips, cuts and kicks as the e
   const holds = new Map<number, { x: number; y: number; z: number }>([[40, { x: 2, y: -0.4, z: 1.2 }], [260, { x: -1.4, y: 0.6, z: -0.8 }],
     [300, { x: -1.2, y: 0.5, z: -1.1 }], [700, { x: 0.6, y: 0.1, z: 2.4 }], [1200, { x: 1.1, y: -0.2, z: -1.6 }]]);
   let t = 0, worst = 0, sounded = 0, peakTip = 0;
-  for (const [f, dt] of frames().entries()) {
+  const scales = stops();
+  for (const [f, realDt] of frames().entries()) {
+    const dt = realDt * (scales[f] ?? 1);
     frame = f; t += dt;
     // the player stands, sways and looks about
     const px = Math.sin(t * 0.3) * 0.2, pz = Math.cos(t * 0.21) * 0.15, eye = 1.62 + Math.sin(t * 2.1) * 0.01, look = -0.15 + Math.sin(t * 0.7) * 0.35;
@@ -113,12 +117,12 @@ test.skipIf(!capable)('the skinning module kneels, tips, cuts and kicks as the e
     }
     // old: Player.update rewrites the camera, the effects spring and add, then page life's beat
     cam.position.set(px, eye, pz); cam.rotation.set(look, 0.4, 0, 'YXZ');
-    worldTime.realDt = dt; for (const run of updates) run(dt, t);
+    worldTime.realDt = realDt; for (const run of updates) run(dt, t);
     updateBeat(dt, f);
     const old = { pitch: cam.rotation.x - look, y: cam.position.y - eye, roll: cam.rotation.z };
     // new: the engine's hold steps, the module samples it and the camera (the player's rewrite, no other effects)
     if (active) { elapsed += dt; }
-    const sample = [active ? 1 : 0, active ? elapsed : 0, beat.len, body.x, body.y, body.z, count, px, eye, pz, look];
+    const sample = [active ? 1 : 0, active ? elapsed : 0, beat.len, body.x, body.y, body.z, count, px, eye, pz, look, realDt];
     if (active && elapsed >= beat.len) active = false;
     // the hold ends on the frame its time is up: the value the module reads that frame is no longer active
     if (!active) { sample[0] = 0; sample[1] = 0; }
@@ -144,4 +148,8 @@ test('the knife reads only the hold: its kneel, rise and cut times are the beat 
   const pose = tool.pose[0];
   expect(pose?.reads).toEqual(['beatTime', 'aspect', 'length']);
   expect(pose?.nodes.slice(3, 7)).toEqual([beat.kneelIn, beat.rise, ...beat.cuts].map(value => ({ op: 'constant', value })));
+});
+
+test('the timed harvest is the beat\'s: its length, the knife, the carcass kept, the kneel on the beat\'s litter (HA16)', () => {
+  expect(skinningHarvestTime(life)).toEqual({ seconds: beat.len, tool: true, keep: true, step: 'litter' });
 });

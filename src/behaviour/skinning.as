@@ -5,12 +5,13 @@
 //    past it) under the beat's envelope (smoothstep in over `KNEEL_IN`, held, smoothstep out from `RISE` to the end);
 //  - each cut at its time (one a frame): its sound (the first cue, then the second), unplaced, and a camera kick, sprung
 //    as the engine's camera effects spring one (client/engine/player/CameraFX.ts: K 190, damping 15, 29 per unit of peak,
-//    120 Hz substeps). The engine's spring is linear, so this one, added beside it, moves the camera as the old kick did.
+//    120 Hz substeps, on the frame's real delta, so a hit-stop never slows it). The engine's spring is linear, so this
+//    one, added beside it, moves the camera as the old kick did.
 // The camera the old beat read already held its kick's spring (the effects step before the page's systems), so the tip
 // reads the lent camera pitch plus this module's own spring, integrated before the frame's cut kicks it.
 //
 // The one binding's current columns: harvest active, elapsed, seconds, the body's x, y, z, the hold count, then the
-// camera's x, y, z and pitch. Channels: the camera's pitch, height and roll, every frame. Sounds: the two cuts.
+// camera's x, y, z and pitch, the frame's real delta. Channels: the camera's pitch, height and roll, every frame. Sounds: the two cuts.
 import { SOUND_OP, KNEEL_IN, RISE, CUT0, CUT1, DOWN, TARGET_Y, MAX_PITCH, KICK_PITCH, KICK_ROLL, GAIN } from './skinningData';
 
 const IO: i32 = 1024;
@@ -49,8 +50,9 @@ export function ws_view(dt: f64, alpha: f64, fuel: i32): i32 {
   const active = load<f64>(c) > 0.5, elapsed = load<f64>(c + 8), seconds = load<f64>(c + 16);
   const bx = load<f64>(c + 24), by = load<f64>(c + 32), bz = load<f64>(c + 40), count = load<f64>(c + 48);
   const vx = load<f64>(c + 56), vy = load<f64>(c + 64), vz = load<f64>(c + 72), viewPitch = load<f64>(c + 80);
-  // the spring steps first, as the camera effects step before the page's systems
-  for (let rem = dt; rem > 1e-6; rem -= 1.0 / 120) {
+  const realDt = load<f64>(c + 88);
+  // the spring steps first, on real time, as the camera effects step before the page's systems
+  for (let rem = realDt; rem > 1e-6; rem -= 1.0 / 120) {
     const h = Math.min(rem, 1.0 / 120);
     pitchV += (-pitch * K - pitchV * DAMP) * h; pitch += pitchV * h;
     rollV += (-roll * K - rollV * DAMP) * h; roll += rollV * h;
