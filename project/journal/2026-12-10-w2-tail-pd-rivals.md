@@ -37,3 +37,9 @@ Proof (`test/w1-proof/w2-camp-stream.sh`, old-3 rows build vs this one):
 
 Not this change: `pine-population-contract`'s population job was already red on main (8b0bebb). The population
 journey reads `actors/shelter.json`, which r25 no longer ships.
+
+## Uploaded
+
+Pine 0.0.25 (catalogue 26, shard file 5be8c561) went to staging and production by `wildshard upload --channel prod`
+from a14210a, on engine v0.1.138, the engine both channels run. It's recorded by hand in published.json (tag r26),
+as 0.0.24 was. Engine main still pins r25, so the shard-pin run for r26 is dispatched by hand.
