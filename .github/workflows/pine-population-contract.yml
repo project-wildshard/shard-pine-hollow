@@ -26,7 +26,9 @@ jobs:
     env:
       APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       PINE_JOURNEY_DIR: tmp/pine-population-contract
-      PINE_ENGINE_CANDIDATE: ${{ inputs.engine || 'b407e8c26890cf48ad1296b7c59da47c639db194' }}
+      # The engine Pine's live head plays on: v0.1.138 (production).
+      # Move it with each engine release Pine is uploaded on.
+      PINE_ENGINE_CANDIDATE: ${{ inputs.engine || '26c3feb2247c38dd40115c178863d28e7fcca5a2' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
