@@ -38,12 +38,12 @@
     "check:ci21-candidate": "node src/scripts/check-test-boundary.mjs --candidate && pnpm exec npr tsc -p test/tsconfig.ci21-candidate.json && node src/scripts/ci21-candidate-retention.mjs test/ci21-candidate-ports.json test/tsconfig.ci21-candidate.json && node src/scripts/ci21-candidate-lint.mjs && vitest run --config vitest.ci21-candidate.config.ts"
   },
   "dependencies": {
-    "@wildshard/build": "0.10.8",
-    "@wildshard/cli": "0.10.8",
-    "@wildshard/dev": "0.10.8",
+    "@wildshard/build": "0.10.9",
+    "@wildshard/cli": "0.10.9",
+    "@wildshard/dev": "0.10.9",
     "@wildshard/format": "npm:@wildshard/shard-format@0.110.0",
-    "@wildshard/kit": "0.10.8",
-    "@wildshard/sdk": "0.10.8",
+    "@wildshard/kit": "0.10.9",
+    "@wildshard/sdk": "0.10.9",
     "three": "0.186.0",
     "valibot": "1.5.0",
     "vitest": "5.0.1"
@@ -67,11 +67,11 @@
       "@wildshard/dev>@wildshard/format": "npm:@wildshard/shard-format@0.110.0",
       "@wildshard/upload>@wildshard/format": "npm:@wildshard/shard-format@0.110.0",
       "@wildshard/kit>@wildshard/shard-format": "0.110.0",
-      "@wildshard/build": "0.10.8",
-      "@wildshard/upload": "0.10.8",
-      "@wildshard/sdk": "0.10.8",
-      "@wildshard/kit": "0.10.8",
-      "@wildshard/dev": "0.10.8",
+      "@wildshard/build": "0.10.9",
+      "@wildshard/upload": "0.10.9",
+      "@wildshard/sdk": "0.10.9",
+      "@wildshard/kit": "0.10.9",
+      "@wildshard/dev": "0.10.9",
       "@wildshard/format": "npm:@wildshard/shard-format@0.110.0",
       "@wildshard/engine": "0.1.138"
     },
@@ -156,10 +156,7 @@
       "@typescript/typescript-sunos-x64",
       "@typescript/typescript-win32-arm64",
       "@typescript/typescript-win32-x64"
-    ],
-    "patchedDependencies": {
-      "@wildshard/dev@0.10.8": "patches/@wildshard__dev@0.10.8.patch"
-    }
+    ]
   },
   "binDependencies": {
     "typescript": "7.0.2",
@@ -168,7 +165,7 @@
   },
   "binDependenciesInstaller": "pnpm",
   "wildshard": {
-    "migrated": "0.10.8"
+    "migrated": "0.10.9"
   },
   "binDependenciesProjectSettings": false
 }
