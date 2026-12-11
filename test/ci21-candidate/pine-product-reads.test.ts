@@ -1,4 +1,3 @@
-import { parsePageLife } from '@wildshard/format/pageLife';
 import { parseCoverAppearance } from '@wildshard/format/coverAppearance';
 import { HeldEquipmentSchema } from '@wildshard/format/heldEquipment';
 import { outputPlatformPayloads } from '@wildshard/sdk/outputProduct';
@@ -22,15 +21,15 @@ test('Pine client reads resolve against the emitted output', () => {
   expect(loaded.output.namedFiles?.some(row => row.name === 'custom/questInventory')).toBe(false);
   const shots = loaded.shard.audio.bank?.shots;
   if(shots===undefined)throw new Error('Pine admitted voice identities absent');
-  const lifeFile = loaded.output.namedFiles?.find(row => row.name === 'actors/page-life.json');
-  const lifeBytes = lifeFile === undefined ? undefined : loaded.assets.get(lifeFile.hash);
-  if (lifeBytes === undefined) throw new Error('Pine output has no ambient page');
-  const life = parsePageLife(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(lifeBytes)));
-  const voices = [...life.flocks.filter(row => row.audio === 'bank').flatMap(({ row }) => [
-    row.call?.cue, row.scavenge?.voices.call, row.scavenge?.voices.pair, row.scavenge?.voices.flap,
-    row.visit?.call?.cue, row.visit?.callCue, row.visit?.acts?.drum?.cue,
-  ].filter((cue): cue is string => cue !== undefined && cue !== null)),
-    ...(life.guide === undefined ? [] : [life.guide.cue]), ...(life.harvest?.sounds ?? [])];
+  // HOST-AUDIT HA16 (Wave 2): page life ships as view modules, no ambient page; each module's sounds are its voices
+  expect(loaded.output.namedFiles?.some(row => row.name === 'actors/page-life.json')).toBe(false);
+  const plan = v.parse(v.object({ features: v.array(v.looseObject({ kind: v.string(), id: v.optional(v.string()),
+    rows: v.optional(v.looseObject({ sounds: v.optional(v.nullable(v.looseObject({ cues: v.array(v.string()) }))) })) })) }),
+    outputPlatformPayloads(loaded.output.platform, ['client/plan']).get('client/plan'));
+  const views = plan.features.filter(row => row.kind === 'view.program');
+  expect(views.map(row => row.id ?? '').sort()).toEqual(['hares', 'skinning', 'wildlife']);
+  const voices = views.flatMap(row => row.rows?.sounds?.cues ?? []);
+  expect([...voices].sort()).toEqual(['owl_hoot', 'raven_caw', 'raven_flap', 'raven_pair', 'skinCut-a', 'skinCut-b', 'woodpecker_call', 'woodpecker_drum']);
   for (const voice of voices) expect(shots.includes(voice), voice).toBe(true);
   expect(loaded.output.namedFiles?.some(row => row.name === 'custom/ambientLife')).toBe(false);
   expect(shots.length).toBe(new Set(shots).size);

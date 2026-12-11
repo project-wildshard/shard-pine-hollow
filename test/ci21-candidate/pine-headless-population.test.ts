@@ -51,7 +51,13 @@ test('the product ships the facts the fixture lent, as server files only', async
 test('Pine lands, moves, loses and fills out its population headless, and its census round-trips a snapshot', async () => {
   const { product, resident } = await shipped();
   const roster = v.parse(v.looseObject({ bodyCount: v.number() }), await product.json('actors/roster.json'));
-  const herds = product.section('actors/creatures').creatures.spawns;
+  const creatures = product.section('actors/creatures').creatures, herds = creatures.spawns;
+  // HOST-AUDIT HA15 (Wave 2): the day herds and the elites stand on their camps' points, ids kept; the hares are a
+  // camp of their own; the imperial bull's two rivals are its camp's points too, unraised like the night.
+  const points = (creatures.camps ?? []).flatMap(camp => Array.isArray(camp.points) ? camp.points : []).map(point => {
+    if (point.id === undefined) throw new Error('Missing camp point id'); return { id: point.id, variant: point.variant };
+  });
+  const hares = points.filter(point => point.variant === 'snowshoe');
   const live = await resident();
   let restored: NativeHeadlessResident | undefined;
   try {
@@ -59,16 +65,19 @@ test('Pine lands, moves, loses and fills out its population headless, and its ce
     // stand at birth; the night thralls (11) and the King's group (7) wait
     // unraised, so the census counts them fallen until night calls them.
     const born = populationCensus(live.host);
-    const day = herds.filter(herd => herd.group !== 'pine.night' && herd.group !== 'pine.king');
-    expect(herds).toHaveLength(182);
+    const day = points.filter(point => point.id.startsWith('creature:'));
+    expect(herds.every(herd => herd.group === 'pine.night' || herd.group === 'pine.king')).toBe(true);
+    expect(herds.length + points.length).toBe(228);
     expect(day).toHaveLength(164);
+    expect(hares).toHaveLength(44);
     expect(roster.bodyCount).toBe(0);
-    expect(born.alive).toBe(day.length);
+    expect(born.alive).toBe(day.length + hares.length);
     const byId = new Map(born.bodies.map(body => [body.id, body]));
     for (const herd of day) expect(byId.get(herd.id)).toMatchObject({ alive: true, variant: herd.variant });
-    expect(born.kinds).toEqual({ deer: { alive: 91, fallen: 0 }, elk: { alive: 23, fallen: 8 }, boar: { alive: 46, fallen: 9 }, bear: { alive: 4, fallen: 0 }, 'antler-king': { alive: 0, fallen: 1 } });
-    // Day bodies keep r6's creature ids; the night and King groups name their own.
-    expect(born.bodies.filter(body => body.alive).every(body => body.id.startsWith('creature:'))).toBe(true);
+    for (const hare of hares) expect(byId.get(hare.id)).toMatchObject({ alive: true, variant: hare.variant });
+    expect(born.kinds).toEqual({ deer: { alive: 91, fallen: 0 }, elk: { alive: 23, fallen: 10 }, boar: { alive: 46, fallen: 9 }, bear: { alive: 4, fallen: 0 }, hare: { alive: 44, fallen: 0 }, 'antler-king': { alive: 0, fallen: 1 } });
+    // Day bodies keep r6's creature ids; the hares, the night and King groups name their own.
+    expect(born.bodies.filter(body => body.alive && !body.id.startsWith('creature:')).map(body => body.id).sort()).toEqual(hares.map(hare => hare.id).sort());
     expect(born.homes).toEqual([]);
     const wire = JSON.stringify(born); // plain JSON: no live body, vector or clock
     expect(JSON.parse(wire)).toEqual(born);

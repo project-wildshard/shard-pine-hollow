@@ -94,8 +94,8 @@
       "targetPath": "test/ci21-candidate/pine-product-reads.test.ts",
       "fixturePath": "test/fixtures/pine-emitted-product.ts",
       "compilerSupport": [],
-      "changes": "Complete owned cases/assertions/deadlines retained; public defining imports and owner-local paths. C10/C11 retain default admission and engine removal.",
-      "targetBlob": "7812829f0caf2ca49773fadaee64c995d78dd5da",
+      "changes": "Complete owned cases/assertions/deadlines retained; public defining imports and owner-local paths. C10/C11 retain default admission and engine removal. HOST-AUDIT Wave 2 (Pine r25): page life ships as view modules (HA16), so the voices are the client plan's view.program sounds, every one a bank shot, and no actors/page-life.json.",
+      "targetBlob": "8e0324e3a8ebd0cdc86bb0aa465e17b4c7828280",
       "originalTests": [
         "Pine client reads resolve against the emitted output"
       ],
@@ -174,13 +174,13 @@
       "compilerSupport": [
         "test/fixtures/headless/pine-native-oracle.ts"
       ],
-      "changes": "Every original complete case, numeric assertion and input/child/replay/deadline retained. Public defining engine imports and owner-local roots only; full source-fenced oracle independently reconstructed.",
+      "changes": "Every original complete case, numeric assertion and input/child/replay/deadline retained. Public defining engine imports and owner-local roots only; full source-fenced oracle independently reconstructed. HOST-AUDIT Wave 2 (Pine r25): the 164 day bodies stand on camp points (HA15, ids kept), so the case counts them there, beside 18 night/King spawn rows and the 44-point hare camp (born alive 208; elk fallen 10 with the imperial bull's two unraised rivals).",
       "originalTests": [
         "the product ships the facts the fixture lent, as server files only",
         "Pine lands, moves, loses and fills out its population headless, and its census round-trips a snapshot",
         "the tick worker runs Pine from its built product: the same world, and it resumes from its own checkpoint"
       ],
-      "targetBlob": "4d940c6c9d80c5d0081dc3e4ffebc89f9c37bebd",
+      "targetBlob": "f1cc2fce17c51a80eef5da40320e11f68bce1b25",
       "fixtureBlob": "4187a51edd31021ad476ec2cc2cec8e7df139e76",
       "caseAdaptations": [
         "OF23c: check the 160 exact declared herd IDs and variants beside the four native reserves. Keep species totals, movement, skirmisher engagement, kill, night and snapshot proof.",
@@ -299,7 +299,7 @@
     },
     {
       "targetPath": "test/ci21-candidate/pine-headless-population.test.ts",
-      "targetBlob": "4d940c6c9d80c5d0081dc3e4ffebc89f9c37bebd"
+      "targetBlob": "f1cc2fce17c51a80eef5da40320e11f68bce1b25"
     },
     {
       "targetPath": "test/ci21-candidate/pine-journal.test.ts",
@@ -311,7 +311,7 @@
     },
     {
       "targetPath": "test/ci21-candidate/pine-product-reads.test.ts",
-      "targetBlob": "7812829f0caf2ca49773fadaee64c995d78dd5da"
+      "targetBlob": "8e0324e3a8ebd0cdc86bb0aa465e17b4c7828280"
     },
     {
       "targetPath": "test/ci21-candidate/pine-quest-verbs.test.ts",
@@ -375,7 +375,7 @@
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-capture.json",
-      "targetBlob": "20afbf9a708494aaafd8575746987a15ad5f9af3"
+      "targetBlob": "b875740b860297a657a502984583dba27bdad0fa"
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-provenance.ts",
@@ -427,7 +427,7 @@
     },
     {
       "targetPath": "test/proof/pine-hollow/checkpoints/manifest.json",
-      "targetBlob": "dbde807639291e41dc96978e176460167bc3dbc9"
+      "targetBlob": "6efc7cfb9e19df8ae0876465b493dc55ef083706"
     },
     {
       "targetPath": "test/proof/pine-hollow/controller.ts",

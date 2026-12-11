@@ -1,2 +1,3 @@
 src/static/** -whitespace
 src/**/*.json -whitespace
+patches/*.patch -whitespace
