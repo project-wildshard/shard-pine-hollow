@@ -18,3 +18,10 @@ that every one of them survives 60000 idle inputs with no replacements and that 
 
 Local run on engine 0.1.138 (npm, the same tag): warden passes; population passes, `maxSheltered` 50 (every herd
 with a tree), 38 bodies moved, 208 alive at the end, the five suffix ticks identical.
+
+## Follow-up: the packed engine
+
+The first push (8307850) showed the job was still red, now at "Select the exact runtime repair". A raw Git install of
+v0.1.138's commit lacks three boot stamps Git ignores, and `select-candidate.mjs` refuses it by name. Engine's ring-3
+workflow with `pack_only` packed it as `ring3/26c3feb22` (2a414460), the commit npm's build outputs ride on. The
+default candidate is that commit now.

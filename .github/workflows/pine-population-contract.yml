@@ -26,9 +26,11 @@ jobs:
     env:
       APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       PINE_JOURNEY_DIR: tmp/pine-population-contract
-      # The engine Pine's live head plays on: v0.1.138 (production).
-      # Move it with each engine release Pine is uploaded on.
-      PINE_ENGINE_CANDIDATE: ${{ inputs.engine || '26c3feb2247c38dd40115c178863d28e7fcca5a2' }}
+      # The engine Pine's live head plays on: v0.1.138 (26c3feb22, production),
+      # as its packed commit ring3/26c3feb22 (engine ring-3 pack_only), since a
+      # raw Git install lacks the boot stamps Git ignores. Move it with each
+      # engine release Pine is uploaded on.
+      PINE_ENGINE_CANDIDATE: ${{ inputs.engine || '2a41446000a8fbf170e64cfd5daa8eddce84b957' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
