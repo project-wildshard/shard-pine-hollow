@@ -1,6 +1,6 @@
 {
-  "content": "0aafa34f396b851c8d64ba18979910cc85ecbec3a9dc4d59b2aa46ffd71688cc",
-  "captured": "2026-12-10T23:07:00.124Z",
+  "content": "ec7cbd128dec3bd7f515b58ee4ec70a030458fc0c791467f239cae62bb1bf135",
+  "captured": "2026-12-11T02:25:52.209Z",
   "base": "auto re-stamp: curated art unchanged, content moved (wildshard build)",
   "card": {
     "thumbs/pine-hollow.jpg": "bf08299f258c5caff60b450f56933c4509b5832e469869800cea57642b0af446",
@@ -8,5 +8,5 @@
     "thumbs/pine-hollow-landscape.jpg": "644cf930bbd85449fe25f0e6c426cdb6c10fedcb30bdf6439094e1e3ff45018f"
   },
   "curated": true,
-  "look": "816b81723ba61fa8c6eca32651cb2db18b59e5a668ee3b76c8599afc9166e5f1"
+  "look": "1aa1ec837bb0b40c91cc0319ef546c1e63dcf362299c8b3e408ad4a9c787ebad"
 }

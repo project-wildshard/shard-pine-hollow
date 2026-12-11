@@ -3,6 +3,7 @@
 //   node --experimental-transform-types ../compare.mjs walk <old> <new> [walk ticks]   proof tape + walk, every body, every tick
 //   node --experimental-transform-types ../compare.mjs fight <old> <new> <body id>     stand 3 m from a body for 1500 ticks
 //   node --experimental-transform-types ../compare.mjs rain <old> <new> [herd]         the rain shelter beat on both
+//   node --experimental-transform-types ../compare.mjs rivals <old> <new> [ticks]      the Imperial Bull at dusk with its rivals
 import '@wildshard/sdk/headless/scripts/sim-node-loader.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -109,6 +110,28 @@ async function fight(dir) {
   return { bodies, events, count };
 }
 
+// the Imperial Bull's fight at dusk, the player 3 m off hitting it for 3% of its health a second, so it bugles and calls its
+// rivals (lane w2-tail-pd: r25 stood them on the camp's rank elite, 1040 and 800 health and 27 a blow). The rows build's
+// roster makes them at the call as creature:168 and 169; they're traced under the camp's names. Past the player's death
+// (tick 955) the three wander on their own memories (a camp body out of the world draws its own, HA15), so the trace
+// ends at 1000.
+const RIVAL_NAMES = { 'creature:168': 'pine.elite.imperial-bull.rival0', 'creature:169': 'pine.elite.imperial-bull.rival1' };
+const renamed = row => row.replace(/creature:16[89]\b/gu, id => RIVAL_NAMES[id]);
+const named = row => { const [tick, ...cells] = row.split(' '); return [tick, ...cells.map(renamed).sort((a, b) => a < b ? -1 : a > b ? 1 : 0)].join(' '); };
+async function rivals(dir) {
+  const { resident, events } = await open(dir), host = resident.host, bodies = [];
+  const lead = leadPlayer(host), bull = host.entities.get('creature:167'); if (bull === undefined) throw new Error('No Imperial Bull');
+  lead.resetPose({ x: bull.position.x + 3, y: host.groundHeightAt(bull.position.x + 3, bull.position.z) + 0.2, z: bull.position.z }, 0);
+  host.dayClock.phase = 0.95;
+  host.onStep('proof.hit', () => { if (bull.alive && host.state.tick % 60 === 0) host.combat.hit({ source: lead.health, sourceTags: ['actor.player'],
+    target: bull.combatActor(), amount: bull.maxHp * 0.03, point: bull.position.clone(), dir: new Vector3(0, 0, 1) }); });
+  for (let index = 0; index < Number(arg ?? 1000); index++) { resident.step([]); bodies.push(named(`${host.state.tick} ${snapshot(host)}`)); }
+  const rival = id => { const body = host.entities.get(Object.entries(RIVAL_NAMES).find(([, name]) => name === id)?.[0]) ?? host.entities.get(id); return `${body?.maxHp}`; };
+  console.log(`${dir}: rivals' health ${Object.values(RIVAL_NAMES).map(rival).join('/')}`);
+  const count = [...host.entities.entries()].filter(([id, body]) => standing(body) && (SKIP === undefined || !String(id).startsWith(SKIP))).length; resident.dispose();
+  return { bodies, events: events.map(renamed), count };
+}
+
 // the rain beat, as engine's camp-port-pine-shelter test plays it: the herd's members, the player held out of sight
 const HERD = arg ?? 'pine.herd.29', PLAYER = [12, 57];
 const nearestTree = p => Math.min(...trees.map(([x, z]) => Math.hypot(x - p.x, z - p.z)));
@@ -167,5 +190,6 @@ if (mode === 'trace') { const a = await trace(oldDir), b = await trace(newDir);
 }
 else if (mode === 'walk') report(await walk(oldDir), await walk(newDir));
 else if (mode === 'fight') report(await fight(oldDir), await fight(newDir));
+else if (mode === 'rivals') report(await rivals(oldDir), await rivals(newDir));
 else if (mode === 'rain') { console.log('old', JSON.stringify(await rain(oldDir, false))); console.log('camp', JSON.stringify(await rain(newDir, BAND))); }
-else throw new Error('usage: compare.mjs walk|fight|rain <old> <new> [arg]');
+else throw new Error('usage: compare.mjs walk|fight|rivals|rain <old> <new> [arg]');

@@ -53,7 +53,8 @@ test('Pine lands, moves, loses and fills out its population headless, and its ce
   const roster = v.parse(v.looseObject({ bodyCount: v.number() }), await product.json('actors/roster.json'));
   const creatures = product.section('actors/creatures').creatures, herds = creatures.spawns;
   // HOST-AUDIT HA15 (Wave 2): the day herds and the elites stand on their camps' points, ids kept; the hares are a
-  // camp of their own; the imperial bull's two rivals are its camp's points too, unraised like the night.
+  // camp of their own; the imperial bull's two rivals are its camp's points, unraised like the night and unranked, so
+  // the bull stands as its own declared row in that group on rank elite (lane w2-tail-pd).
   const points = (creatures.camps ?? []).flatMap(camp => Array.isArray(camp.points) ? camp.points : []).map(point => {
     if (point.id === undefined) throw new Error('Missing camp point id'); return { id: point.id, variant: point.variant };
   });
@@ -65,8 +66,10 @@ test('Pine lands, moves, loses and fills out its population headless, and its ce
     // stand at birth; the night thralls (11) and the King's group (7) wait
     // unraised, so the census counts them fallen until night calls them.
     const born = populationCensus(live.host);
-    const day = points.filter(point => point.id.startsWith('creature:'));
-    expect(herds.every(herd => herd.group === 'pine.night' || herd.group === 'pine.king')).toBe(true);
+    const bull = herds.filter(herd => herd.group === 'pine.elite.imperial-bull').map(herd => ({ id: herd.id, variant: herd.variant }));
+    const day = [...points.filter(point => point.id.startsWith('creature:')), ...bull];
+    expect(bull).toEqual([{ id: 'creature:167', variant: 'imperial' }]);
+    expect(herds.every(herd => herd.group === 'pine.night' || herd.group === 'pine.king' || herd.id === 'creature:167')).toBe(true);
     expect(herds.length + points.length).toBe(228);
     expect(day).toHaveLength(164);
     expect(hares).toHaveLength(44);

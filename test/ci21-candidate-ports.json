@@ -174,13 +174,13 @@
       "compilerSupport": [
         "test/fixtures/headless/pine-native-oracle.ts"
       ],
-      "changes": "Every original complete case, numeric assertion and input/child/replay/deadline retained. Public defining engine imports and owner-local roots only; full source-fenced oracle independently reconstructed. HOST-AUDIT Wave 2 (Pine r25): the 164 day bodies stand on camp points (HA15, ids kept), so the case counts them there, beside 18 night/King spawn rows and the 44-point hare camp (born alive 208; elk fallen 10 with the imperial bull's two unraised rivals).",
+      "changes": "Every original complete case, numeric assertion and input/child/replay/deadline retained. Public defining engine imports and owner-local roots only; full source-fenced oracle independently reconstructed. HOST-AUDIT Wave 2 (Pine r25): the 164 day bodies stand on camp points (HA15, ids kept), so the case counts them there, beside 18 night/King spawn rows and the 44-point hare camp (born alive 208; elk fallen 10 with the imperial bull's two unraised rivals). Lane w2-tail-pd: the rivals stand unranked, so the bull is its group's own declared row on rank elite, counted among the 164.",
       "originalTests": [
         "the product ships the facts the fixture lent, as server files only",
         "Pine lands, moves, loses and fills out its population headless, and its census round-trips a snapshot",
         "the tick worker runs Pine from its built product: the same world, and it resumes from its own checkpoint"
       ],
-      "targetBlob": "f1cc2fce17c51a80eef5da40320e11f68bce1b25",
+      "targetBlob": "96957d9d6d7341a729f99598b7648d8b504f048f",
       "fixtureBlob": "4187a51edd31021ad476ec2cc2cec8e7df139e76",
       "caseAdaptations": [
         "OF23c: check the 160 exact declared herd IDs and variants beside the four native reserves. Keep species totals, movement, skirmisher engagement, kill, night and snapshot proof.",
@@ -299,7 +299,7 @@
     },
     {
       "targetPath": "test/ci21-candidate/pine-headless-population.test.ts",
-      "targetBlob": "f1cc2fce17c51a80eef5da40320e11f68bce1b25"
+      "targetBlob": "96957d9d6d7341a729f99598b7648d8b504f048f"
     },
     {
       "targetPath": "test/ci21-candidate/pine-journal.test.ts",
@@ -375,7 +375,7 @@
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-capture.json",
-      "targetBlob": "b875740b860297a657a502984583dba27bdad0fa"
+      "targetBlob": "237f2b40981a42ca33a5b101752d401f1d00c8d7"
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-provenance.ts",
@@ -427,7 +427,7 @@
     },
     {
       "targetPath": "test/proof/pine-hollow/checkpoints/manifest.json",
-      "targetBlob": "6efc7cfb9e19df8ae0876465b493dc55ef083706"
+      "targetBlob": "ea321b916ed4a0fc7e592180c2842f2758bde4d8"
     },
     {
       "targetPath": "test/proof/pine-hollow/controller.ts",

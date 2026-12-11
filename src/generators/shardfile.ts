@@ -29,6 +29,7 @@ import { spawnGroupCamps } from '@wildshard/sdk/hostRows';
 import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
 import { NIGHT_SPAWN } from './nightSpawn';
 import { HARES_CREATURES, hareCamp } from './hares';
+import { unrankedRivals } from './eliteRivals';
 import { SHELTER_ROWS_WIRED, SHELTER_ROW_PAGES } from './shelterRows';
 import { CONTRACTS_IN_LIFE } from './lifeContracts';
 
@@ -89,7 +90,9 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   // thralls and the King's bodies stay rows. The roster file stays: it keeps the bodies' clocks until the format has a
   // body scheduler row. No camp shelter: the rain shelter is Pine's own decision row (shelterRows.ts). The hares are a
   // camp of their own (hares.ts). The population's least wind-up is the quickest creature strike, so it slows none (HD40).
-  const camped = CAMPS_WIRED ? spawnGroupCamps(spawns, { scripts: [NIGHT_SPAWN, ...ELITE_FEATURE_ROWS.fights.map(fight => fight.program)] }) : { spawns, camps: [] };
+  const grouped = CAMPS_WIRED ? spawnGroupCamps(spawns, { scripts: [NIGHT_SPAWN, ...ELITE_FEATURE_ROWS.fights.map(fight => fight.program)] }) : { spawns, camps: [] };
+  // the imperial bull's rivals stand unranked, as rows of its group (eliteRivals.ts)
+  const camped = CAMPS_WIRED ? unrankedRivals(grouped.camps, grouped.spawns, spawns) : grouped;
   const camps = [...camped.camps, ...HARES_CREATURES ? [hareCamp()] : []];
   const windups = { ...base.rows, ...species.rows }.strikes.map(strike => strike.windup).filter(windup => windup > 0);
   const population = camps.length === 0 ? {} : { camps, population: { seed: 0, windup: { min: windups.length === 0 ? 0.05 : Math.min(...windups) } } };
