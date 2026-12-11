@@ -24,7 +24,7 @@ import { PINE_QUEST_HOST } from './questHost';
 import { returnGuest } from './returnPrograms';
 import { CONTRACT_PROGRAM_SCRIPT } from './contractProgram';
 import type { PineSpeciesDeclaration } from './hullSpecies';
-import { PINE_DECLARED_SPAWNS, PINE_ELITE_SPAWNS, PINE_KING_THRALLS, PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, PINE_KING_ENCOUNTER } from './declaredRoster';
+import { PINE_DECLARED_SPAWNS, PINE_ELITE_SPAWNS, PINE_KING_THRALLS, PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, PINE_KING_ENCOUNTER, PINE_SPAWN } from './declaredRoster';
 import { spawnGroupCamps } from '@wildshard/sdk/hostRows';
 import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
 import { NIGHT_SPAWN } from './nightSpawn';
@@ -125,6 +125,6 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   questHost: PINE_QUEST_HOST, questNpcs: people.rows, ledger: PINE_LEDGER,
   // OF23a: the species' drops name the kit's harvest items
   // OF31f4: the two kept guns are Pine's own rows, not the engine's `OWNED`
-  items: { ...PINE_ITEMS, kept: PINE_KEPT, catalogue: [...PINE_ITEMS.catalogue ?? [], ...species.items.filter(drop => !(PINE_ITEMS.catalogue ?? []).some(item => item.id === drop.id))] }, state: PINE_STATE, migrations: slotMigrations, audio: AUDIO.audio, spawn: { x: 0, y: 0, z: -235, yaw: Math.PI },
+  items: { ...PINE_ITEMS, kept: PINE_KEPT, catalogue: [...PINE_ITEMS.catalogue ?? [], ...species.items.filter(drop => !(PINE_ITEMS.catalogue ?? []).some(item => item.id === drop.id))] }, state: PINE_STATE, migrations: slotMigrations, audio: AUDIO.audio, spawn: PINE_SPAWN,
   });
 }

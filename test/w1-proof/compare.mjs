@@ -138,7 +138,10 @@ const nearestTree = p => Math.min(...trees.map(([x, z]) => Math.hypot(x - p.x, z
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 async function rain(dir, camped) {
   const { resident } = await open(dir, camped), host = resident.host; host.__shard = resident.shard ?? (await loadHeadlessFolder(resolve(dir))).shardfile;
-  const old = (await loadHeadlessFolder(resolve(oldDir))).shardfile.creatures.spawns.filter(row => row.group === HERD);
+  // the herd's rows on a rows build (old-3); on a camps build (r25+) the herd is a camp and its bodies are the camp's points
+  const oldCreatures = (await loadHeadlessFolder(resolve(oldDir))).shardfile.creatures, rows = oldCreatures.spawns.filter(row => row.group === HERD);
+  const old = rows.length > 0 ? rows : (oldCreatures.camps ?? []).find(camp => camp.id === HERD)?.points ?? [];
+  if (old.length === 0) throw new Error(`rain: ${HERD} is neither a herd of rows nor a camp`);
   const herd = old.map(row => row.id), home = { x: mean(old.map(row => row.at[0])), z: mean(old.map(row => row.at[2])) };
   const hold = () => { const player = leadPlayer(host), [x, z] = PLAYER; player.position.set(x, host.groundHeightAt(x, z), z); player.velocity.set(0, 0, 0); player.impulse.set(0, 0, 0); player.health.attributes.health = player.health.attributes.maxHealth; };
   const step = n => { for (let i = 0; i < n; i++) { hold(); resident.step([]); } };
