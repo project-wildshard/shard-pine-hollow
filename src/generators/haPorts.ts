@@ -7,9 +7,11 @@
 // - `debug`: drop the `debug.expose` plan row (HA21; production refuses it, nothing replaces it).
 // - `respawn`: write `world/waypoints` (the start post and the King's respawn post) and drop the encounter's `respawn`
 //   (HA29); the sdk derived the same posts from `respawn` until now.
-export type HaPort = 'feel' | 'debug' | 'respawn';
+// - `collision`: write the collision bake (floor, solids and, for one wave, the parked recipes) as `world/native-collision`
+//   and read the bake from there; stop writing `world/physics` (HA11). Needs format 0.112.
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision'];
 const ON: ReadonlySet<HaPort> = new Set<HaPort>();
 
 /** Whether a HOST-AUDIT port is switched on for this build. */

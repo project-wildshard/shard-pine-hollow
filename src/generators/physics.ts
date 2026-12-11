@@ -1,7 +1,7 @@
 import { authorFormatSchema, nativeColliderSourceRows } from '@wildshard/sdk/formatJsonSchema';
 import { parseSectionValue } from '@wildshard/sdk/sections';
 import { PinePhysicsSchema, PinePhysicsOwnersSchema } from './sections';
-import { worldPhysicsSection } from '@wildshard/sdk/platformSections';
+import { worldPhysicsSection, type PlatformSectionName } from '@wildshard/sdk/platformSections';
 import PINE_TERRAIN from '../data/terrainBindings.json' with { type: 'json' };
 import rows from '../data/physicsRows.json' with { type: 'json' };
 
@@ -45,6 +45,15 @@ export function pinePhysicsBytes(): Uint8Array { return new TextEncoder().encode
 /** The unchanged common native rows through the existing platform section. */
 export function pineWorldPhysics(): ReturnType<typeof worldPhysicsSection> {
   return worldPhysicsSection(pinePhysics(), {rig:'segments',provenance:'piece'});
+}
+/** HOST-AUDIT HA11: format 0.112's collision bake section; the sdk's types (format 0.110) don't name it yet. */
+export const NATIVE_COLLISION: PlatformSectionName = 'world/native-collision' as string as PlatformSectionName;
+/** HOST-AUDIT HA11 (`collision`): the same rows as the `world/native-collision` bake, without the population's `actors`
+ *  and `herds` (both empty since HA15's camps). The solids keep their order, so the physics handles match tick for tick. */
+export function pineNativeCollision(): Omit<ReturnType<typeof pineWorldPhysics>, 'actors' | 'herds'> {
+  const { actors, herds, ...collision } = pineWorldPhysics();
+  if (actors.length > 0 || herds.length > 0) throw new Error('Pine collision bake: actors and herds are population, not collision');
+  return collision;
 }
 /** Keep every original encounter, shelter, piece and authoring-owner row separate. */
 export function pinePhysicsOwners(): Pick<PinePhysicsRows,'version'|'profile'|'notice'|'kingHit'|'trees'|'shelterTrees'|'pieces'> {
