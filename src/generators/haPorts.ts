@@ -17,9 +17,11 @@
 //   runtime owners stay until the engine's loadout reads the table (HA14).
 // - `tabs`: the bag's tabs are `ui/ui` tab rows, and the manifest's `bag.tabs` goes (HA28).
 // - `sky`: the day clock and the photo sky are a `world/days` row, and `look/keyed-sky` goes (HA6).
-export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky';
+// - `floor`: place the forest floor's six kinds as `world/scenes` models (owned GLBs, mapped surfaces, instanced
+//   placements per tier) and stop writing the forest page's `ground` and `world/floor.json` (HA12). Needs format 0.112.
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. `collision` and `sky`
 // wait for format 0.112.
 const ON: ReadonlySet<HaPort> = new Set<HaPort>(['feel', 'debug', 'respawn', 'ammo', 'verbs', 'slots', 'tabs']);

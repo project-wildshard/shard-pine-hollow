@@ -17,6 +17,8 @@ import { pinePropScenes } from './bake-prop-scenes.mjs';
 import { pineHeroScenes } from './bake-hero-scenes.mjs';
 import { heroMaterialAliases } from './heroMaterialFiles.mjs';
 import { perSources, type PineSources } from './pineSources';
+import { haPort } from './haPorts';
+import { undergrowthScene } from './undergrowthScene';
 import { nameBlob, nameMeshoptBlob, type NamedBlob as NamedBlobType } from '@wildshard/sdk/blobs';
 
 type WorldSceneModelsType = ReturnType<typeof parseWorldSceneModels>;
@@ -44,6 +46,9 @@ export const sceneModelRows: (sources: PineSources) => Promise<SceneModelRows> =
   const materials: unknown[] = [CRAG_MATERIAL, ...TIMBER_SURFACES, ...CABIN_MATERIALS];
   const models: unknown[] = [...CRAG_MODEL_ROWS, ...TIMBER_MODEL_ROWS, ...CABIN_MODEL_ROWS];
   const placements: unknown[] = [...CRAG_PLACEMENT_ROWS, ...TIMBER_PLACEMENTS, ...CABIN_PLACEMENTS];
+  // HOST-AUDIT HA12 (`floor`): the forest floor as generic scene rows
+  const floor = haPort('floor') ? undergrowthScene(sources) : undefined;
+  if (floor !== undefined) { materials.push(...floor.materials); models.push(...floor.models); placements.push(...floor.placements); }
   for (const source of heroes.sources) for (const level of ['near', 'far'] as const) materials.push({
     id: `heroes.${source.id}.${level}`, kind: 'source', load: 'placement', url: source.material[level], aliases: materialAliases, anisotropy: 4, envMapIntensity: 0.8,
   });
@@ -119,10 +124,10 @@ export const sceneModelRows: (sources: PineSources) => Promise<SceneModelRows> =
   const pages = worldScenePlacementPages('world', SCENE_PLACEMENTS);
   const MODEL_SCENES: ParsedWorldScenesType = parseWorldScenes({ version: 1, catalogue: 'models/world-scenes.json', batches: CRAG_BATCH_ROWS, welds: CABIN_WELDS, libraries: [CRAG_LIBRARY, TIMBER_LIBRARY, ...CABIN_LIBRARIES,
     { id: 'heroes', kind: 'owned', models: heroes.glbs.map(([name]) => ({ id: name.slice('models/heroes/'.length, -'.glb'.length), file: name })) },
-    { id: 'props', kind: 'owned', models: props.geometry },
+    { id: 'props', kind: 'owned', models: props.geometry }, ...(floor === undefined ? [] : [floor.library]),
   ], materials, placements: pages.placements, steps: [] });
   // GR8 G28 / G30 / G31 / cabins: the hero, prop, crag, timber and cabin shapes' GLBs, built in memory: raw for the map assembly, meshopt-named for the output.
-  const shapes = [...heroes.glbs, ...props.models];
+  const shapes = [...heroes.glbs, ...props.models, ...(floor?.glbs ?? [])];
   /** The hero, prop, crag and timber shapes' raw GLBs. */
   const PROP_RAW_MODELS: NamedBlobType[] = [...shapes.map(([name, bytes]) => nameBlob(name, 'glb', bytes)), ...CRAG_RAW_MODELS, ...TIMBER_RAW_MODELS, ...CABIN_RAW_MODELS];
   /** The hero, prop, crag and timber shapes' GLBs, meshopt-named as their `meshopt: true` sources were. */

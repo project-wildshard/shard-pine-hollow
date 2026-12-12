@@ -1,5 +1,7 @@
 import authored from '../data/lookGraphs.json' with { type: 'json' };
 import { WATER_GRAPHS } from './waterGraphs';
+import { haPort } from './haPorts';
+import { undergrowthGraphs } from './undergrowthScene';
 
 /**
  * Every SF59 material graph Pine Hollow's runtime draws its own meshes in, by look.materials id: the authored graph JSON
@@ -8,7 +10,7 @@ import { WATER_GRAPHS } from './waterGraphs';
  * and lens drops and the forest floor's undergrowth), then the water's (./waterGraphs.ts). runtime/index.ts compiles them
  * all before the streams build.
  */
-export const PINE_GRAPHS: Readonly<Record<string, unknown>> = { ...authored.runtime, ...WATER_GRAPHS };
+export const PINE_GRAPHS: Readonly<Record<string, unknown>> = { ...authored.runtime, ...WATER_GRAPHS, ...(haPort('floor') ? undergrowthGraphs() : {}) };
 
 /**
  * The build's look.materials graphs (called by the program since GR8; no generated file): the
