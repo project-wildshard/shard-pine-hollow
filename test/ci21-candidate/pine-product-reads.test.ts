@@ -27,7 +27,8 @@ test('Pine client reads resolve against the emitted output', () => {
     rows: v.optional(v.looseObject({ sounds: v.optional(v.nullable(v.looseObject({ cues: v.array(v.string()) }))) })) })) }),
     outputPlatformPayloads(loaded.output.platform, ['client/plan']).get('client/plan'));
   const views = plan.features.filter(row => row.kind === 'view.program');
-  expect(views.map(row => row.id ?? '').sort()).toEqual(['hares', 'skinning', 'wildlife']);
+  // HOST-AUDIT Z1 (Pine 0.0.26): quest views ships as a view module too (QUEST_VIEWS_WIRED)
+  expect(views.map(row => row.id ?? '').sort()).toEqual(['hares', 'quest-views', 'skinning', 'wildlife']);
   const voices = views.flatMap(row => row.rows?.sounds?.cues ?? []);
   expect([...voices].sort()).toEqual(['owl_hoot', 'raven_caw', 'raven_flap', 'raven_pair', 'skinCut-a', 'skinCut-b', 'woodpecker_call', 'woodpecker_drum']);
   for (const voice of voices) expect(shots.includes(voice), voice).toBe(true);

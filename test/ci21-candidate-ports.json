@@ -94,8 +94,8 @@
       "targetPath": "test/ci21-candidate/pine-product-reads.test.ts",
       "fixturePath": "test/fixtures/pine-emitted-product.ts",
       "compilerSupport": [],
-      "changes": "Complete owned cases/assertions/deadlines retained; public defining imports and owner-local paths. C10/C11 retain default admission and engine removal. HOST-AUDIT Wave 2 (Pine r25): page life ships as view modules (HA16), so the voices are the client plan's view.program sounds, every one a bank shot, and no actors/page-life.json.",
-      "targetBlob": "8e0324e3a8ebd0cdc86bb0aa465e17b4c7828280",
+      "changes": "Complete owned cases/assertions/deadlines retained; public defining imports and owner-local paths. C10/C11 retain default admission and engine removal. HOST-AUDIT Wave 2 (Pine r25): page life ships as view modules (HA16), so the voices are the client plan's view.program sounds, every one a bank shot, and no actors/page-life.json. HOST-AUDIT Z1 (Pine 0.0.26): quest views ships as a view module too.",
+      "targetBlob": "5d4f66f82e459113e4b612032dbed9e8d47118ba",
       "originalTests": [
         "Pine client reads resolve against the emitted output"
       ],
@@ -311,7 +311,7 @@
     },
     {
       "targetPath": "test/ci21-candidate/pine-product-reads.test.ts",
-      "targetBlob": "8e0324e3a8ebd0cdc86bb0aa465e17b4c7828280"
+      "targetBlob": "5d4f66f82e459113e4b612032dbed9e8d47118ba"
     },
     {
       "targetPath": "test/ci21-candidate/pine-quest-verbs.test.ts",
@@ -375,7 +375,7 @@
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-capture.json",
-      "targetBlob": "237f2b40981a42ca33a5b101752d401f1d00c8d7"
+      "targetBlob": "935ea66de7e572ba0d0fce43b026e3c40029ad57"
     },
     {
       "targetPath": "test/fixtures/pine-checkpoint-provenance.ts",
@@ -427,7 +427,7 @@
     },
     {
       "targetPath": "test/proof/pine-hollow/checkpoints/manifest.json",
-      "targetBlob": "ea321b916ed4a0fc7e592180c2842f2758bde4d8"
+      "targetBlob": "87c2d1c4cd4e7d6ded86290067afb933fdabb525"
     },
     {
       "targetPath": "test/proof/pine-hollow/controller.ts",
