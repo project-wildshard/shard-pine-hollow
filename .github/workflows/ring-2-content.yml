@@ -83,6 +83,10 @@ jobs:
           fi
       - name: Prove the installed global store
         run: node src/scripts/.kit/assert-store-layout.mjs
+      # J544 (lane pine-r2): ffmpeg on the runner, so the build encodes the audio as a local upload's build does and the
+      # cook measures the zone a player downloads. Without it the 24 recordings stay at source size, 2.28 MB more.
+      - name: Install ffmpeg (the build encodes the audio)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - run: pnpm build:shards
       - name: Real ranger approach, talk and continuation
         run: node --test test/ci/pine-intro.test.mjs
