@@ -50,7 +50,7 @@ export function undergrowthGraphs(): Record<string, unknown> {
       if (node.param === 'shift') return [id, { op: 'combine', in: [0, 0, 0] }];
       return [id, node];
     }));
-    const fade = base.params['fade'] as { type: string; value: number[]; min: number; max: number };
+    const { fade } = base.params as { fade: { type: string; value: number[]; min: number; max: number } };
     const value = far(tier);
     return [graphId(tier), { ...base, params: { fade: { ...fade, value: [value, Math.min(25, value * 0.3)] } }, nodes }];
   }));
