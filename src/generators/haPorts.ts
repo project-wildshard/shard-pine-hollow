@@ -25,10 +25,17 @@ const ON: ReadonlySet<HaPort> = new Set<HaPort>();
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {
   if (ON.has(port)) return true;
-  return (process.env['WS_HA_PORTS'] ?? '').split(',').map(name => name.trim()).includes(port);
+  return namedPorts().includes(port);
+}
+
+/** The names `WS_HA_PORTS` lists, read at each call (tests stub the variable). Destructured: sdk 0.10.10's type-aware
+ *  lint refuses `process.env['WS_HA_PORTS']` (dot-notation), as in Glowfen's. */
+function namedPorts(): string[] {
+  const { WS_HA_PORTS = '' } = process.env;
+  return WS_HA_PORTS.split(',').map(word => word.trim()).filter(word => word !== '');
 }
 
 /** Refuse a misspelt switch name: a typo would silently build the old row. */
-for (const name of (process.env['WS_HA_PORTS'] ?? '').split(',').map(word => word.trim()).filter(word => word !== '')) {
+for (const name of namedPorts()) {
   if (!(PORTS as readonly string[]).includes(name)) throw new Error(`WS_HA_PORTS names no Pine port ${name} (${PORTS.join(', ')})`);
 }
