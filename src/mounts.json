@@ -316,10 +316,20 @@
    "/assets/pine-hollow/baked/far.json",
    "/assets/pine-hollow/baked/near.glb",
    "/assets/pine-hollow/baked/near.json",
+   "/assets/pine-hollow/hdri/qwantani_dawn_puresky_2k.key.gain.png",
+   "/assets/pine-hollow/hdri/qwantani_dawn_puresky_2k.key.jpg",
+   "/assets/pine-hollow/hdri/qwantani_dusk_2_puresky_2k.key.gain.png",
+   "/assets/pine-hollow/hdri/qwantani_dusk_2_puresky_2k.key.jpg",
    "/assets/pine-hollow/hdri/qwantani_late_afternoon_puresky_2k.key.gain.png",
    "/assets/pine-hollow/hdri/qwantani_late_afternoon_puresky_2k.key.jpg",
    "/assets/pine-hollow/hdri/qwantani_mid_morning_puresky_2k.key.gain.png",
-   "/assets/pine-hollow/hdri/qwantani_mid_morning_puresky_2k.key.jpg"
+   "/assets/pine-hollow/hdri/qwantani_mid_morning_puresky_2k.key.jpg",
+   "/assets/pine-hollow/hdri/qwantani_moon_noon_puresky_2k.key.gain.png",
+   "/assets/pine-hollow/hdri/qwantani_moon_noon_puresky_2k.key.jpg",
+   "/assets/pine-hollow/hdri/qwantani_sunrise_puresky_2k.key.gain.png",
+   "/assets/pine-hollow/hdri/qwantani_sunrise_puresky_2k.key.jpg",
+   "/assets/pine-hollow/hdri/qwantani_sunset_puresky_2k.key.gain.png",
+   "/assets/pine-hollow/hdri/qwantani_sunset_puresky_2k.key.jpg"
   ]
  }
 }
