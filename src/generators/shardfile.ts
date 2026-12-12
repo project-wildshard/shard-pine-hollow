@@ -32,6 +32,12 @@ import { HARES_CREATURES, hareCamp } from './hares';
 import { unrankedRivals } from './eliteRivals';
 import { SHELTER_ROWS_WIRED, SHELTER_ROW_PAGES } from './shelterRows';
 import { CONTRACTS_IN_LIFE } from './lifeContracts';
+import { haPort } from './haPorts';
+
+/** HOST-AUDIT HA28 (WS_HA_PORTS `tabs`): the bag's five tabs as `ui/ui` tab rows, in the fixed bag's order (spaced by ten),
+ *  as the format's `ha28-hud-rows` repair writes them. The manifest's `bag.tabs` goes with the switch's flip (src/manifest.json
+ *  is read as is, so the generator cannot drop it); the engine still hides a tab with nothing in it. */
+const PINE_BAG_TABS = (['map', 'gear', 'finds', 'pack', 'feats'] as const).map((panel, index) => ({ kind: 'tab' as const, id: `tab.${panel}`, panel, order: index * 10 }));
 
 /** HOST-AUDIT HA15: whether the herds and the four elites stand as camps. On only with `SHELTER_ROWS_WIRED` (and so
  *  `CONTRACTS_IN_LIFE`): a shard of camps stands no herd shelter host, so the camps alone lose the rain beat. Needs an sdk
@@ -126,5 +132,6 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   // OF23a: the species' drops name the kit's harvest items
   // OF31f4: the two kept guns are Pine's own rows, not the engine's `OWNED`
   items: { ...PINE_ITEMS, kept: PINE_KEPT, catalogue: [...PINE_ITEMS.catalogue ?? [], ...species.items.filter(drop => !(PINE_ITEMS.catalogue ?? []).some(item => item.id === drop.id))] }, state: PINE_STATE, migrations: slotMigrations, audio: AUDIO.audio, spawn: PINE_SPAWN,
+  ...(haPort('tabs') ? { widgets: PINE_BAG_TABS } : {}),
   });
 }

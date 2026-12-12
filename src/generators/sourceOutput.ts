@@ -24,6 +24,7 @@ import { achievementCounterRows, coverAppearanceRows, nativeQuestServiceSpotRows
 import strings from '../data/strings.json' with { type: 'json' };
 import clientPlan from '../data/clientPlan.json' with { type: 'json' };
 import { haPort } from './haPorts';
+import { pineDayRows } from './skyDays';
 import { PINE_WAYPOINTS } from './declaredRoster';
 import { worldScenes } from './worldScenes';
 import { HELD_FINISHES, HELD_GEAR, HELD_TOOL_LIFETIME } from './heldGear';
@@ -133,11 +134,14 @@ const QUEST_SERVER = { version: 1, hosts: [
 const BOSS_SERVER = { version: 1, hosts: [
   { host: 'boss.ground', encounter: { file: 'combat/roaming.json', path: ['projection', 'encounter'] },
     binding: { population: POPULATION_ROSTER.step, decision: KING_BRAIN.data, body: KING_BODY, weakPoint: { radius: pinePhysicsOwners().kingHit.radius }, reward: { inventory: 'pack', grants: [{ item: 'amber-resin', count: 3 }] } } }] };
-export interface PineStaticOutput { platform: ReturnType<typeof emitPlatformSections>; namedFiles: ReturnType<typeof emitNamedBlobs>["files"]; assets: ReturnType<typeof emitNamedBlobs>["assets"]; blobs: NonNullable<ProjectOutput['blobs']>; late?: NonNullable<ProjectOutput['late']>; server?: readonly ServerBlob[]; }
+export interface PineStaticOutput { platform: ReturnType<typeof emitPlatformSections>; namedFiles: ReturnType<typeof emitNamedBlobs>["files"]; assets: ReturnType<typeof emitNamedBlobs>["assets"]; blobs: NonNullable<ProjectOutput['blobs']>; late?: NonNullable<ProjectOutput['late']>; server?: readonly ServerBlob[];
+  /** HOST-AUDIT HA6 (WS_HA_PORTS `sky`): the `world/days` row the shard file takes in place of `look/keyed-sky`; generate.ts
+   *  moves it to the declaration's rows. */
+  dayRows?: unknown[]; }
 
 /** D65: the output rows over the program's sources (the scene, page and story rows, the props, the floor, the keyed sky);
  *  the platform rows go to `prepareOutput`, which adds the compiled return and spawn scripts. */
-async function outputRows(sources: PineSources, readImagePixels: ProjectGenerationContext['readImagePixels'], encodeGainKey?: ProjectGenerationContext['encodeGainKey']): Promise<{ output: PineStaticOutput; platformRows: Map<PlatformSectionName, unknown> }> {
+async function outputRows(sources: PineSources, readImagePixels: ProjectGenerationContext['readImagePixels'], encodeGainKey?: ProjectGenerationContext['encodeGainKey']): Promise<{ dayRows: unknown[] | undefined; output: PineStaticOutput; platformRows: Map<PlatformSectionName, unknown> }> {
   const { rows: keyedSky, blobs: skyKeys } = await pineKeyedSky(sources, readImagePixels, encodeGainKey);
   const world = timberWorld(sources), timbers = { cabinSeeds: world.cabins.seeds, poolGround: world.poolGround };
   parseSectionValue(CabinSeedsSchema, timbers.cabinSeeds);
@@ -158,8 +162,8 @@ nameBlob('look/cover-appearance.json','json',new TextEncoder().encode(encodeCano
   nameBlob('quests/achievements.json', 'json', new TextEncoder().encode(encodeCanonicalJson(achievementCounterRows(counterRows))), { jsonSchema: registeredJsonSchema('quests/achievements.json') }),
   nameBlob('quests/mill-door.json', 'json', new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_MILL_DOOR))), { jsonSchema: registeredJsonSchema('quests/mill-door.json') }),
 nameBlob('quests/lanterns.json','json',new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_LANTERN_PAGE))),{jsonSchema:registeredJsonSchema('quests/lanterns.json')}),nameBlob('world/floor.json','json',new TextEncoder().encode(JSON.stringify(parseFloorRows(pineFloorLayout(sources)), (key: string, value: unknown) => key === 'matrix' ? undefined : typeof value === 'number' ? Math.round(value * 1e5) / 1e5 : value)), { jsonSchema: registeredJsonSchema('world/floor.json') })]);
-  const PLATFORM_ROWS = new Map<PlatformSectionName, unknown>([['explore/catalogue', EXPLORER_CATALOGUE], ...(TREE_TAGS_WIRED ? [['world/tags', pineShelterTags()] as [PlatformSectionName, unknown]] : []),...(haPort('collision') ? [[NATIVE_COLLISION, pineNativeCollision()] as [PlatformSectionName, unknown]] : [['world/physics', pineWorldPhysics()] as [PlatformSectionName, unknown]]),['world/trees', TREE_SET], ...(haPort('respawn') ? [['world/waypoints', PINE_WAYPOINTS] as [PlatformSectionName, unknown]] : []),['look/keyed-sky', keyedSky], ['client/plan', { ...clientPlan, features: [...clientPlan.features.filter(keptPlanRow), { kind: 'audio.cues', id: 'roaming', stage: 'world', clock: 'owner', rows: NATIVE_VIEW.KING_CUES }, { kind: 'world.sets', rows: PLACE_SETS.map(({ id, place, name, x, z, r }) => ({ id, place, name, x, z, r, file: 'declared forest page', pois: [] })) }] }], ['ui/strings', strings], ['world/scenes', WORLD_SCENES], ['held/finishes', HELD_FINISHES], ['held/gear', HELD_GEAR], ['held/loadout', viewSoundLoadout(heldLoadout)], ['held/equipment', heldEquipment], ['server/quest', QUEST_SERVER], ['server/boss', BOSS_SERVER], ['sim/scripts', SHELTER_ROWS_WIRED ? [...KING_DECISION, shelterDecisionRow()] : KING_DECISION], ['actors/moves', KING_MOVES], ['actors/strikes', [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)]]]);
-  return { platformRows: PLATFORM_ROWS, output: { platform: emitPlatformSections(PLATFORM_ROWS), namedFiles: clientJson.files, assets: clientJson.assets, blobs: pinePhysicsSources().map(meshoptSource).map(sourceBlob) } };
+  const PLATFORM_ROWS = new Map<PlatformSectionName, unknown>([['explore/catalogue', EXPLORER_CATALOGUE], ...(TREE_TAGS_WIRED ? [['world/tags', pineShelterTags()] as [PlatformSectionName, unknown]] : []),...(haPort('collision') ? [[NATIVE_COLLISION, pineNativeCollision()] as [PlatformSectionName, unknown]] : [['world/physics', pineWorldPhysics()] as [PlatformSectionName, unknown]]),['world/trees', TREE_SET], ...(haPort('respawn') ? [['world/waypoints', PINE_WAYPOINTS] as [PlatformSectionName, unknown]] : []),...(haPort('sky') ? [] : [['look/keyed-sky', keyedSky] as [PlatformSectionName, unknown]]), ['client/plan', { ...clientPlan, features: [...clientPlan.features.filter(keptPlanRow), { kind: 'audio.cues', id: 'roaming', stage: 'world', clock: 'owner', rows: NATIVE_VIEW.KING_CUES }, { kind: 'world.sets', rows: PLACE_SETS.map(({ id, place, name, x, z, r }) => ({ id, place, name, x, z, r, file: 'declared forest page', pois: [] })) }] }], ['ui/strings', strings], ['world/scenes', WORLD_SCENES], ['held/finishes', HELD_FINISHES], ['held/gear', HELD_GEAR], ['held/loadout', viewSoundLoadout(heldLoadout)], ['held/equipment', heldEquipment], ['server/quest', QUEST_SERVER], ['server/boss', BOSS_SERVER], ['sim/scripts', SHELTER_ROWS_WIRED ? [...KING_DECISION, shelterDecisionRow()] : KING_DECISION], ['actors/moves', KING_MOVES], ['actors/strikes', [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)]]]);
+  return { dayRows: haPort('sky') ? pineDayRows(keyedSky) : undefined, platformRows: PLATFORM_ROWS, output: { platform: emitPlatformSections(PLATFORM_ROWS), namedFiles: clientJson.files, assets: clientJson.assets, blobs: pinePhysicsSources().map(meshoptSource).map(sourceBlob) } };
 }
 
 /** CLI-only: runtime config imports cannot reach section emission or Node services. */
@@ -327,7 +331,7 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   if (ctx.compileDecisionRows === undefined) throw new Error('Pine return modules need decision-row compilation');
   const sources = await readPineSources(ctx);
   lendCabinPacking(sources, shapes => cachedCompactShapes(ctx, shapes));
-  const { output, platformRows } = await outputRows(sources, ctx.readImagePixels, ctx.encodeGainKey);
+  const { output, platformRows, dayRows } = await outputRows(sources, ctx.readImagePixels, ctx.encodeGainKey);
   const lifeGuest = CONTRACTS_IN_LIFE ? lifeContractsGuest() : returnGuest('life'), life = await projectedReturn(ctx, { id: CONTRACTS_IN_LIFE ? `life-contracts-${hashImmutableBytes(new TextEncoder().encode(contractsGlueSource(lifeGuest.row) + lifeContractsSource())).slice(0, 16)}` : 'life', name: 'life', inputs: lifeGuest.sources, row: lifeGuest.row, registries: returnRegistries(lifeGuest.row), asLineCeiling: 2130, ...CONTRACTS_IN_LIFE ? { rewrite: (authored: Map<string, string>) => lifeContractsAuthored(authored, lifeGuest.row) } : {} }), ambientGuest = returnGuest('ambient'), ambient = await projectedReturn(ctx, { id: 'ambient', name: 'ambient', inputs: ambientGuest.sources, row: ambientGuest.row, side: 'view', registries: returnRegistries(ambientGuest.row), asLineCeiling: 2130 }), birds = await phoneBirdsAtlasOutput(ctx), client = await pineClientBlobs(ctx), contracts = await contractModule(ctx, CONTRACTS_IN_LIFE ? life.program : undefined), night = await nightModule(ctx), clock = await clockDirector(ctx), elites = await eliteModules(ctx), journal = emitNamedBlobs((await pineJournal(ctx)).blobs), king = await pineKingKit(ctx), kingFiles = emitNamedBlobs([king.blob, roamingCombatBlob(king.rows)]), flock = await pineBirds(ctx), people = await pineNpcSkins(ctx);
   // GR8 G32: the forest trees' rest pool, a critical file in the shard file (was the pine-tree-rest job's public GLB)
   // iPhone downloads I2: the rest pool's 84 named shapes each on their own 16-bit grid (compactPhoneGlb `each`); the rest
@@ -367,5 +371,5 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   // the keyed sky decodes only the keys around the clock's phase (game looks/keyedSky.ts), read on demand, so no key is prefetched
   const skyKeys = output.namedFiles.filter(file => file.name?.startsWith('look/sky/') === true && file.kind === 'bin').map(file => ({ hash: file.hash }));
   const late = [...(await cabinScene(sources)).CABIN_LATE, ...skyKeys];
-  return { ...output, platform, namedFiles, assets: new Map(sortedAssets), late, server: serverFiles(sources) };
+  return { ...output, platform, namedFiles, assets: new Map(sortedAssets), late, server: serverFiles(sources), ...(dayRows === undefined ? {} : { dayRows }) };
 }

@@ -44,7 +44,7 @@ export async function generate(ctx: ProjectGenerationContext): Promise<Generated
     return bytes;
   }, { read: ctx.readImagePixels, write: writeImage }))));
   for (const bytes of species.assets) ctx.asset(bytes);
-  const output = await prepareOutput(ctx), journal = await pineJournal(ctx);
+  const { dayRows, ...output } = await prepareOutput(ctx), journal = await pineJournal(ctx);
   const declaration = pineShardfile(journal, ground.rows, timberWorld(sources), species);
   // D71: the SDK charges each named critical file (the tree rest pool, the guests) to the sim budget as it admits the
   // output; the server holds the same bytes, so the declared server memory covers them too
@@ -52,7 +52,9 @@ export async function generate(ctx: ProjectGenerationContext): Promise<Generated
   const shard = parseShardfile({ ...declaration, serverBudget: { ...declaration.serverBudget, memory: declaration.serverBudget.memory + critical },
     // HOST-AUDIT HA16: the hollow log's trigger, once quest.views (and its server secret) goes (viewPrograms.ts)
     quests: questViewQuests(declaration.quests, sources),
-    movers: canoeMovers(sources), modes: PINE_MODES });
+    movers: canoeMovers(sources), modes: PINE_MODES,
+    // HOST-AUDIT HA6 (WS_HA_PORTS `sky`): the day clock and photo sky as a `world/days` row (skyDays.ts)
+    ...(dayRows === undefined ? {} : { rows: { ...declaration.rows, days: dayRows as typeof declaration.rows.days } }) });
   // G33b: the declared ground, forest-query and pond-clip rows the manifest binds as program discovery; G35: the
   // page-mode boot rows, GPU tables and capture poses
   const geography = pineGeographyRows();

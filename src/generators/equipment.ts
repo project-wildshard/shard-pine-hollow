@@ -1,4 +1,5 @@
 import type { equipmentRows } from '@wildshard/sdk/rows';
+import { haPort } from './haPorts';
 
 type EquipmentRow = ReturnType<typeof equipmentRows>;
 type RangedFeelProfile = NonNullable<EquipmentRow['rangedFeel']>;
@@ -89,3 +90,27 @@ export const LEVER: EquipmentRow = {
     "category": "weapon"
   }
 };
+
+type ItemAmmoKind = 'draw' | 'single' | 'magazine';
+type ItemVerb = NonNullable<EquipmentRow['ui']['verbs']>[number];
+/** HOST-AUDIT HA14 (WS_HA_PORTS `ammo`): how each Pine weapon loads. The crossbow spans one bolt at a time, the lever
+ *  rifle loads a magazine, the longbow draws from its quiver. */
+const PINE_AMMO_KIND: Readonly<Record<string, ItemAmmoKind>> = { [CROSSBOW.id]: 'single', [LEVER.id]: 'magazine', [LONGBOW.id]: 'draw' };
+/** HOST-AUDIT HA14 (WS_HA_PORTS `verbs`): each Pine weapon's touch buttons, the primary first: a gun fires on a tap and
+ *  its sight is a latch; the bow draws and its sight is a latch. No Pine weapon locks on. */
+const GUN_VERBS: readonly ItemVerb[] = [{ action: 'attack', press: 'tap' }, { action: 'aim', press: 'toggle' }];
+const PINE_VERBS: Readonly<Record<string, readonly ItemVerb[]>> = {
+  [CROSSBOW.id]: GUN_VERBS, [LEVER.id]: GUN_VERBS, [LONGBOW.id]: [{ action: 'attack', press: 'draw' }, { action: 'aim', press: 'toggle' }],
+};
+
+/** A weapon's equipment as the `combat/items` row carries it: the item template's words where their switches are on
+ *  (HOST-AUDIT HA14). Every other section keeps the authored row. */
+export function pineItemEquipment(row: EquipmentRow): EquipmentRow {
+  const kind = PINE_AMMO_KIND[row.id], verbs = PINE_VERBS[row.id];
+  if (kind === undefined || verbs === undefined) throw new Error(`Pine item template names no weapon ${row.id}`);
+  let ui = row.ui;
+  // the lever keeps its `magazine` flag: while a row keeps its legacy `touch`, the format asks the kind to agree with it
+  if (haPort('ammo') && ui.ammo !== undefined) ui = { ...ui, ammo: { ...ui.ammo, kind } };
+  if (haPort('verbs')) ui = { ...ui, verbs: [...verbs] };
+  return ui === row.ui ? row : { ...row, ui };
+}

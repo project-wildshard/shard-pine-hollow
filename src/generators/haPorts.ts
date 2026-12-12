@@ -9,9 +9,17 @@
 //   (HA29); the sdk derived the same posts from `respawn` until now.
 // - `collision`: write the collision bake (floor, solids and, for one wave, the parked recipes) as `world/native-collision`
 //   and read the bake from there; stop writing `world/physics` (HA11). Needs format 0.112.
-export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision';
+// - `ammo`: each ranged item row says how it loads (`ammo.kind`); the lever's `magazine` flag stays while its legacy
+//   `touch` does (the format asks the two to agree) (HA14).
+// - `verbs`: each item row says its touch buttons (`verbs`), as the format's `ha14-item-templates` repair fills them; the
+//   legacy `touch` stays until the format deletes it (0.111 still requires it, and the engine reads it first) (HA14).
+// - `slots`: the items section declares its slot table (`slots`) and each row the slot it equips to (`equip`); the
+//   runtime owners stay until the engine's loadout reads the table (HA14).
+// - `tabs`: the bag's tabs are `ui/ui` tab rows, and the manifest's `bag.tabs` goes (HA28).
+// - `sky`: the day clock and the photo sky are a `world/days` row, and `look/keyed-sky` goes (HA6).
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky'];
 const ON: ReadonlySet<HaPort> = new Set<HaPort>();
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
