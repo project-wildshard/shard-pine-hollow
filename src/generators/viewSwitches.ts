@@ -29,8 +29,8 @@ export const PAGE_LIFE_VIEWS = true;
 export const HARE_VIEWS: boolean = HARES_CREATURES;
 /** With the modules that sound them. */
 export const VIEW_SOUNDS_ROUTED: boolean = PAGE_LIFE_VIEWS;
-/** Off on engine v0.1.138: format 0.110's guides, compendium achievements and view puffs carry it, but its hollow-log
- *  region trigger is Pine's first, and the engine's decision observer (`decisions.ts` `observe`) asks every region of
- *  every decision actor's place, throwing `Decision world: absent actor` the first step a declared body is not standing
- *  (test/ci/king-declared.test.mjs). It goes on once the observer counts an absent body outside. */
-export const QUEST_VIEWS_WIRED = false;
+/** On from Z1 (engine v0.1.143): format 0.110's guides, compendium achievements and view puffs carry it. Its hollow-log
+ *  region trigger is Pine's first; on v0.1.138 the engine's decision observer (`decisions.ts` `observe`) threw
+ *  `Decision world: absent actor` the first step a declared body was not standing (test/ci/king-declared.test.mjs).
+ *  Engine ca0a4d1da (in v0.1.143) counts an absent body outside every region. */
+export const QUEST_VIEWS_WIRED = true;

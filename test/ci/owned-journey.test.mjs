@@ -32,7 +32,7 @@ function routeFor(slug, spawn) {
 
 for (const slug of products) test(`${slug}: enters and walks 1800 actual authored-route ticks`, {timeout:9500}, async () => {
   const started = performance.now(), directory = resolve('out', slug), product = await loadHeadlessFolder(directory), shard = product.shardfile;
-  assert.deepEqual(shard.quests,questSource(slug),'The real product must preserve its authored quest inventory');
+  assert.deepEqual(shard.quests,questSource(slug,shard.quests),'The real product must preserve its authored quest inventory');
   const descriptor = outputDescriptor(shard); assert.ok(descriptor);
   const declared = shard.runtime === null && !product.has('sim/runtime-plan');
   const assets = new Map((declared ? descriptor.index.files : serverInputFiles(descriptor.index.files, shard)) // a room's reads, the declared herds' skin rigs too (OF23c)

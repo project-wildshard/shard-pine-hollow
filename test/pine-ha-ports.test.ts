@@ -1,36 +1,30 @@
-// HOST-AUDIT Wave 3 (lane pine-w3): Pine's WS_HA_PORTS switches. Off by default, so main builds the live product byte for
-// byte; each switch's play proof is `test/w1-proof/w3-ports.sh <switch>` (tape, walk, four fights, rain, rivals, an old
-// save), main's build against the switch's.
-import { expect, test, vi } from 'vitest';
+// HOST-AUDIT Wave 3 (lane pine-w3): Pine's WS_HA_PORTS switches. A switch is on when haPorts.ts' ON holds it (from Z1,
+// lane pine-ship: feel, debug, respawn, ammo, verbs, slots, tabs) or WS_HA_PORTS names it; each switch's play proof is
+// `test/w1-proof/w3-ports.sh <switch>` (tape, walk, four fights, rain, rivals, an old save), the build before against it.
+import { expect, test } from 'vitest';
 import { startPosts } from '@wildshard/sdk/places';
 import { haPort } from '../src/generators/haPorts';
 import { KING_RESPAWN, PINE_KING_ENCOUNTER, PINE_SPAWN, PINE_WAYPOINTS } from '../src/generators/declaredRoster';
 import { legacyAmmoKind, legacyTouchVerbs } from '@wildshard/format/itemTemplate';
 import { CROSSBOW, LEVER, LONGBOW, pineItemEquipment } from '../src/generators/equipment';
 
-test('every port is off unless WS_HA_PORTS names it', () => {
+test('Z1 turns on every port with a home on format 0.111; collision and sky wait for 0.112', () => {
   expect(process.env['WS_HA_PORTS'] ?? '').toBe('');
-  for (const port of ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky'] as const) expect(haPort(port), port).toBe(false);
-  expect(PINE_KING_ENCOUNTER.respawn, 'off: the encounter keeps its respawn').toEqual(KING_RESPAWN);
+  for (const port of ['feel', 'debug', 'respawn', 'ammo', 'verbs', 'slots', 'tabs'] as const) expect(haPort(port), port).toBe(true);
+  for (const port of ['collision', 'sky'] as const) expect(haPort(port), port).toBe(false);
+  expect(PINE_KING_ENCOUNTER.respawn, 'respawn on: the encounter drops its respawn').toBeUndefined();
 });
 
 test('respawn: the posts Pine writes are the ones the sdk derived from the spawn and the encounter', () => {
   expect(PINE_WAYPOINTS).toEqual(startPosts({ spawn: PINE_SPAWN, encounters: [{ id: PINE_KING_ENCOUNTER.id, respawn: KING_RESPAWN }] }));
 });
 
-test('off, the item rows carry no template words', () => {
-  for (const row of [CROSSBOW, LEVER, LONGBOW]) expect(pineItemEquipment(row), row.id).toBe(row);
-});
-
 test('ammo and verbs: what Pine writes is what its legacy touch mode and magazine flag meant', () => {
-  vi.stubEnv('WS_HA_PORTS', 'ammo,verbs');
-  try {
-    for (const row of [CROSSBOW, LEVER, LONGBOW]) {
-      const ui = pineItemEquipment(row).ui, touch = row.ui.touch ?? 'melee';
-      expect(ui.ammo?.kind, row.id).toBe(legacyAmmoKind(touch, row.ui.ammo?.magazine));
-      expect(ui.ammo?.magazine, row.id).toBe(row.ui.ammo?.magazine);
-      expect(ui.verbs, row.id).toEqual(legacyTouchVerbs(touch, row.ui.lockOn));
-      expect(ui.touch, row.id).toBe(row.ui.touch);
-    }
-  } finally { vi.unstubAllEnvs(); }
+  for (const row of [CROSSBOW, LEVER, LONGBOW]) {
+    const ui = pineItemEquipment(row).ui, touch = row.ui.touch ?? 'melee';
+    expect(ui.ammo?.kind, row.id).toBe(legacyAmmoKind(touch, row.ui.ammo?.magazine));
+    expect(ui.ammo?.magazine, row.id).toBe(row.ui.ammo?.magazine);
+    expect(ui.verbs, row.id).toEqual(legacyTouchVerbs(touch, row.ui.lockOn));
+    expect(ui.touch, row.id).toBe(row.ui.touch);
+  }
 });

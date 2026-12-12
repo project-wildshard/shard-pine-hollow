@@ -20,7 +20,9 @@
 export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky';
 
 const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky'];
-const ON: ReadonlySet<HaPort> = new Set<HaPort>();
+// Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. `collision` and `sky`
+// wait for format 0.112.
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(['feel', 'debug', 'respawn', 'ammo', 'verbs', 'slots', 'tabs']);
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {
