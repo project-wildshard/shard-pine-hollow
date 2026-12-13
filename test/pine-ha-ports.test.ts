@@ -36,7 +36,7 @@ test('ammo and verbs: what Pine writes is what its legacy touch mode and magazin
 test('doors (HA12): each cabin door is a door mover whose shut leaf stands where the bake stood it', async () => {
   const { doorMovers } = await import('../src/generators/doorMovers');
   const { default: rows } = await import('../src/data/physicsRows.json', { with: { type: 'json' } });
-  expect(haPort('doors'), 'doors waits for the format door mode and the engine host').toBe(false);
+  expect(haPort('doors'), 'doors is on: format 0.113 door mode, engine 0.1.146 door host').toBe(true);
   const movers = doorMovers({ door: 'cabin-7-door', flag: 'errand:done' });
   expect(movers.map(row => row.id)).toEqual(['cabin-1-door', 'cabin-2-door', 'cabin-3-door', 'cabin-4-door', 'cabin-6-door', 'cabin-7-door']);
   for (const row of movers) {
