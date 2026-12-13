@@ -6,6 +6,9 @@ import { pineShardfile } from './shardfile';
 import { pineJournal } from './journal';
 import { pineGroundTiles } from './groundTileInputs';
 import { canoeMovers } from './canoe';
+import { doorMovers } from './doorMovers';
+import { forestStory } from './forestStory';
+import { haPort } from './haPorts';
 import { prepareOutput } from './sourceOutput';
 import { PINE_MODES } from './zipline';
 import { readPineSources } from './programSources';
@@ -52,7 +55,8 @@ export async function generate(ctx: ProjectGenerationContext): Promise<Generated
   const shard = parseShardfile({ ...declaration, serverBudget: { ...declaration.serverBudget, memory: declaration.serverBudget.memory + critical },
     // HOST-AUDIT HA16: the hollow log's trigger, once quest.views (and its server secret) goes (viewPrograms.ts)
     quests: questViewQuests(declaration.quests, sources),
-    movers: canoeMovers(sources), modes: PINE_MODES,
+    // HOST-AUDIT HA12 (WS_HA_PORTS `doors`): the cabin doors as winch door movers, the mill's gated on the quest's flag
+    movers: [...canoeMovers(sources), ...(haPort('doors') ? doorMovers({ door: forestStory(sources).FOREST_STORY.door.id, flag: forestStory(sources).FOREST_STORY.door.flag }) : [])], modes: PINE_MODES,
     // HOST-AUDIT HA6 (WS_HA_PORTS `sky`): the day clock and photo sky as a `world/days` row (skyDays.ts)
     ...(dayRows === undefined ? {} : { rows: { ...declaration.rows, days: dayRows as typeof declaration.rows.days } }) });
   // G33b: the declared ground, forest-query and pond-clip rows the manifest binds as program discovery; G35: the

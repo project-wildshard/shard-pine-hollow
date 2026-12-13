@@ -17,8 +17,10 @@ test('every port is on: floor too, on an engine whose forest page tiles its cell
   expect(PINE_KING_ENCOUNTER.respawn, 'respawn on: the encounter drops its respawn').toBeUndefined();
 });
 
-test('respawn: the posts Pine writes are the ones the sdk derived from the spawn and the encounter', () => {
-  expect(PINE_WAYPOINTS).toEqual(startPosts({ spawn: PINE_SPAWN, encounters: [{ id: PINE_KING_ENCOUNTER.id, respawn: KING_RESPAWN }] }));
+test('respawn: the posts Pine writes are the start post the sdk derives from the spawn, and the King\'s own post', () => {
+  // sdk 0.10.12 (format 0.113 deleted the encounter respawn, HA29 D) derives the start post alone; the King's is Pine's
+  expect(PINE_WAYPOINTS).toEqual({ posts: [...startPosts({ spawn: PINE_SPAWN })?.posts ?? [],
+    { id: `${PINE_KING_ENCOUNTER.id}.respawn`, kind: 'respawn', at: KING_RESPAWN.at, yaw: KING_RESPAWN.yaw, encounter: PINE_KING_ENCOUNTER.id }] });
 });
 
 test('ammo and verbs: what Pine writes is what its legacy touch mode and magazine flag meant', () => {
@@ -29,4 +31,23 @@ test('ammo and verbs: what Pine writes is what its legacy touch mode and magazin
     expect(ui.verbs, row.id).toEqual(legacyTouchVerbs(touch, row.ui.lockOn));
     expect(ui.touch, row.id).toBe(row.ui.touch);
   }
+});
+
+test('doors (HA12): each cabin door is a door mover whose shut leaf stands where the bake stood it', async () => {
+  const { doorMovers } = await import('../src/generators/doorMovers');
+  const { default: rows } = await import('../src/data/physicsRows.json', { with: { type: 'json' } });
+  expect(haPort('doors'), 'doors waits for the format door mode and the engine host').toBe(false);
+  const movers = doorMovers({ door: 'cabin-7-door', flag: 'errand:done' });
+  expect(movers.map(row => row.id)).toEqual(['cabin-1-door', 'cabin-2-door', 'cabin-3-door', 'cabin-4-door', 'cabin-6-door', 'cabin-7-door']);
+  for (const row of movers) {
+    const leaf = rows.solids.find(solid => solid.ownerId === `piece:${row.id}`), box = row.boxes[0], yaw = row.euler.y;
+    if (leaf === undefined || box === undefined) throw new Error(`no leaf for ${row.id}`);
+    // three.js turns (x, z) by yaw about y: x' = x cos + z sin, z' = -x sin + z cos
+    const x = row.at.x + box.x * Math.cos(yaw) + box.z * Math.sin(yaw), z = row.at.z - box.x * Math.sin(yaw) + box.z * Math.cos(yaw);
+    expect([x, row.at.y + box.y, z].map(n => n.toFixed(3))).toEqual(leaf.at.map(n => n.toFixed(3)));
+    expect(row.driver).toMatchObject({ kind: 'winch', mode: 'door', seconds: 0.6, angle: 1.85, rearm: 1.4, flag: `door:${row.id}` });
+  }
+  const mill = movers.at(-1);
+  expect(mill?.trigger).toEqual({ kind: 'interact', permission: 0, when: { all: ['errand:done'] } });
+  expect(mill?.driver.kind === 'winch' && mill.driver.mode === 'door' ? mill.driver.bar : undefined).toBeDefined();
 });

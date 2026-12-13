@@ -87,7 +87,7 @@ try {
     const url = `${URL_BASE}/?${[DEF.query, g.query, `x=${first.P.x}`, `z=${first.P.z}`, EXTRA].filter(Boolean).join('&')}`;
     const t0 = Date.now();
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => Boolean(window.__wildshard.world && window.__hf && window.__wildshard.world.animals), undefined, { timeout: TIMEOUT, polling: 1000 });
+    await page.waitForFunction(() => Boolean(window.__wildshard?.world && window.__hf && window.__wildshard?.world?.animals), undefined, { timeout: TIMEOUT, polling: 1000 });
     console.error(`[${g.mode}] ready in ${((Date.now() - t0) / 1000).toFixed(0)} s${errors.length > 0 ? ` — page errors: ${errors.join(' | ')}` : ''}`);
     // resolve the cameras once (ground height at each P) and write them back
     if (!resolved) {
