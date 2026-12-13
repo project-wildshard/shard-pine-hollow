@@ -23,10 +23,10 @@ export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verb
 
 const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
-// pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` stays off: on engine
-// 0.1.144 a play page draws none of the floor's scene placements (no fern, shrub, litter, pebble, moss or reed copy
-// in the scene, on dev and on staging r29), though Explore draws them; the forest page's own `ground` keeps drawing it.
-const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'floor'));
+// pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` joins them on engine
+// 0.1.145 (lane floor-play, engine ec7fa940f): a forest page with no ground now tiles the celled floor placements, which
+// no host placed on 0.1.144, so a play page drew none of them. Every port is on.
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS);
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {
