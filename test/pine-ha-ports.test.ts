@@ -1,5 +1,5 @@
 // HOST-AUDIT Wave 3 (lane pine-w3): Pine's WS_HA_PORTS switches. A switch is on when haPorts.ts' ON holds it (from Z1,
-// lane pine-ship: feel, debug, respawn, ammo, verbs, slots, tabs; from round 2, lane pine-r2: collision, sky, floor too)
+// lane pine-ship: feel, debug, respawn, ammo, verbs, slots, tabs; from round 2, lane pine-r2: collision and sky too)
 // or WS_HA_PORTS names it; each switch's play proof is
 // `test/w1-proof/w3-ports.sh <switch>` (tape, walk, four fights, rain, rivals, an old save), the build before against it.
 import { expect, test } from 'vitest';
@@ -9,10 +9,11 @@ import { KING_RESPAWN, PINE_KING_ENCOUNTER, PINE_SPAWN, PINE_WAYPOINTS } from '.
 import { legacyAmmoKind, legacyTouchVerbs } from '@wildshard/format/itemTemplate';
 import { CROSSBOW, LEVER, LONGBOW, pineItemEquipment } from '../src/generators/equipment';
 
-test('round 2 turns on every port: format 0.112 holds collision, sky and floor', () => {
+test('round 2 turns on collision and sky; floor waits for a play page that draws its placements', () => {
   expect(process.env['WS_HA_PORTS'] ?? '').toBe('');
-  const ports = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor'] as const;
+  const ports = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky'] as const;
   for (const port of ports) expect(haPort(port), port).toBe(true);
+  expect(haPort('floor'), 'floor').toBe(false);
   expect(PINE_KING_ENCOUNTER.respawn, 'respawn on: the encounter drops its respawn').toBeUndefined();
 });
 
