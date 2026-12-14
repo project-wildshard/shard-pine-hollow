@@ -24,14 +24,16 @@ import { PINE_QUEST_HOST } from './questHost';
 import { returnGuest } from './returnPrograms';
 import { CONTRACT_PROGRAM_SCRIPT } from './contractProgram';
 import type { PineSpeciesDeclaration } from './hullSpecies';
-import { PINE_DECLARED_SPAWNS, PINE_ELITE_SPAWNS, PINE_KING_THRALLS, PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, PINE_KING_ENCOUNTER, PINE_SPAWN } from './declaredRoster';
+import { PINE_DECLARED_SPAWNS, PINE_ELITE_SPAWNS, PINE_KING_THRALLS, PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, PINE_SPAWN } from './declaredRoster';
+import { pineKingEncounter, pineKingStrikeRows } from './kingBoss';
+import { KING_LAW_PAGES } from './kingLaw';
 import { spawnGroupCamps } from '@wildshard/sdk/hostRows';
 import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
 import { NIGHT_SPAWN } from './nightSpawn';
 import { HARES_CREATURES, hareCamp } from './hares';
 import { unrankedRivals } from './eliteRivals';
 import { SHELTER_ROWS_WIRED, SHELTER_ROW_PAGES } from './shelterRows';
-import { CONTRACTS_IN_LIFE } from './lifeContracts';
+import { CONTRACTS_IN_LIFE, lifeContractsGuest } from './lifeContracts';
 import { haPort } from './haPorts';
 
 /** HOST-AUDIT HA28 (WS_HA_PORTS `tabs`): the bag's five tabs as `ui/ui` tab rows, in the fixed bag's order (spaced by ten),
@@ -77,7 +79,9 @@ const base = emptyShardfile({ slug: 'pine-hollow', name: 'Pine Hollow', author: 
 // SS11 folded the shelter guest into pine.life).
 // HOST-AUDIT HA15: with the shelter row wired, its sim module's live and rewind copies too.
 // HOST-AUDIT HA15: the contract guest folded into life (lifeContracts.ts) is no module of its own; the shelter row is one
-const scriptMemory = 14 * 65536 + (CONTRACTS_IN_LIFE ? 0 : CONTRACT_PROGRAM_SCRIPT.pages * 65536 * 2) + (SHELTER_ROWS_WIRED ? SHELTER_ROW_PAGES * 65536 * 2 : 0);
+const scriptMemory = 14 * 65536 + (CONTRACTS_IN_LIFE ? 0 : CONTRACT_PROGRAM_SCRIPT.pages * 65536 * 2) + (SHELTER_ROWS_WIRED ? SHELTER_ROW_PAGES * 65536 * 2 : 0)
+  // HA18 (`boss`): the Antler King's law shares life's module (kingLife.ts), which grows to the pages his law needs
+  + (haPort('boss') ? Math.max(0, KING_LAW_PAGES - (CONTRACTS_IN_LIFE ? lifeContractsGuest() : returnGuest('life')).row.pages) * 65536 * 2 : 0);
 // SS11: the page's ambient guest, a view module the page alone runs, charged to the render library the same way.
 // HOST-AUDIT HA16: once page life leaves, Pine's own view modules (viewPrograms.ts) in its place
 const viewMemory = ((PAGE_LIFE_VIEWS ? 0 : returnGuest('ambient').row.pages) + viewModulePages()) * 65536 * 2;
@@ -116,14 +120,14 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   serverBudget: { ...base.serverBudget, entities: 512, awakeMicros: 1594, memory: base.serverBudget.memory + scriptMemory + criticalFiles.reduce((n, file) => n + file.decoded, 0) },
   // OF23a: Pine's species and thralls as rows with hull looks (rows only: the native roster still stands the bodies)
   // OF23e3: the weather primitive runs Pine's weather program from its row (no native weather.program host)
-  accent: 'moss', rows: { ...base.rows, ...species.rows, weather: [{ id: 'pine.weather', program: 'world/weather.json' }], compendiums: [journal.row], loot: [{ id: 'barter', economy: tradeEconomy() }] },
+  accent: 'moss', rows: { ...base.rows, ...species.rows, ...pineKingStrikeRows({ ...base.rows, ...species.rows }.strikes), weather: [{ id: 'pine.weather', program: 'world/weather.json' }], compendiums: [journal.row], loot: [{ id: 'barter', economy: tradeEconomy() }] },
   // the material graphs the runtime draws its own meshes in, built at build time (generators/lookMaterials.ts)
   look: { ...base.look, materials: { ...base.look.materials, ...Object.fromEntries(Object.entries(looks.graphs).map(([id, graph]) => [id, { family: 'graph' as const, graph }])),
     ...species.materials } },
   // OF23c: r6's herd bodies, its four elites (rank elite) and the night's thralls are declared spawns (declaredRoster.ts);
   // OF23d: so are the Antler King and his thralls, and his `boss` encounter row declares him (declaredRoster.ts)
   creatures: { ...base.creatures, spawns: camped.spawns, ...population },
-  encounters: [PINE_KING_ENCOUNTER],
+  encounters: [pineKingEncounter()],
   edge: { north: row(PINE_EDGE_HEIGHTS.north), east: row(PINE_EDGE_HEIGHTS.east), south: row(PINE_EDGE_HEIGHTS.south), west: row(PINE_EDGE_HEIGHTS.west) },
   runtime: { kind: 'client-plan', cost: PINE_RUNTIME_COST, binds: ['terrain', 'props', 'quests', 'ledger', 'items', 'spawns', 'state', 'modes', 'movers', 'clientChannels'], spawns: PINE_RUNTIME_SPAWNS },
   clientChannels: [...weatherChannels.clientChannels, ...skyChannels.clientChannels],

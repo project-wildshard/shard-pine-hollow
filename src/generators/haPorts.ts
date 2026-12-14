@@ -22,15 +22,20 @@
 // - `doors`: the cabin doors are winch door movers in `world/movers` (doorMovers.ts; the engine stands each old baked
 //   leaf off), and `data/physics.generated.json` (the engine read only the doors' hinges from it) goes (HA12). Needs the
 //   format's door mode (0.113) and the engine's door host (v0.1.146).
-export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors';
+// - `boss`: the Antler King's fight is an in-step encounter brain (HA18): the encounter row carries `brain` and its law
+//   (`behaviour/kingLaw.as`, kingLaw.ts) is a return-scripts module; the engine then stands the ground brain in place of
+//   `boss.ground`. Needs format 0.115 (Pine builds it on plan/pine-boss through the build and format patches) and an
+//   engine with the ground brain. Off until that sdk ships.
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
 // pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` joins them on engine
 // 0.1.145 (lane floor-play, engine ec7fa940f): a forest page with no ground now tiles the celled floor placements, which
 // no host placed on 0.1.144, so a play page drew none of them. `doors` (lane cabin-doors) landed off on sdk 0.10.12
 // (format 0.113, engine 0.1.146) and went on in lane ship-146, once its proof and the cabin door's one leaf passed.
-const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS);
+// `boss` (lane pine-boss-2) waits for format 0.115 and the engine's ground brain.
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'boss'));
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {

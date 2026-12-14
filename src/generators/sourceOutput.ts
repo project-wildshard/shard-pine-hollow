@@ -2,7 +2,7 @@ import { NATIVE_COLLISION, pineNativeCollision, pinePhysicsOwners, pinePhysicsOw
 import { TREE_REST_FILE, TREE_SET } from './treeSet';
 import { TREE_TAGS_WIRED, pineShelterTags } from './treeTags';
 import { SHELTER_ROWS_WIRED, shelterDecisionRow } from './shelterRows';
-import { CONTRACTS_IN_LIFE, contractsGlueSource, lifeContractsAuthored, lifeContractsGuest, lifeContractsSource } from './lifeContracts';
+import { CONTRACTS_IN_LIFE, LIFE_CONTRACTS_SOURCE, contractsGlueSource, lifeContractsAuthored, lifeContractsGuest, lifeContractsSource } from './lifeContracts';
 import forestWeather from '../data/forestWeather.json' with { type: 'json' };
 import { forestStory } from './forestStory';
 import { questPage, questPageBlob } from './pageComposition';
@@ -24,6 +24,8 @@ import { achievementCounterRows, coverAppearanceRows, nativeQuestServiceSpotRows
 import strings from '../data/strings.json' with { type: 'json' };
 import clientPlan from '../data/clientPlan.json' with { type: 'json' };
 import { haPort } from './haPorts';
+import { pineKingBrain, pineKingLawInputs } from './kingBoss';
+import { KING_LIFE_OUTPUTS, kingLifeAuthored, kingLifeGuest, kingLifeWritten } from './kingLife';
 import { pineDayRows } from './skyDays';
 import { PINE_WAYPOINTS } from './declaredRoster';
 import { worldScenes } from './worldScenes';
@@ -241,12 +243,12 @@ export interface ProjectedReturn {
   readonly program: { readonly script: { readonly id: string; readonly module: string }; readonly bytes: ''; readonly v2: { readonly artifact: { readonly hash: string; readonly pages: number; readonly ioBytes: number } } };
   readonly files: ReturnType<typeof emitNamedBlobs>;
 }
-export async function projectedReturn(ctx: ProjectGenerationContext, step: { id: string; name: string; inputs: readonly string[]; row: unknown; side?: 'sim' | 'view'; registries: Parameters<NonNullable<ProjectGenerationContext['compileReturnProjection']>>[1]; asLineCeiling: number; rewrite?: (authored: Map<string, string>) => Map<string, string> }): Promise<ProjectedReturn> {
+export async function projectedReturn(ctx: ProjectGenerationContext, step: { id: string; name: string; inputs: readonly string[]; row: unknown; side?: 'sim' | 'view'; registries: Parameters<NonNullable<ProjectGenerationContext['compileReturnProjection']>>[1]; asLineCeiling: number; outputCapacity?: number; rewrite?: (authored: Map<string, string>) => Map<string, string> }): Promise<ProjectedReturn> {
   const project = ctx.compileReturnProjection;
   if (project === undefined) throw new Error(`Pine ${step.name} needs the injected projection compiler`);
   const files = await ctx.cached({ id: `${step.id}-projection`, inputs: step.inputs }, async inputs => {
     const read = new Map([...inputs].map(([file, bytes]) => [file, new TextDecoder('utf-8', { fatal: true }).decode(bytes)])), authored = step.rewrite?.(read) ?? read;
-    const built = await project(step.row, step.registries, authored, { asLineCeiling: step.asLineCeiling });
+    const built = await project(step.row, step.registries, authored, { asLineCeiling: step.asLineCeiling, ...step.outputCapacity === undefined ? {} : { outputCapacity: step.outputCapacity } });
     return new Map([[`${step.name}.json`, new TextEncoder().encode(encodeCanonicalJson(built.program))], [`${step.name}.wasm`, built.binary]]);
   });
   const document = files.get(`${step.name}.json`), binary = files.get(`${step.name}.wasm`);
@@ -258,6 +260,21 @@ export async function projectedReturn(ctx: ProjectGenerationContext, step: { id:
   // every declared ABI-2 module is critical, view ones too (the build admits them only so)
   return { program, files: emitNamedBlobs([nameBlob(`behaviour/pine.${step.name}.wasm`, 'wasm', binary, { critical: true,
     script: { abi: 2, lane: 'project', pages: artifact.pages, ioBytes: artifact.ioBytes, compilerRevision: revisions.compiler, admissionRevision: revisions.admission } })]) };
+}
+/** Life's module: life and the contract guest; with `boss` on, the Antler King's law too (HOST-AUDIT HA18, kingLife.ts:
+ *  a level runs nine sim modules at most, and Pine ships nine). Off, it builds as before, byte for byte. */
+function lifeModule(ctx: ProjectGenerationContext): Promise<ProjectedReturn> {
+  const base = CONTRACTS_IN_LIFE ? lifeContractsGuest() : returnGuest('life'), entry = CONTRACTS_IN_LIFE ? LIFE_CONTRACTS_SOURCE : 'behaviour/life.as';
+  const lifeAuthored = (authored: Map<string, string>, row: typeof base.row): Map<string, string> => CONTRACTS_IN_LIFE ? lifeContractsAuthored(authored, row) : authored;
+  const glue = (row: typeof base.row): string => CONTRACTS_IN_LIFE ? contractsGlueSource(row) + lifeContractsSource() : '';
+  if (!haPort('boss')) {
+    return projectedReturn(ctx, { id: CONTRACTS_IN_LIFE ? `life-contracts-${hashImmutableBytes(new TextEncoder().encode(glue(base.row))).slice(0, 16)}` : 'life', name: 'life', inputs: base.sources,
+      row: base.row, registries: returnRegistries(base.row), asLineCeiling: 2130, ...CONTRACTS_IN_LIFE ? { rewrite: (authored: Map<string, string>) => lifeAuthored(authored, base.row) } : {} });
+  }
+  const brain = pineKingBrain(), guest = kingLifeGuest(base, brain), written = kingLifeWritten(guest.row, brain, pineKingLawInputs(), entry);
+  const key = hashImmutableBytes(new TextEncoder().encode(glue(guest.row) + [...written.values()].join('\n'))).slice(0, 16);
+  return projectedReturn(ctx, { id: `king-life-${key}`, name: 'life', inputs: guest.sources, row: guest.row, registries: returnRegistries(guest.row), asLineCeiling: 2130,
+    outputCapacity: KING_LIFE_OUTPUTS, rewrite: (authored: Map<string, string>) => kingLifeAuthored(lifeAuthored(authored, guest.row), written) });
 }
 /** A projection's `actors/return-scripts` row, as shard-nalati lists its projections. */
 function projectionRow(id: string, program: ProjectedReturn['program'], side: 'sim' | 'view' = 'sim') {
@@ -333,7 +350,7 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   const sources = await readPineSources(ctx);
   lendCabinPacking(sources, shapes => cachedCompactShapes(ctx, shapes));
   const { output, platformRows, dayRows } = await outputRows(sources, ctx.readImagePixels, ctx.encodeGainKey);
-  const lifeGuest = CONTRACTS_IN_LIFE ? lifeContractsGuest() : returnGuest('life'), life = await projectedReturn(ctx, { id: CONTRACTS_IN_LIFE ? `life-contracts-${hashImmutableBytes(new TextEncoder().encode(contractsGlueSource(lifeGuest.row) + lifeContractsSource())).slice(0, 16)}` : 'life', name: 'life', inputs: lifeGuest.sources, row: lifeGuest.row, registries: returnRegistries(lifeGuest.row), asLineCeiling: 2130, ...CONTRACTS_IN_LIFE ? { rewrite: (authored: Map<string, string>) => lifeContractsAuthored(authored, lifeGuest.row) } : {} }), ambientGuest = returnGuest('ambient'), ambient = await projectedReturn(ctx, { id: 'ambient', name: 'ambient', inputs: ambientGuest.sources, row: ambientGuest.row, side: 'view', registries: returnRegistries(ambientGuest.row), asLineCeiling: 2130 }), birds = await phoneBirdsAtlasOutput(ctx), client = await pineClientBlobs(ctx), contracts = await contractModule(ctx, CONTRACTS_IN_LIFE ? life.program : undefined), night = await nightModule(ctx), clock = await clockDirector(ctx), elites = await eliteModules(ctx), journal = emitNamedBlobs((await pineJournal(ctx)).blobs), king = await pineKingKit(ctx), kingFiles = emitNamedBlobs([king.blob, roamingCombatBlob(king.rows)]), flock = await pineBirds(ctx), people = await pineNpcSkins(ctx);
+  const life = await lifeModule(ctx), ambientGuest = returnGuest('ambient'), ambient = await projectedReturn(ctx, { id: 'ambient', name: 'ambient', inputs: ambientGuest.sources, row: ambientGuest.row, side: 'view', registries: returnRegistries(ambientGuest.row), asLineCeiling: 2130 }), birds = await phoneBirdsAtlasOutput(ctx), client = await pineClientBlobs(ctx), contracts = await contractModule(ctx, CONTRACTS_IN_LIFE ? life.program : undefined), night = await nightModule(ctx), clock = await clockDirector(ctx), elites = await eliteModules(ctx), journal = emitNamedBlobs((await pineJournal(ctx)).blobs), king = await pineKingKit(ctx), kingFiles = emitNamedBlobs([king.blob, roamingCombatBlob(king.rows)]), flock = await pineBirds(ctx), people = await pineNpcSkins(ctx);
   // GR8 G32: the forest trees' rest pool, a critical file in the shard file (was the pine-tree-rest job's public GLB)
   // iPhone downloads I2: the rest pool's 84 named shapes each on their own 16-bit grid (compactPhoneGlb `each`); the rest
   // pool reads every node back to identity-space float32 (identitySpaceGeometry)

@@ -51,3 +51,41 @@ test('doors (HA12): each cabin door is a door mover whose shut leaf stands where
   expect(mill?.trigger).toEqual({ kind: 'interact', permission: 0, when: { all: ['errand:done'] } });
   expect(mill?.driver.kind === 'winch' && mill.driver.mode === 'door' ? mill.driver.bar : undefined).toBeDefined();
 });
+
+test('boss (HA18, off until format 0.115): the King\'s encounter carries his ground brain, the brain row the engine proves', async () => {
+  const { vi } = await import('vitest');
+  const { BRAIN_FIGHT_ENTRIES, brainFields, brainFrame } = await import('@wildshard/format/encounterBrain');
+  const v = await import('valibot');
+  const { pineKingBrain, pineKingEncounter, pineKingLawInputs, pineKingStrikeRows } = await import('../src/generators/kingBoss');
+  const { kingLawRowsSource, KING_LAW_PROGRAM } = await import('../src/generators/kingLaw');
+  expect(haPort('boss'), 'boss is off on main').toBe(false);
+  expect('brain' in pineKingEncounter()).toBe(false);
+  expect(pineKingStrikeRows([])).toEqual({});
+  vi.stubEnv('WS_HA_PORTS', 'boss');
+  try {
+    const row = pineKingEncounter(), brain = pineKingBrain();
+    expect(row).toEqual({ ...PINE_KING_ENCOUNTER, brain });
+    v.parse(v.strictObject(BRAIN_FIGHT_ENTRIES), { brain });
+    expect(brain.program).toBe(KING_LAW_PROGRAM);
+    // a presence brain with three tracked thralls reads where each stands, and fits one frame
+    expect(brainFields(brain)).toEqual(expect.arrayContaining(['boss', 'night', 'add.0.x', 'add.2.z', 'add.0.y', 'add.2.y']));
+    expect(brainFrame(brain).fields.length).toBeLessThanOrEqual(256);
+    // he shares Pine's life module (nine sim modules a level, and Pine ships nine): his frame is the merged module's
+    const { kingLifeGuest } = await import('../src/generators/kingLife');
+    const { lifeContractsGuest } = await import('../src/generators/lifeContracts');
+    const merged = kingLifeGuest(lifeContractsGuest(), brain).row, frame = brainFrame(brain), sorted = (names: Record<string, string>): string[] => [...new Set(Object.values(names))].sort();
+    expect(brain.program).toBe('pine.life.projection');
+    expect([...frame.fields].sort()).toEqual(sorted(merged.fields));
+    expect([...frame.channels].sort()).toEqual(sorted(merged.channels));
+    expect([...frame.signals].sort()).toEqual(sorted(merged.signals));
+    expect(frame.outputCapacity).toBe(128);
+    expect(merged.reads).toEqual(expect.arrayContaining(['groundHeight', 'random']));
+    const rows = kingLawRowsSource(pineKingLawInputs(), brain);
+    expect(rows).toContain('export const OX=<f64>150.0,OZ=<f64>-30.0');
+    expect(rows).toContain(`MEMORY:i32=${String(brain.memory.length)}`);
+    // the shard file's rules hold a brain's strikes to its own rows: each the brain names stands there, once
+    const strikes = pineKingStrikeRows([]).strikes ?? [];
+    expect(strikes.map(strike => strike.id).sort()).toEqual([...brain.strikes].sort());
+    expect(pineKingStrikeRows(strikes).strikes).toHaveLength(strikes.length);
+  } finally { vi.unstubAllEnvs(); }
+});

@@ -1,0 +1,413 @@
+diff --git a/node_modules/@wildshard/format/src/format/encounter-brain.ts b/node_modules/@wildshard/format/src/format/encounter-brain.ts
+index 6754aff0d32dde273368df5b9502e9bf70b7926f..00cebb2f7e86263de84cd5204d8449b79d40e082 100644
+--- a/node_modules/@wildshard/format/src/format/encounter-brain.ts
++++ b/node_modules/@wildshard/format/src/format/encounter-brain.ts
+@@ -50,7 +50,11 @@ const NONE = 0
+ const ONE = 1
+ const MAX_ID = 128
+ const MAX_LABEL = 200
+-const MAX_MEMORY = 128
++// HA18 (0.114, the Titan): a fight whose projected laws move into its brain keeps their state here (the Titan's 159)
++const MAX_MEMORY = 192
++const MAX_MOVERS = 16
++const MAX_POSE = 16
++const MAX_PROMPTS = 8
+ const MAX_VERBS = 24
+ const MAX_ADDS = 16
+ const VERB_ARGS = 5
+@@ -106,7 +110,37 @@ type Brain = {
+   lines: string[]
+   strikes: string[]
+   shares?: BrainShares
++  body?: BrainBody
++  track?: number
++  slots?: number
++  mount?: true
++  ground?: true
++  weather?: BrainWeather
++  field?: BrainRows
++  movers?: BrainRows & { count: number }
++  prompt?: { labels: string[] }
++  presence?: true
++  decision?: true
+ }
++/**
++ * HA18 (0.114): a posed body, for a fight whose body is no creature (the Titan's cloud): a `models/cloud-specimen.json`
++ * row the encounter stands and poses (its `pose` channels by index, the `pose` verb), and the weak point the arrows find
++ * on it, a sphere of `closed` or `open` radius (the `heart` verb) locked on from `lock` metres. Its health is the
++ * brain's (the `hp` verb publishes it, `hit` answers every arrow).
++ */
++type BrainBody = {
++  kind: 'posed'
++  specimen: string
++  pose: string[]
++  hp: number
++  closed: number
++  open: number
++  lock: number
++}
++/** HA18 (0.114): the weather a brain reads (`storm`) and writes: the strike event a `bolt` raises, the `sky` it forces. */
++type BrainWeather = { strike: string; clearing: string }
++/** HA18 (0.114): a piece's rows file and the `actors/return-scripts` row whose program steps it (a field, movers). */
++type BrainRows = { rows: string; program: string }
+ /**
+  * HA18 (0.113): the names a brain's module answers beyond the brain's own, when the brain shares a module with another
+  * program (a product's modules are a per-level budget): its other fields, channels and signals, and its output room.
+@@ -129,7 +163,9 @@ const between = (least: number, most: number): GenericSchema<number> =>
+   pipe(number(), finite(), minValue(least), maxValue(most))
+ const count = (least: number, most: number): GenericSchema<number> =>
+   pipe(number(), integer(), minValue(least), maxValue(most))
+-const value = between(-BOUND, BOUND)
++// HA18 (0.115): a memory slot may start a seeded stream (mulberry32): any unsigned 32-bit state
++const MAX_STATE = 4_294_967_295
++const initial = between(-BOUND, MAX_STATE)
+ const coord = between(-CELL_HALF, CELL_HALF)
+ const flat: GenericSchema<[number, number]> = tuple([coord, coord])
+ const ref = pipe(string(), minLength(ONE), maxLength(MAX_ID))
+@@ -220,6 +256,9 @@ const BRAIN_ENTRIES: Readonly<{
+   hit: 9
+   guard: 10
+   clamp: 11
++  tie: 12
++  seal: 13
++  presence: 14
+ }> = Object.freeze({
+   reset: 1,
+   intro: 2,
+@@ -234,12 +273,21 @@ const BRAIN_ENTRIES: Readonly<{
+   guard: 10,
+   // The encounter clamps the body's health to a checkpoint's share (`arg`)
+   clamp: 11,
++  // HA18 (0.114): the brain's prompt was pressed (a brain with a `prompt` only; `arg` the presser's seat, 1 mounted;
++  // `flag` 1 while the encounter's reward stands untaken)
++  tie: 12,
++  // HA18 (0.114): the arena sealed (`arg` 1) or opened (0), after the host's own seal (a brain with a `prompt`: the
++  // prompt and the seal are the encounter's threshold; HA18 0.115, or with `presence`: the seal is its law's)
++  seal: 13,
++  // HA18 (0.115): every fixed step, before the encounter's own (a brain with `presence` only): the brain arms or
++  // disarms its encounter (`arm`) by where the target stands and the night (`boss`, `night`)
++  presence: 14,
+ })
+ 
+ /**
+  * The fields each call carries, after the brain's memory fields (each named for its slot): the entry's `arg` (the
+  * phase for `reset`, `begin` and `phase`; the intro clock; the fight's clock for `update`; the share for `clamp`; 1 or
+- * 0 for `guard`), its `flag` (`short` for `intro`, `fighting` for `update`), the step's `dt`, the `again` `stage`,
++ * 0 for `guard`), its `flag` (`short` for `intro`, `fighting` for `update`, the reward standing for `tie`), the step's `dt`, the `again` `stage`,
+  * `present` (1 when the encounter has its body; the body fields are 0 without it), the body (world metres), its head, the target, the floor's walkable height under each (the arena's own off the floor),
+  * a hit's point, then `mark.i` (the body's memory marks) and `add.h.alive`, `add.h.hidden` per add slot. The random
+  * draws are the borrowed bank's: the encounter lends the host's shared creature stream (a Mulberry32 state) for the
+@@ -283,10 +331,50 @@ function memoryNames(brain: Readonly<Brain>): string[] {
+   )
+ }
+ 
++/** HA18 (0.114): the fields a brain's pieces add, after the add slots, so a brain without them keeps its frame. */
++function pieceFields(brain: Readonly<Brain>): string[] {
++  const tracked = Array.from(
++    { length: brain.track ?? NONE },
++    (_unused: unknown, slot: number): number => slot,
++  )
++  return [
++    ...(brain.mount === true ? ['mounted'] : []),
++    ...(brain.weather === undefined ? [] : ['storm', 'flash']),
++    // The encounter's state (0 dormant, 1 armed, 2 intro, 3 fight, 4 beat, 5 victory): its threshold reads it
++    ...(brain.prompt === undefined ? [] : ['boss']),
++    ...tracked.flatMap((slot: number): string[] => [
++      `add.${String(slot)}.x`,
++      `add.${String(slot)}.z`,
++    ]),
++    ...presenceFields(brain),
++  ]
++}
++
++/**
++ * HA18 (0.115): a brain with `presence` reads the encounter's state (one `boss` field with a prompt's) and the day
++ * clock's night (0 day to 1 deep night), after every 0.114 piece's fields, so a brain without it keeps its frame. Its
++ * tracked adds' heights follow (`add.h.y`): a ground fight says where a thrall stands as it leaves.
++ */
++function presenceFields(brain: Readonly<Brain>): string[] {
++  if (brain.presence !== true) {
++    return []
++  }
++  const heights = Array.from(
++    { length: brain.track ?? NONE },
++    (_unused: unknown, slot: number): string => `add.${String(slot)}.y`,
++  )
++  return [...(brain.prompt === undefined ? ['boss'] : []), 'night', ...heights]
++}
++
++/** The add slots a brain's frame carries: its `slots`, else all 16. */
++function addSlots(brain: Readonly<Brain>): number {
++  return brain.slots ?? MAX_ADDS
++}
++
+ /** A brain's whole field list: its memory, the call's fields, its marks and the add slots. */
+ function brainFields(brain: Readonly<Brain>): string[] {
+   const adds: string[] = []
+-  for (let slot = NONE; slot < MAX_ADDS; slot += ONE) {
++  for (let slot = NONE; slot < addSlots(brain); slot += ONE) {
+     adds.push(`add.${String(slot)}.alive`, `add.${String(slot)}.hidden`)
+   }
+   return [
+@@ -296,9 +384,25 @@ function brainFields(brain: Readonly<Brain>): string[] {
+       (_mark: string, index: number): string => `mark.${String(index)}`,
+     ),
+     ...adds,
++    ...pieceFields(brain),
+   ]
+ }
+ 
++/** The entries a brain answers: `tie` only with a prompt (the encounter's threshold), `seal` with a prompt or
++ *  `presence` (a ground fight's seal is its law's), `presence` only with `presence`. */
++function brainEntries(brain: Readonly<Brain>): string[] {
++  const prompted = brain.prompt !== undefined
++  const present = brain.presence === true
++  const answers: Readonly<Record<string, boolean>> = {
++    tie: prompted,
++    seal: prompted || present,
++    presence: present,
++  }
++  return Object.keys(BRAIN_ENTRIES).filter(
++    (entry: string): boolean => answers[entry] ?? true,
++  )
++}
++
+ /** A brain's whole channel list: a memory slot's new value by its name, then each verb's id and five arguments. */
+ function brainChannels(brain: Readonly<Brain>): string[] {
+   const verbs: string[] = []
+@@ -330,6 +434,17 @@ const SharesSchema: GenericSchema<BrainShares> = strictObject({
+   outputCapacity: count(ONE, MAX_OUTPUTS),
+ })
+ 
++const RowsSchema = { rows: ref, program: ref }
++const BodySchema: GenericSchema<BrainBody> = strictObject({
++  kind: literal('posed'),
++  specimen: ref,
++  pose: uniqueList(name, NONE, MAX_POSE),
++  hp: between(ONE, BOUND),
++  closed: between(MIN_SIZE, MAX_HALF),
++  open: between(MIN_SIZE, MAX_HALF),
++  lock: between(ONE, CELL_HALF),
++})
++
+ const BrainSchema: GenericSchema<Brain> = pipe(
+   strictObject({
+     // The `actors/return-scripts` row whose module the encounter calls (a v2 project module; brainProgramErrors)
+@@ -339,7 +454,7 @@ const BrainSchema: GenericSchema<Brain> = pipe(
+     // The most verbs one call writes (each takes six channels: `verb.i` and `verb.i.1` to `verb.i.5`)
+     verbs: count(ONE, MAX_VERBS),
+     memory: pipe(
+-      array(strictObject({ field: name, initial: value })),
++      array(strictObject({ field: name, initial })),
+       minLength(ONE),
+       maxLength(MAX_MEMORY),
+     ),
+@@ -353,6 +468,38 @@ const BrainSchema: GenericSchema<Brain> = pipe(
+     strikes: uniqueList(ref, NONE, MAX_STRIKES),
+     // The module's other names, when the brain shares its module with another program (brainFrame joins them)
+     shares: exactOptional(SharesSchema),
++    // HA18 (0.114): a body that is no creature, posed by the brain
++    body: exactOptional(BodySchema),
++    // HA18 (0.114): the first `track` add slots' x and z ride the frame (`add.h.x`, `add.h.z`): a count, not all 16, since
++    // the frame is tight (the Titan's 165 memory slots leave room for his 3 riders' positions only)
++    track: exactOptional(count(ONE, MAX_ADDS)),
++    // HA18 (0.115): the add slots the frame carries (`add.h.alive`, `add.h.hidden`), all 16 unsaid: a brain that
++    // shares a module (Pine's Antler King, three thralls at most) keeps its frame to the adds it calls
++    slots: exactOptional(count(ONE, MAX_ADDS)),
++    // HA18 (0.114): the target's seat (`mounted`) and the `dismount` and `steed` verbs
++    mount: exactOptional(literal(true)),
++    // HA18 (0.114): the brain asks the host the ground's height under a point (the Titan: under the spear's point and
++    // a charging rider): its projection declares ground-height queries the owner host serves, no field or channel
++    ground: exactOptional(literal(true)),
++    weather: exactOptional(strictObject({ strike: ref, clearing: ref })),
++    // HA18 (0.114): a spreading cell field the brain lights and steps (the Titan's grass fire)
++    field: exactOptional(strictObject(RowsSchema)),
++    // HA18 (0.114): movers on their own wander laws, gated and stepped by the brain (the Titan's whirlwinds)
++    movers: exactOptional(
++      strictObject({ ...RowsSchema, count: count(ONE, MAX_MOVERS) }),
++    ),
++    // HA18 (0.114): a prompt the brain sizes and labels (the `tie` entry answers its press)
++    prompt: exactOptional(
++      strictObject({
++        labels: pipe(array(label), minLength(ONE), maxLength(MAX_PROMPTS)),
++      }),
++    ),
++    // HA18 (0.115): the brain arms and disarms its encounter itself, every fixed step (its `presence` entry): an
++    // open-ground fight that stands when the target comes near, at night (Pine's Antler King)
++    presence: exactOptional(literal(true)),
++    // HA18 (0.115): the body's own decision row is the fight's to drive (its `decide` verb): told it fights, its
++    // phase, restarted; its continuation rides the encounter's
++    decision: exactOptional(literal(true)),
+   }),
+   check(
+     (row: Brain): boolean =>
+@@ -360,6 +507,11 @@ const BrainSchema: GenericSchema<Brain> = pipe(
+         .size === row.memory.length,
+     'each memory field once',
+   ),
++  check(
++    (row: Brain): boolean =>
++      row.track === undefined || row.track <= (row.slots ?? MAX_ADDS),
++    "a brain tracks no more adds than its frame's slots",
++  ),
+   check(
+     (row: Brain): boolean =>
+       joined(brainFields(row), row.shares?.fields).length <= MAX_NAMES &&
+@@ -425,8 +577,31 @@ const BRAIN_VERBS: Readonly<{
+   body: 28
+   position: 29
+   more: 30
++  addMark: 31
++  dismount: 32
++  steed: 33
++  bolt: 34
++  sky: 35
++  ignite: 36
++  fieldStep: 37
++  fieldOut: 38
++  fieldClear: 39
++  mover: 40
++  moversStep: 41
++  prompt: 42
++  hold: 43
++  record: 44
++  toast: 45
++  pose: 46
++  heart: 47
++  strike: 48
++  arm: 49
++  who: 50
++  touch: 51
++  player: 52
++  decide: 53
+ }> = Object.freeze({
+-  // [yaw, speed, turn]
++  // [yaw, speed, turn, 1 to keep the body's own yaw (HA18 0.115: a skid)]
+   steer: 1,
+   // [seconds]
+   attack: 2,
+@@ -488,6 +663,62 @@ const BRAIN_VERBS: Readonly<{
+   position: 29,
+   // [up to five numbers]: the numbers past the third of the view written just before it
+   more: 30,
++  // HA18 (0.114), the Titan's pieces. [add handle, mark index, value]: an add's memory mark (its steering reads it)
++  addMark: 31,
++  // []: the target is thrown from the saddle (`mount`)
++  dismount: 32,
++  // [amount]: the target's mount's steadiness moves by it, never under 0 (`mount`)
++  steed: 33,
++  // [x, z]: a bolt from the sky there: the weather's strike event, its flash, the wildlife told (`weather`)
++  bolt: 34,
++  // []: the weather is forced to its clearing (`weather`)
++  sky: 35,
++  // [x, z]: the field's cell there is lit (`field`)
++  ignite: 36,
++  // [live, dt]: the field spreads on the step's seconds (live 1), senses the target on a decision dt (strike, mount)
++  fieldStep: 37,
++  // []: the field is put out, every burning cell burnt black
++  fieldOut: 38,
++  // []: the field is cleared, nothing burnt
++  fieldClear: 39,
++  // [mover, shown, ease]: a mover is shown (1) or not, at an ease (`movers`)
++  mover: 40,
++  // [live, dt]: the shown movers step (live 1) and think on a decision dt; one that touches the target strikes it
++  moversStep: 41,
++  // [radius, label]: the prompt's reach and its label by index (`prompt`)
++  prompt: 42,
++  // [x, z]: the target is moved to x, z through its motor (a boundary's hold)
++  hold: 43,
++  // []: the encounter's record is kept: its kill and its feat
++  record: 44,
++  // [line]: a line by index, toasted to the target
++  toast: 45,
++  // [channel, value]: a posed body's pose channel by index (`body`)
++  pose: 46,
++  // [open]: the posed body's weak point open (1), shut (0) or no target at all (-1: not fighting, hidden, won)
++  heart: 47,
++  // [strike index, x, y, z, damage]: the strike row by index (`strikes`) lands on the target from that point, if its
++  // shape and cover let it; a `more` after it carries [line index (the target's toast), 1 to throw the target from
++  // the saddle when it lands (`mount`)]
++  strike: 48,
++  // [on, disarm first]: the encounter armed (on 1; disarmed first when the second is 1) or disarmed (0): a brain with a
++  // `prompt` is armed by its press, as its `tie` entry and its boundary decide (the encounter answers it itself); a
++  // brain with `presence` arms by its `presence` entry
++  arm: 49,
++  // HA18 (0.115), the ground law's pieces. [0 the body, or an add's handle + 1]: the body verbs after it (steer, attack,
++  // cancel, look, yaw, position, mark) move that body, until the next `who` or the call's end
++  who: 50,
++  // [strike index or -1, the body (0) or an add's handle + 1, a memory slot's index + 1 or 0, damage or -1, flags]:
++  // the strike row by index lands on the target from that body if its shape, cover and reach let it, and the body
++  // deals the damage (-1: the row's own) as its own blow; whether it landed is written to the memory slot. Strike -1
++  // is a bare blow, no contact asked. Flags: 1 through walls, 2 the target's footing asked (a jump dodges), 4 ask
++  // only (no blow), 8 from the point a `more` carries. A `more` after it carries the shape's numbers: a ring's
++  // radius; a lane's ends [x0, z0, x1, z1]; with flag 8 the point [x, y, z]
++  touch: 51,
++  // [1 knocked toward x, z at speed; 2 its x and z set]: the target
++  player: 52,
++  // [0 restart, 1 fighting (value 1 or 0), 2 its phase; value]: the body's decision row (`decision`)
++  decide: 53,
+ })
+ 
+ /**
+@@ -512,7 +743,7 @@ function brainOutputs(brain: Readonly<Brain>): number {
+ /**
+  * A brain's projection frame: its fields (`brainFields`), the entries as signals, its channels
+  * (`brainChannels`) and its output room, joined with `shares` when the brain shares its module (a projection
+- * numbers each list in code-unit order). The module a brain
++ * numbers each list in code-unit order), and its ground-height queries when it has `ground`. The module a brain
+  * names is compiled to exactly this frame; the engine stands the program from it and the module row.
+  */
+ function brainFrame(brain: Readonly<Brain>): {
+@@ -520,13 +751,17 @@ function brainFrame(brain: Readonly<Brain>): {
+   signals: string[]
+   channels: string[]
+   outputCapacity: number
++  queries?: ['groundHeight']
+ } {
+   const { shares } = brain
+   return {
+     fields: joined(brainFields(brain), shares?.fields),
+-    signals: joined(Object.keys(BRAIN_ENTRIES), shares?.signals),
++    signals: joined(brainEntries(brain), shares?.signals),
+     channels: joined(brainChannels(brain), shares?.channels),
+     outputCapacity: shares?.outputCapacity ?? brainOutputs(brain),
++    ...(brain.ground === true
++      ? { queries: ['groundHeight'] as ['groundHeight'] }
++      : {}),
+   }
+ }
+ 
+@@ -538,6 +773,8 @@ function frameBytes(brain: Readonly<Brain>, pages: number): number | undefined {
+       frame.fields.length,
+       pages,
+       frame.outputCapacity,
++      undefined,
++      frame.queries,
+     ).bytes
+   } catch {
+     return undefined
+@@ -589,7 +826,9 @@ function brainStrikeErrors(
+ }
+ 
+ export {
++  addSlots,
+   BRAIN_ENTRIES,
++  brainEntries,
+   BRAIN_FIELDS,
+   BRAIN_FIGHT_ENTRIES,
+   BRAIN_VERBS,
+@@ -599,4 +838,13 @@ export {
+   brainProgramErrors,
+   brainStrikeErrors,
+ }
+-export type { Brain, BrainFight, BrainProgram, Floor, Raised }
++export type {
++  Brain,
++  BrainBody,
++  BrainFight,
++  BrainProgram,
++  BrainRows,
++  BrainWeather,
++  Floor,
++  Raised,
++}
