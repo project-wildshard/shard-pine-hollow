@@ -156,12 +156,7 @@
       "@typescript/typescript-sunos-x64",
       "@typescript/typescript-win32-arm64",
       "@typescript/typescript-win32-x64"
-    ],
-    "patchedDependencies": {
-      "@wildshard/build@0.10.12": "patches/@wildshard__build@0.10.12.patch",
-      "@wildshard/shard-format@0.113.0": "patches/@wildshard__shard-format@0.113.0.patch",
-      "@wildshard/engine@0.1.146": "patches/@wildshard__engine@0.1.146.patch"
-    }
+    ]
   },
   "binDependencies": {
     "typescript": "7.0.2",
