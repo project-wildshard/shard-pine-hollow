@@ -4,6 +4,7 @@ import { questPageCompositionRows } from '@wildshard/sdk/rows';
 import { forestStory } from './forestStory';
 import { perSources, type PineSources } from './pineSources';
 import { PINE_QUEST_RUNTIME } from './questRuntime';
+import { PAGE_TABLE } from './questTablePieces';
 import { haPort } from './haPorts';
 import { nameBlob , type NamedBlob as NamedBlobType } from '@wildshard/sdk/blobs';
 import { encodeCanonicalJson } from '@wildshard/sdk/immutable';
@@ -28,7 +29,9 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
   const before = ['hud.combat', 'main.frame'];
   const PINE_QUEST_PAGE: QuestPageRowsType = questPageCompositionRows({
     id: 'pine.quest-page', debug: story.debug.id, placement: { registryReach: 20 },
-    files: { services: story.files.services, stall: story.files.stall, ...(haPort('quests') ? {} : { contracts: story.files.contracts }), director: story.files.director },
+    // HOST-AUDIT HA19 (`quests`, 0.117): `table` names the quest table rows read in place of the page's files
+    ...(haPort('quests') ? { table: PAGE_TABLE } : {}),
+    files: { services: story.files.services, ...(haPort('quests') ? {} : { stall: story.files.stall, contracts: story.files.contracts }), director: story.files.director },
     // HOST-AUDIT HA19 (`quests`, 0.117): the kit places the quest table's interactables, so no runtime file is named
     kit: haPort('quests') ? { table: true, registryReach: 20 } : { file: story.content, registryReach: 20 },
     events: PINE_QUEST_RUNTIME.events, services: [],

@@ -149,3 +149,12 @@ test('quests (HA19 ha19-2): the board and count panels are ui/ui panel rows, the
   expect(Object.fromEntries(PINE_PANEL_ROWS.map(row => [row.id, row.panel]))).toEqual(PINE_PANELS);
   expect(PINE_PANEL_ROWS.every(row => row.kind === 'panel')).toBe(true);
 });
+
+// HOST-AUDIT HA19 (lane ha19-3, off until format 0.117): the quest page's files as quest table rows, each the file's rows
+test('quests (HA19 ha19-3): the quest page files are quest table rows, the files\' rows', async () => {
+  const { pinePageRows, PAGE_TABLE } = await import('../src/generators/questTablePieces');
+  const rows = pinePageRows() as Record<string, Record<string, unknown>[]>;
+  const row = (member: string, id: string): Record<string, unknown> => rows[member]?.find(entry => entry['id'] === id) ?? {};
+  const { TRADER_STALL } = await import('../src/generators/questShop');
+  expect(row('stalls', PAGE_TABLE.stall)['stall']).toEqual(TRADER_STALL);
+});

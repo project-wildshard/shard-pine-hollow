@@ -24,7 +24,7 @@ import { achievementCounterRows, coverAppearanceRows, nativeQuestServiceSpotRows
 import strings from '../data/strings.json' with { type: 'json' };
 import clientPlan from '../data/clientPlan.json' with { type: 'json' };
 import { haPort } from './haPorts';
-import { PINE_SPAWN, TABLE_CONTRACTS, TABLE_RUNTIME, pineContractBoard, pineRuntimeRows, pineTableSpawn } from './questTablePieces';
+import { PINE_SPAWN, TABLE_CONTRACTS, TABLE_RUNTIME, pineContractBoard, pinePageRows, pineRuntimeRows, pineTableSpawn } from './questTablePieces';
 import { pineKingBrain, pineKingLawInputs } from './kingBoss';
 import { KING_LIFE_OUTPUTS, kingLifeAuthored, kingLifeGuest, kingLifeWritten } from './kingLife';
 import { pineDayRows } from './skyDays';
@@ -162,7 +162,8 @@ nameBlob('look/cover-appearance.json','json',new TextEncoder().encode(encodeCano
   nameBlob('directors/main.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ declaration: directorData, module: { module: directorData.module, bytes: '', file: 'behaviour/director.wasm' }, stages: directorStages, bindings: null, seed: 357 })), { jsonSchema: registeredJsonSchema('directors/main.json') }),
   nameBlob('actors/roster.json', 'json', new TextEncoder().encode(encodeCanonicalJson(POPULATION_ROSTER)), { jsonSchema: registeredJsonSchema('actors/roster.json') }),
   ...(haPort('quests') ? [] : [nameBlob('quests/panels.json', 'json', new TextEncoder().encode(encodeCanonicalJson(PINE_PANELS)), { jsonSchema: registeredJsonSchema('quests/panels.json') })]),
-  nameBlob('quests/stall.json', 'json', new TextEncoder().encode(encodeCanonicalJson(traderStall)), { jsonSchema: registeredJsonSchema('quests/stall.json') }),
+  // HOST-AUDIT HA19 (`quests`, 0.117): the quest page's files are quest table rows (questTablePieces.ts pinePageRows)
+  ...(haPort('quests') ? [] : [nameBlob('quests/stall.json', 'json', new TextEncoder().encode(encodeCanonicalJson(traderStall)), { jsonSchema: registeredJsonSchema('quests/stall.json') })]),
   nameBlob('world/weather.json','json',new TextEncoder().encode(encodeCanonicalJson(weatherProgramRows(weatherProgram))), { jsonSchema: registeredJsonSchema('world/weather.json') }),
   nameBlob('quests/services.json', 'json', new TextEncoder().encode(encodeCanonicalJson(questServiceRows(PINE_QUEST_SERVICES))), { jsonSchema: registeredJsonSchema('quests/services.json') }),
   nameBlob('quests/story.json', 'json', new TextEncoder().encode(encodeCanonicalJson(PAGE_STORY)), { jsonSchema: registeredJsonSchema('quests/story.json') }),
@@ -403,5 +404,5 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   const skyKeys = output.namedFiles.filter(file => file.name?.startsWith('look/sky/') === true && file.kind === 'bin').map(file => ({ hash: file.hash }));
   const late = [...(await cabinScene(sources)).CABIN_LATE, ...skyKeys];
   return { ...output, platform, namedFiles, assets: new Map(sortedAssets), late, server: serverFiles(sources), ...(dayRows === undefined ? {} : { dayRows }),
-    ...(haPort('quests') ? { questTable: { spawns: [pineTableSpawn()], contracts: [pineContractBoard(contracts.program)], ...pineRuntimeRows(lifeProgram) } } : {}) };
+    ...(haPort('quests') ? { questTable: { spawns: [pineTableSpawn()], contracts: [pineContractBoard(contracts.program)], ...pineRuntimeRows(lifeProgram), ...pinePageRows() } } : {}) };
 }

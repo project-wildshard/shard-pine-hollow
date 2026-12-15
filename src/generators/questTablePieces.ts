@@ -4,6 +4,7 @@
 // moment, which Pine's view module (questViews.as) already draws. The board is the contracts file's catalogue and program.
 import { contractCatalogue } from './contractRows';
 import { PINE_QUEST_PAYLOAD, PINE_QUEST_RUNTIME } from './questRuntime';
+import { TRADER_STALL } from './questShop';
 
 /** The night spawn's table id, which the page's `quest.spawns` row names. */
 export const PINE_SPAWN = 'night';
@@ -41,4 +42,17 @@ export function pineRuntimeRows(program: unknown): Record<string, readonly unkno
   const { steps, deaths, readings, lead, leadPage, table } = PINE_QUEST_PAYLOAD;
   return { stepRules: [{ id: RUNTIME_ROW, rules: steps }], deaths: [{ id: RUNTIME_ROW, rows: deaths }], readings: [{ id: RUNTIME_ROW, ...readings }],
     leads: [{ id: RUNTIME_ROW, walk: { ...lead, program }, page: leadPage }], interactions: [{ id: RUNTIME_ROW, ...table }] };
+}
+
+// HOST-AUDIT HA19 (lane ha19-3, format 0.117): the quest page's named files as quest table rows, one per file, each the
+// file's rows under an id, so the page's files go. The page names each row by id; the rows' words (the stall's goods,
+// the actions, the owners) stay in this data: the table names none.
+/** The page rows' one id. */
+const PAGE_ROW = 'pine';
+/** The quest table rows the page rows name in place of their files (`table`). */
+export const PAGE_TABLE = { stall: PAGE_ROW } as const;
+
+/** The quest page's files as quest table rows. */
+export function pinePageRows(): Record<string, readonly unknown[]> {
+  return { stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }] };
 }
