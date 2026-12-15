@@ -5,8 +5,8 @@
 import { contractCatalogue } from './contractRows';
 import { PINE_QUEST_PAYLOAD, PINE_QUEST_RUNTIME } from './questRuntime';
 import { TRADER_STALL } from './questShop';
-import { PINE_QUEST_SERVICES } from './questConsequences';
-import { questServiceRows } from '@wildshard/sdk/rows';
+import { PINE_MILL_DOOR, PINE_QUEST_SERVICES } from './questConsequences';
+import { questPageInteractionRows, questServiceRows } from '@wildshard/sdk/rows';
 import { CHAPTER_DIRECTOR } from './chapterDirector';
 import { PAGE_STORY } from './pageStory';
 
@@ -55,9 +55,12 @@ export function pineRuntimeRows(program: unknown): Record<string, readonly unkno
 const PAGE_ROW = 'pine';
 /** The quest table rows the page rows name in place of their files (`table`). */
 export const PAGE_TABLE = { stall: PAGE_ROW, services: PAGE_ROW, director: PAGE_ROW, story: PAGE_ROW } as const;
+/** The page interaction programs' table rows, which the page's `pages` name by `row`. */
+export const PAGE_PROGRAMS = { door: 'mill-door' } as const;
 
 /** The quest page's files as quest table rows. */
 export function pinePageRows(): Record<string, readonly unknown[]> {
   return { stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }], serviceActions: [{ id: PAGE_ROW, actions: questServiceRows(PINE_QUEST_SERVICES) }],
-    directors: [{ id: PAGE_ROW, director: CHAPTER_DIRECTOR }], stories: [{ id: PAGE_ROW, story: PAGE_STORY }] };
+    directors: [{ id: PAGE_ROW, director: CHAPTER_DIRECTOR }], stories: [{ id: PAGE_ROW, story: PAGE_STORY }],
+    pageInteractions: [{ id: PAGE_PROGRAMS.door, page: questPageInteractionRows(PINE_MILL_DOOR) }] };
 }

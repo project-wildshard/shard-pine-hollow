@@ -164,4 +164,8 @@ test('quests (HA19 ha19-3): the quest page files are quest table rows, the files
   expect(row('directors', PAGE_TABLE.director)['director']).toEqual(CHAPTER_DIRECTOR);
   const { PAGE_STORY } = await import('../src/generators/pageStory');
   expect(row('stories', PAGE_TABLE.story)['story']).toEqual(PAGE_STORY);
+  const { PAGE_PROGRAMS } = await import('../src/generators/questTablePieces');
+  const { PINE_MILL_DOOR } = await import('../src/generators/questConsequences');
+  const { questPageInteractionRows } = await import('@wildshard/sdk/rows');
+  expect(row('pageInteractions', PAGE_PROGRAMS.door)['page']).toEqual(questPageInteractionRows(PINE_MILL_DOOR));
 });
