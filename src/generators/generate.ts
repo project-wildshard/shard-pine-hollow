@@ -47,14 +47,15 @@ export async function generate(ctx: ProjectGenerationContext): Promise<Generated
     return bytes;
   }, { read: ctx.readImagePixels, write: writeImage }))));
   for (const bytes of species.assets) ctx.asset(bytes);
-  const { dayRows, ...output } = await prepareOutput(ctx), journal = await pineJournal(ctx);
+  const { dayRows, questTable, ...output } = await prepareOutput(ctx), journal = await pineJournal(ctx);
   const declaration = pineShardfile(journal, ground.rows, timberWorld(sources), species);
   // D71: the SDK charges each named critical file (the tree rest pool, the guests) to the sim budget as it admits the
   // output; the server holds the same bytes, so the declared server memory covers them too
   const critical = output.namedFiles.reduce((n, file) => file.critical ? n + file.decoded + file.gpu : n, 0);
   const shard = parseShardfile({ ...declaration, serverBudget: { ...declaration.serverBudget, memory: declaration.serverBudget.memory + critical },
     // HOST-AUDIT HA16: the hollow log's trigger, once quest.views (and its server secret) goes (viewPrograms.ts)
-    quests: questViewQuests(declaration.quests, sources),
+    // HOST-AUDIT HA19 (`quests`): the night spawn and the contract board join the quest table (questTablePieces.ts)
+    quests: { ...questViewQuests(declaration.quests, sources), ...questTable },
     // HOST-AUDIT HA12 (WS_HA_PORTS `doors`): the cabin doors as winch door movers, the mill's gated on the quest's flag
     movers: [...canoeMovers(sources), ...(haPort('doors') ? doorMovers({ door: forestStory(sources).FOREST_STORY.door.id, flag: forestStory(sources).FOREST_STORY.door.flag }) : [])], modes: PINE_MODES,
     // HOST-AUDIT HA6 (WS_HA_PORTS `sky`): the day clock and photo sky as a `world/days` row (skyDays.ts)

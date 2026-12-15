@@ -4,6 +4,7 @@ import { questPageCompositionRows } from '@wildshard/sdk/rows';
 import { forestStory } from './forestStory';
 import { perSources, type PineSources } from './pineSources';
 import { PINE_QUEST_RUNTIME } from './questRuntime';
+import { haPort } from './haPorts';
 import { nameBlob , type NamedBlob as NamedBlobType } from '@wildshard/sdk/blobs';
 import { encodeCanonicalJson } from '@wildshard/sdk/immutable';
 import { registeredJsonSchema } from '@wildshard/sdk/formatJsonSchema';
@@ -27,13 +28,14 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
   const before = ['hud.combat', 'main.frame'];
   const PINE_QUEST_PAGE: QuestPageRowsType = questPageCompositionRows({
     id: 'pine.quest-page', debug: story.debug.id, placement: { registryReach: 20 },
-    files: { services: story.files.services, stall: story.files.stall, contracts: story.files.contracts, director: story.files.director },
+    files: { services: story.files.services, stall: story.files.stall, ...(haPort('quests') ? {} : { contracts: story.files.contracts }), director: story.files.director },
     kit: { file: story.content, registryReach: 20 },
     events: PINE_QUEST_RUNTIME.events, services: [],
     deaths: PINE_QUEST_RUNTIME.pageDeaths, deathOrder: 0, deathMoves: [],
     talks: { ...story.talks, steps: PINE_QUEST_RUNTIME.steps }, peopleLod: true,
     chapter: { program: PINE_QUEST_RUNTIME.lead.program },
-    shop: true, board: { ...story.board, store: story.store, panel: story.panels.board },
+    // HOST-AUDIT HA19 (`quests`): the board reads the quest table's contracts
+    shop: true, board: { ...story.board, store: story.store, panel: story.panels.board, ...(haPort('quests') ? { table: true as const } : {}) },
     forest: story.page, ranged: story.ranged, placed: [{ owner: 'shelf', scene: story.shelf.scene }],
     // a collection's completion text belongs to its page action (the lantern page's 'all-resin' / 'all-tokens')
     collections: { panel: story.panels.count, rows: story.collections.map(({ event, completeEvent, prefix, names, label }) => ({ event, completeEvent, prefix, names, label })),

@@ -115,3 +115,16 @@ test('quests (HA19, off until format 0.116): the composition\'s spots are table 
     expect(tags.points?.filter(point => point.tags.includes(QUEST_SPOT_TAG))).toEqual(points);
   } finally { vi.unstubAllEnvs(); }
 });
+
+test('quests (HA19, off until format 0.117): the night spawn and the contract board are quest table rows', async () => {
+  const { pineTableSpawn, pineContractBoard, PINE_SPAWN } = await import('../src/generators/questTablePieces');
+  const { PINE_QUEST_RUNTIME } = await import('../src/generators/questRuntime');
+  const { contractCatalogue } = await import('../src/generators/contractRows');
+  const { puffs: _puffs, ...heard } = PINE_QUEST_RUNTIME.spawns;
+  const spawn = pineTableSpawn() as { id: string; cues: { id: number; sound?: string }[] };
+  expect(spawn.id).toBe(PINE_SPAWN);
+  // the engine's reading (tableSpawns.ts) spelled here: a cue with a sound plays it, one with none is the puff moment
+  const cues = spawn.cues.map(cue => cue.sound === undefined ? { id: cue.id, kind: 'puff' } : { id: cue.id, kind: 'sound', name: cue.sound });
+  expect({ ...spawn, id: undefined, cues }).toEqual({ ...heard, id: undefined });
+  expect(pineContractBoard({ program: 1 })).toEqual({ ...contractCatalogue(), program: { program: 1 } });
+});
