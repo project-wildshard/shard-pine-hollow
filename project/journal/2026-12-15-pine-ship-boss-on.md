@@ -6,3 +6,4 @@ and prove pass. Two lint findings in kingLaw.ts that `wildshard check` reads (a 
 are fixed; the rows it writes are the same text.
 
 sdk 0.10.14 is out (format 0.115, engine 0.1.148): the three patches go, then `wildshard upgrade 0.10.14`.
+`wildshard upgrade 0.10.14`: no codemods, check pass with `boss` on (183.6 s). The curated hero re-stamps its content.
