@@ -1,4 +1,5 @@
 import { PINE_FEATS } from './questInventory';
+import { pineQuestSpots } from './questSpots';
 import { viewModulePages } from './viewPrograms';
 import { PAGE_LIFE_VIEWS } from './viewSwitches';
 import { PINE_KEPT } from './kept';
@@ -131,7 +132,8 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   edge: { north: row(PINE_EDGE_HEIGHTS.north), east: row(PINE_EDGE_HEIGHTS.east), south: row(PINE_EDGE_HEIGHTS.south), west: row(PINE_EDGE_HEIGHTS.west) },
   runtime: { kind: 'client-plan', cost: PINE_RUNTIME_COST, binds: ['terrain', 'props', 'quests', 'ledger', 'items', 'spawns', 'state', 'modes', 'movers', 'clientChannels'], spawns: PINE_RUNTIME_SPAWNS },
   clientChannels: [...weatherChannels.clientChannels, ...skyChannels.clientChannels],
-  quests: parseQuestData({ ...people.quests, achievements: PINE_FEATS }),
+  // HA19 `quests`: the composition's spots are table rows at world/tags points (questSpots.ts)
+  quests: parseQuestData({ ...people.quests, achievements: PINE_FEATS, ...(haPort('quests') ? { spots: pineQuestSpots().spots } : {}) }),
   questHost: PINE_QUEST_HOST, questNpcs: people.rows, ledger: PINE_LEDGER,
   // OF23a: the species' drops name the kit's harvest items
   // OF31f4: the two kept guns are Pine's own rows, not the engine's `OWNED`

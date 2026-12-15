@@ -87,3 +87,31 @@ test('boss (HA18, on from format 0.115): the King\'s encounter carries his groun
     expect(pineKingStrikeRows(strikes).strikes).toHaveLength(strikes.length);
   } finally { vi.unstubAllEnvs(); }
 });
+
+test('quests (HA19, off until format 0.116): the composition\'s spots are table rows at world/tags points, the old file\'s numbers', async () => {
+  const { vi } = await import('vitest');
+  const { pineQuestSpots, QUEST_SPOT_TAG } = await import('../src/generators/questSpots');
+  const { pineShelterTags } = await import('../src/generators/treeTags');
+  const { pineSpots } = await import('../src/generators/spots');
+  expect(haPort('quests'), 'quests is off on main').toBe(false);
+  expect(pineShelterTags().points?.some(point => point.tags.includes(QUEST_SPOT_TAG))).toBe(false);
+  const { spots, points } = pineQuestSpots(), byId = new Map(points.map(point => [point.id, point]));
+  const xyz = (id: string): { x: number; y: number; z: number } => { const [x, y, z] = byId.get(id)?.at ?? []; return { x: x ?? NaN, y: y ?? NaN, z: z ?? NaN }; };
+  const radius = (id: string): { radius: number } => ({ radius: byId.get(id)?.radius ?? NaN });
+  // the engine's reading (questSpots.ts) spelled here: each role back to the old file's field
+  const old = pineSpots();
+  expect(spots.filter(spot => spot.role === 'row').map(spot => ({ id: spot.id, kind: spot.kind, ...xyz(spot.place), yaw: byId.get(spot.place)?.yaw, prompt: spot.prompt === undefined ? null : xyz(spot.prompt) })))
+    .toEqual(old.rows.map(row => ({ id: row.id, kind: row.kind, x: row.x, y: row.y, z: row.z, yaw: row.yaw, prompt: row.prompt })));
+  expect(spots.filter(spot => spot.role === 'person').map(spot => ({ kind: spot.kind, at: xyz(spot.place), prompt: { ...xyz(spot.prompt ?? ''), ...radius(spot.prompt ?? '') } }))).toEqual(old.people);
+  const one = (role: string): string => spots.find(spot => spot.role === role)?.place ?? '';
+  expect({ ...xyz(one('board')), ...radius(one('board')) }).toEqual(old.board);
+  expect({ ...xyz(one('pickup')), ...radius(one('pickup')) }).toEqual(old.rifle);
+  expect({ prompt: { ...xyz(one('cable.prompt')), ...radius(one('cable.prompt')) }, top: xyz(one('cable.top')), bottom: xyz(one('cable.bottom')), landing: xyz(one('cable.landing')) }).toEqual(old.zip);
+  expect(Object.fromEntries(spots.filter(spot => spot.role === 'signal').map(spot => [spot.id, { ...xyz(spot.place), ...radius(spot.place) }]))).toEqual(old.lanterns);
+  vi.stubEnv('WS_HA_PORTS', 'quests');
+  try {
+    const tags = pineShelterTags();
+    expect(tags.tags.map(tag => tag.id)).toContain(QUEST_SPOT_TAG);
+    expect(tags.points?.filter(point => point.tags.includes(QUEST_SPOT_TAG))).toEqual(points);
+  } finally { vi.unstubAllEnvs(); }
+});
