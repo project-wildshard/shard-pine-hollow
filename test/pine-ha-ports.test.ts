@@ -12,7 +12,7 @@ import { CROSSBOW, LEVER, LONGBOW, pineItemEquipment } from '../src/generators/e
 
 test('every port is on: floor too, on an engine whose forest page tiles its celled floor placements (0.1.145)', () => {
   expect(process.env['WS_HA_PORTS'] ?? '').toBe('');
-  const ports = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor'] as const;
+  const ports = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss'] as const;
   for (const port of ports) expect(haPort(port), port).toBe(true);
   expect(PINE_KING_ENCOUNTER.respawn, 'respawn on: the encounter drops its respawn').toBeUndefined();
 });
@@ -52,15 +52,13 @@ test('doors (HA12): each cabin door is a door mover whose shut leaf stands where
   expect(mill?.driver.kind === 'winch' && mill.driver.mode === 'door' ? mill.driver.bar : undefined).toBeDefined();
 });
 
-test('boss (HA18, off until format 0.115): the King\'s encounter carries his ground brain, the brain row the engine proves', async () => {
+test('boss (HA18, on from format 0.115): the King\'s encounter carries his ground brain, the brain row the engine proves', async () => {
   const { vi } = await import('vitest');
   const { BRAIN_FIGHT_ENTRIES, brainFields, brainFrame } = await import('@wildshard/format/encounterBrain');
   const v = await import('valibot');
   const { pineKingBrain, pineKingEncounter, pineKingLawInputs, pineKingStrikeRows } = await import('../src/generators/kingBoss');
   const { kingLawRowsSource, KING_LAW_PROGRAM } = await import('../src/generators/kingLaw');
-  expect(haPort('boss'), 'boss is off on main').toBe(false);
-  expect('brain' in pineKingEncounter()).toBe(false);
-  expect(pineKingStrikeRows([])).toEqual({});
+  expect(haPort('boss'), 'boss is on (sdk 0.10.14, format 0.115)').toBe(true);
   vi.stubEnv('WS_HA_PORTS', 'boss');
   try {
     const row = pineKingEncounter(), brain = pineKingBrain();

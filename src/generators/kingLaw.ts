@@ -118,11 +118,11 @@ export function kingLawRowsSource(inputs: KingLawInputs, brain: Brain): string {
   lines.push(`export const ${brain.memory.map((s, i) => `M_${s.field.replaceAll(/[^A-Za-z0-9]/g, '_')}:i32=${String(i)}`).join(',')};`);
   lines.push(`export const MEM_F:usize=${i32s(brain.memory.map((_s, i) => `F.m${String(i)}`))},MEM_C:usize=${i32s(brain.memory.map((_s, i) => `C.m${String(i)}`))};`);
   lines.push(`export const MARK_F:usize=${i32s(brain.marks.map((_m, i) => `F.mark${String(i)}`))};`);
-  lines.push(`export const VERB_C:usize=${i32s(Array.from({ length: brain.verbs }, (_v, i) => [`C.v${String(i)}`, ...[...ARGS].map(a => `C.v${String(i)}${a}`)]).flat())};`);
+  lines.push(`export const VERB_C:usize=${i32s(Array.from({ length: brain.verbs }, (_v, i) => [`C.v${String(i)}`, ...Array.from(ARGS, a => `C.v${String(i)}${a}`)]).flat())};`);
   const addF = (key: string): string => i32s(Array.from({ length: adds }, (_a, h) => `F.add${String(h)}${key}`));
   lines.push(`export const ADD_ALIVE:usize=${addF('Alive')},ADD_X:usize=${addF('X')},ADD_Y:usize=${addF('Y')},ADD_Z:usize=${addF('Z')};`);
   // the slots' blocks: rings (r, on, hit, delay, ringing), hazards (x, z, y, fallT, acc, inside), lanes (phase .. tell), adds
-  out({ RING_M: `${String(slot('ring.0.r'))}`, RING_S: String(rings > 1 ? slot('ring.1.r') - slot('ring.0.r') : 5),
+  out({ RING_M: String(slot('ring.0.r')), RING_S: String(rings > 1 ? slot('ring.1.r') - slot('ring.0.r') : 5),
     HAZ_M: String(slot('haz.0.x')), HAZ_S: String(F.hazards.count > 1 ? slot('haz.1.x') - slot('haz.0.x') : 6),
     LANE_M: String(slot('lane.0.phase')), LANE_S: String(slot('lane.1.phase') - slot('lane.0.phase')),
     ADD_M: String(slot('add.0.handle')), ADD_S: String(adds > 1 ? slot('add.1.handle') - slot('add.0.handle') : 3) });
