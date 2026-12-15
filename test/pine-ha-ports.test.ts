@@ -162,4 +162,6 @@ test('quests (HA19 ha19-3): the quest page files are quest table rows, the files
   expect(row('serviceActions', PAGE_TABLE.services)['actions']).toEqual(questServiceRows(PINE_QUEST_SERVICES));
   const { CHAPTER_DIRECTOR } = await import('../src/generators/chapterDirector');
   expect(row('directors', PAGE_TABLE.director)['director']).toEqual(CHAPTER_DIRECTOR);
+  const { PAGE_STORY } = await import('../src/generators/pageStory');
+  expect(row('stories', PAGE_TABLE.story)['story']).toEqual(PAGE_STORY);
 });
