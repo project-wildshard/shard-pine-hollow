@@ -143,3 +143,9 @@ test('quests (HA19 ha19-2, off until format 0.117): the runtime document\'s part
   // the server reads each by its section path, so it names no runtime file
   for (const [part, read] of Object.entries(TABLE_RUNTIME)) expect(read.path[1], part).toBe({ table: 'interactions', steps: 'stepRules', lead: 'leads' }[part] ?? part);
 });
+
+test('quests (HA19 ha19-2): the board and count panels are ui/ui panel rows, the file\'s panels', async () => {
+  const { PINE_PANELS, PINE_PANEL_ROWS } = await import('../src/generators/panels');
+  expect(Object.fromEntries(PINE_PANEL_ROWS.map(row => [row.id, row.panel]))).toEqual(PINE_PANELS);
+  expect(PINE_PANEL_ROWS.every(row => row.kind === 'panel')).toBe(true);
+});

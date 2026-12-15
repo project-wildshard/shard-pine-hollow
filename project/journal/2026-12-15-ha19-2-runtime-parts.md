@@ -13,3 +13,10 @@ data; the table's schema names none.
 
 Off, the build equals plan/ha19's (a0bb8fd) but for source identity
 (`sourceHash`, `tilesHash`, `indexHash` and the hashes after them).
+
+## Panels
+
+`quests/panels.json` (ui.quest-panels) needed no new platform: HA28 gave
+`ui/ui` panel rows with the same template language, and the engine reads
+both. With `quests` on, the board and count panels are panel rows and the
+file goes. The rows equal the file's panels key for key; off is unchanged.

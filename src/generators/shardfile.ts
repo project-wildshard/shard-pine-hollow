@@ -1,4 +1,5 @@
 import { PINE_FEATS } from './questInventory';
+import { PINE_PANEL_ROWS } from './panels';
 import { pineQuestSpots } from './questSpots';
 import { viewModulePages } from './viewPrograms';
 import { PAGE_LIFE_VIEWS } from './viewSwitches';
@@ -138,6 +139,7 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   // OF23a: the species' drops name the kit's harvest items
   // OF31f4: the two kept guns are Pine's own rows, not the engine's `OWNED`
   items: { ...PINE_ITEMS, kept: PINE_KEPT, catalogue: [...PINE_ITEMS.catalogue ?? [], ...species.items.filter(drop => !(PINE_ITEMS.catalogue ?? []).some(item => item.id === drop.id))] }, state: PINE_STATE, migrations: slotMigrations, audio: AUDIO.audio, spawn: PINE_SPAWN,
-  ...(haPort('tabs') ? { widgets: PINE_BAG_TABS } : {}),
+  // HOST-AUDIT HA19 `quests` (HA28 S83): the board and count panels are `ui/ui` panel rows, so quests/panels.json goes
+  ...(haPort('tabs') || haPort('quests') ? { widgets: [...(haPort('tabs') ? PINE_BAG_TABS : []), ...(haPort('quests') ? PINE_PANEL_ROWS : [])] } : {}),
   });
 }

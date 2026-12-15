@@ -44,3 +44,7 @@ export const PINE_PANELS: { board: ReturnType<typeof parsePanelDefinition>; coun
       { tag: 'b', cls: 'ws-ph-count-n', ref: 'n', text: concat(read('n'), ' / ', read('of')) }] },
     transient: { milliseconds: 3600, flags: [{ cls: 'full', when: { left: read('n'), op: 'gte', right: read('of') } }] } }),
 };
+
+/** HOST-AUDIT HA19 `quests` (HA28 S83): the same panels as `ui/ui` panel rows, in the order the file held them. */
+export const PINE_PANEL_ROWS: readonly { readonly kind: 'panel'; readonly id: keyof typeof PINE_PANELS; readonly panel: (typeof PINE_PANELS)[keyof typeof PINE_PANELS] }[] =
+  (Object.keys(PINE_PANELS) as (keyof typeof PINE_PANELS)[]).map(id => ({ kind: 'panel', id, panel: PINE_PANELS[id] }));
