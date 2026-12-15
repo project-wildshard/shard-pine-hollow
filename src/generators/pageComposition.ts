@@ -61,9 +61,15 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
   return { PINE_QUEST_PAGE, PINE_QUEST_PAGE_BLOB: questPageBlob(PINE_QUEST_PAGE, PINE_QUEST_PAGE.chapter?.program) };
 });
 
+/** HOST-AUDIT HA19 (`quests`, 0.117): the page's rows on its chapter `program`, as the page file and the quest table's
+ *  `pages` row hold them. */
+export function questPageRows(page: QuestPageRowsType, program: unknown): QuestPageRowsType {
+  return questPageCompositionRows({ ...page, chapter: { ...page.chapter, program } });
+}
+
 /** The page's published rows (game shard install reads them as Driftwood's: quests/page-composition.json), its chapter on
  *  `program`: D97, `prepareOutput` passes the lead's compiled program (the static rows name the lead's unset module). */
 export function questPageBlob(page: QuestPageRowsType, program: unknown): NamedBlobType {
-  const rows = questPageCompositionRows({ ...page, chapter: { ...page.chapter, program } });
+  const rows = questPageRows(page, program);
   return nameBlob('quests/page-composition.json', 'json', new TextEncoder().encode(encodeCanonicalJson(rows)), { jsonSchema: registeredJsonSchema('quests/page-composition.json') });
 }

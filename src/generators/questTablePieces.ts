@@ -60,8 +60,8 @@ export const PAGE_TABLE = { stall: PAGE_ROW, services: PAGE_ROW, director: PAGE_
 export const PAGE_PROGRAMS = { door: 'mill-door', signals: 'lanterns' } as const;
 
 /** The quest page's files as quest table rows. */
-export function pinePageRows(): Record<string, readonly unknown[]> {
-  return { stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }], serviceActions: [{ id: PAGE_ROW, actions: questServiceRows(PINE_QUEST_SERVICES) }],
+export function pinePageRows(page: { readonly id: string }): Record<string, readonly unknown[]> {
+  return { pages: [{ id: page.id, rows: page }], stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }], serviceActions: [{ id: PAGE_ROW, actions: questServiceRows(PINE_QUEST_SERVICES) }],
     directors: [{ id: PAGE_ROW, director: CHAPTER_DIRECTOR }], stories: [{ id: PAGE_ROW, story: PAGE_STORY }],
     pageInteractions: [{ id: PAGE_PROGRAMS.signals, page: questPageInteractionRows(PINE_LANTERN_PAGE) }, { id: PAGE_PROGRAMS.door, page: questPageInteractionRows(PINE_MILL_DOOR) }] };
 }

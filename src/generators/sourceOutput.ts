@@ -5,7 +5,7 @@ import { SHELTER_ROWS_WIRED, shelterDecisionRow } from './shelterRows';
 import { CONTRACTS_IN_LIFE, LIFE_CONTRACTS_SOURCE, contractsGlueSource, lifeContractsAuthored, lifeContractsGuest, lifeContractsSource } from './lifeContracts';
 import forestWeather from '../data/forestWeather.json' with { type: 'json' };
 import { forestStory } from './forestStory';
-import { questPage, questPageBlob } from './pageComposition';
+import { questPage, questPageBlob, questPageRows } from './pageComposition';
 import { pineSpots } from './spots';
 import { rangedPage } from './rangedPage';
 import { forestPage } from './forestPage';
@@ -176,7 +176,13 @@ nameBlob('look/cover-appearance.json','json',new TextEncoder().encode(encodeCano
 
 /** HOST-AUDIT HA19 (`quests`): the page's spawn row names the quest table's night spawn, not the runtime file. */
 function tableSpawnRow<Row extends { kind: string }>(row: Row): Row {
-  if (!haPort('quests') || row.kind !== 'quest.spawns') return row;
+  if (!haPort('quests')) return row;
+  // HOST-AUDIT HA19 (lane ha19-3, 0.117): the composition row names the quest table's page row, not the page file
+  if (row.kind === 'quest.composition') {
+    const { file: _file, ...page } = row as Row & { file?: string; id: string };
+    return { ...page, table: page.id } as unknown as Row;
+  }
+  if (row.kind !== 'quest.spawns') return row;
   const { source: _source, ...rest } = row as Row & { source?: string };
   return { ...rest, spawn: PINE_SPAWN } as unknown as Row;
 }
@@ -383,7 +389,9 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   // SERVER-PARITY SS11: page.life runs the ambient view row; the quest's lead and secret keep the sim row both sides run
   const ambientProgram = ambient.program;
   // D97: the quest page's chapter runs the compiled lead as the quest runtime does (the static page names its unset module)
-  const page = emitNamedBlobs([questPageBlob(questPage(sources).PINE_QUEST_PAGE, lifeProgram)]), stale = output.namedFiles.find(file => file.name === 'quests/page-composition.json');
+  // HOST-AUDIT HA19 (`quests`, 0.117): the page rows are the quest table's `pages` row (pinePageRows), so no page file
+  const pageRows = questPageRows(questPage(sources).PINE_QUEST_PAGE, lifeProgram);
+  const page = emitNamedBlobs(haPort('quests') ? [] : [questPageBlob(questPage(sources).PINE_QUEST_PAGE, lifeProgram)]), stale = output.namedFiles.find(file => file.name === 'quests/page-composition.json');
   if (stale === undefined) throw new Error('Pine quest page is missing from the static output');
   // HOST-AUDIT HA19 (`quests`, 0.117): the runtime document's parts are quest table rows (questTablePieces.ts)
   const programs = emitNamedBlobs([...(haPort('quests') ? [] : [nameBlob('quests/runtime.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ ...PINE_QUEST_PAYLOAD, lead: { ...PINE_QUEST_PAYLOAD.lead, program: lifeProgram } })), { jsonSchema: registeredJsonSchema('quests/runtime.json') })]),
@@ -404,5 +412,5 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   const skyKeys = output.namedFiles.filter(file => file.name?.startsWith('look/sky/') === true && file.kind === 'bin').map(file => ({ hash: file.hash }));
   const late = [...(await cabinScene(sources)).CABIN_LATE, ...skyKeys];
   return { ...output, platform, namedFiles, assets: new Map(sortedAssets), late, server: serverFiles(sources), ...(dayRows === undefined ? {} : { dayRows }),
-    ...(haPort('quests') ? { questTable: { spawns: [pineTableSpawn()], contracts: [pineContractBoard(contracts.program)], ...pineRuntimeRows(lifeProgram), ...pinePageRows() } } : {}) };
+    ...(haPort('quests') ? { questTable: { spawns: [pineTableSpawn()], contracts: [pineContractBoard(contracts.program)], ...pineRuntimeRows(lifeProgram), ...pinePageRows(pageRows) } } : {}) };
 }

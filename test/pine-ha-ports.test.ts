@@ -153,7 +153,7 @@ test('quests (HA19 ha19-2): the board and count panels are ui/ui panel rows, the
 // HOST-AUDIT HA19 (lane ha19-3, off until format 0.117): the quest page's files as quest table rows, each the file's rows
 test('quests (HA19 ha19-3): the quest page files are quest table rows, the files\' rows', async () => {
   const { pinePageRows, PAGE_TABLE } = await import('../src/generators/questTablePieces');
-  const rows = pinePageRows() as Record<string, Record<string, unknown>[]>;
+  const rows = pinePageRows({ id: 'pine.quest-page' }) as Record<string, Record<string, unknown>[]>;
   const row = (member: string, id: string): Record<string, unknown> => rows[member]?.find(entry => entry['id'] === id) ?? {};
   const { TRADER_STALL } = await import('../src/generators/questShop');
   expect(row('stalls', PAGE_TABLE.stall)['stall']).toEqual(TRADER_STALL);
@@ -170,4 +170,6 @@ test('quests (HA19 ha19-3): the quest page files are quest table rows, the files
   expect(row('pageInteractions', PAGE_PROGRAMS.door)['page']).toEqual(questPageInteractionRows(PINE_MILL_DOOR));
   const { PINE_LANTERN_PAGE } = await import('../src/generators/questPageInteractions');
   expect(row('pageInteractions', PAGE_PROGRAMS.signals)['page']).toEqual(questPageInteractionRows(PINE_LANTERN_PAGE));
+  // the page rows themselves, under the page's id, which the client plan's composition row names as its `table`
+  expect(row('pages', 'pine.quest-page')['rows']).toEqual({ id: 'pine.quest-page' });
 });
