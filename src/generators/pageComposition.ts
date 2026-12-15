@@ -29,7 +29,8 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
   const PINE_QUEST_PAGE: QuestPageRowsType = questPageCompositionRows({
     id: 'pine.quest-page', debug: story.debug.id, placement: { registryReach: 20 },
     files: { services: story.files.services, stall: story.files.stall, ...(haPort('quests') ? {} : { contracts: story.files.contracts }), director: story.files.director },
-    kit: { file: story.content, registryReach: 20 },
+    // HOST-AUDIT HA19 (`quests`, 0.117): the kit places the quest table's interactables, so no runtime file is named
+    kit: haPort('quests') ? { table: true, registryReach: 20 } : { file: story.content, registryReach: 20 },
     events: PINE_QUEST_RUNTIME.events, services: [],
     deaths: PINE_QUEST_RUNTIME.pageDeaths, deathOrder: 0, deathMoves: [],
     talks: { ...story.talks, steps: PINE_QUEST_RUNTIME.steps }, peopleLod: true,

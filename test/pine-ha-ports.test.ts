@@ -128,3 +128,18 @@ test('quests (HA19, off until format 0.117): the night spawn and the contract bo
   expect({ ...spawn, id: undefined, cues }).toEqual({ ...heard, id: undefined });
   expect(pineContractBoard({ program: 1 })).toEqual({ ...contractCatalogue(), program: { program: 1 } });
 });
+
+test('quests (HA19 ha19-2, off until format 0.117): the runtime document\'s parts are quest table rows', async () => {
+  const { pineRuntimeRows, TABLE_RUNTIME } = await import('../src/generators/questTablePieces');
+  const { PINE_QUEST_PAYLOAD } = await import('../src/generators/questRuntime');
+  const rows = pineRuntimeRows({ program: 1 }) as Record<string, Record<string, unknown>[]>;
+  const one = (name: string): Record<string, unknown> => { expect(rows[name]).toHaveLength(1); return rows[name]?.[0] ?? {}; };
+  // each row is the part the runtime file held, under one id; the lead walks the program it is given
+  expect(one('stepRules')['rules']).toEqual(PINE_QUEST_PAYLOAD.steps);
+  expect(one('deaths')['rows']).toEqual(PINE_QUEST_PAYLOAD.deaths);
+  expect({ ...one('readings'), id: undefined }).toEqual({ ...PINE_QUEST_PAYLOAD.readings, id: undefined });
+  expect(one('leads')).toEqual({ id: 'pine', walk: { ...PINE_QUEST_PAYLOAD.lead, program: { program: 1 } }, page: PINE_QUEST_PAYLOAD.leadPage });
+  expect({ ...one('interactions'), id: undefined }).toEqual({ ...PINE_QUEST_PAYLOAD.table, id: undefined });
+  // the server reads each by its section path, so it names no runtime file
+  for (const [part, read] of Object.entries(TABLE_RUNTIME)) expect(read.path[1], part).toBe({ table: 'interactions', steps: 'stepRules', lead: 'leads' }[part] ?? part);
+});

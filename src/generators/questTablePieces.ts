@@ -3,7 +3,7 @@
 // the runtime's `spawns` less the puff look, which has no home (the coordinator's call): its puff cue stays a page
 // moment, which Pine's view module (questViews.as) already draws. The board is the contracts file's catalogue and program.
 import { contractCatalogue } from './contractRows';
-import { PINE_QUEST_RUNTIME } from './questRuntime';
+import { PINE_QUEST_PAYLOAD, PINE_QUEST_RUNTIME } from './questRuntime';
 
 /** The night spawn's table id, which the page's `quest.spawns` row names. */
 export const PINE_SPAWN = 'night';
@@ -19,4 +19,26 @@ export function pineTableSpawn(): Record<string, unknown> {
 /** The contract board as a quest table row: the catalogue and the program that deals it. */
 export function pineContractBoard(program: unknown): Record<string, unknown> {
   return { ...contractCatalogue(), program };
+}
+
+// HOST-AUDIT HA19 (lane ha19-2, format 0.117): the runtime document's executable parts as quest table rows, one each,
+// so `quests/runtime.json` goes. The step rules, deaths, readings, lead and interactables are the document's own parts;
+// `policy`, `events`, `pageDeaths` and `content` had no reader (the page composition carries its own events and
+// deaths), so they need no home. The interactables' words (`lever`, `sluice`) stay in this data: the table names none.
+/** The runtime rows' one id. */
+const RUNTIME_ROW = 'pine';
+/** Where the server composition reads each runtime part: the quest table's one row of it. */
+export const TABLE_RUNTIME = {
+  table: { section: 'quests/quests', path: ['quests', 'interactions', '0'] },
+  steps: { section: 'quests/quests', path: ['quests', 'stepRules', '0'] },
+  deaths: { section: 'quests/quests', path: ['quests', 'deaths', '0'] },
+  readings: { section: 'quests/quests', path: ['quests', 'readings', '0'] },
+  lead: { section: 'quests/quests', path: ['quests', 'leads', '0'] },
+} as const;
+
+/** The runtime parts as quest table rows; the lead walks the compiled life program, as the runtime file's did. */
+export function pineRuntimeRows(program: unknown): Record<string, readonly unknown[]> {
+  const { steps, deaths, readings, lead, leadPage, table } = PINE_QUEST_PAYLOAD;
+  return { stepRules: [{ id: RUNTIME_ROW, rules: steps }], deaths: [{ id: RUNTIME_ROW, rows: deaths }], readings: [{ id: RUNTIME_ROW, ...readings }],
+    leads: [{ id: RUNTIME_ROW, walk: { ...lead, program }, page: leadPage }], interactions: [{ id: RUNTIME_ROW, ...table }] };
 }

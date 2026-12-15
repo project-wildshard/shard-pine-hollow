@@ -24,7 +24,7 @@ import { achievementCounterRows, coverAppearanceRows, nativeQuestServiceSpotRows
 import strings from '../data/strings.json' with { type: 'json' };
 import clientPlan from '../data/clientPlan.json' with { type: 'json' };
 import { haPort } from './haPorts';
-import { PINE_SPAWN, TABLE_CONTRACTS, pineContractBoard, pineTableSpawn } from './questTablePieces';
+import { PINE_SPAWN, TABLE_CONTRACTS, TABLE_RUNTIME, pineContractBoard, pineRuntimeRows, pineTableSpawn } from './questTablePieces';
 import { pineKingBrain, pineKingLawInputs } from './kingBoss';
 import { KING_LIFE_OUTPUTS, kingLifeAuthored, kingLifeGuest, kingLifeWritten } from './kingLife';
 import { pineDayRows } from './skyDays';
@@ -132,7 +132,7 @@ const heldEquipment = { ...heldTuning,
  *  it after the plan's hosts, where the plan stood it. */
 const QUEST_SERVER = { version: 1, hosts: [
   { host: 'quest.composition', rows: { file: 'server/quest-policy.json' }, ...(haPort('quests') ? { spots: { section: 'quests/quests', path: ['quests', 'spots'] }, placed: true } : { spots: { file: 'quests/native-spots.json' } }), counters: { file: 'quests/achievements.json' },
-    document: { file: 'quests/runtime.json' }, contracts: haPort('quests') ? TABLE_CONTRACTS : { file: 'quests/contracts.json' }, barter: true, director: true }] } as const;
+    ...(haPort('quests') ? TABLE_RUNTIME : { document: { file: 'quests/runtime.json' } }), contracts: haPort('quests') ? TABLE_CONTRACTS : { file: 'quests/contracts.json' }, barter: true, director: true }] } as const;
 /** FORMAT-PRUNE FP16c: the Antler King's ground fight, as the `server/boss` section holds it. */
 const BOSS_SERVER = { version: 1, hosts: [
   { host: 'boss.ground', encounter: { file: 'combat/roaming.json', path: ['projection', 'encounter'] },
@@ -384,7 +384,8 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   // D97: the quest page's chapter runs the compiled lead as the quest runtime does (the static page names its unset module)
   const page = emitNamedBlobs([questPageBlob(questPage(sources).PINE_QUEST_PAGE, lifeProgram)]), stale = output.namedFiles.find(file => file.name === 'quests/page-composition.json');
   if (stale === undefined) throw new Error('Pine quest page is missing from the static output');
-  const programs = emitNamedBlobs([nameBlob('quests/runtime.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ ...PINE_QUEST_PAYLOAD, lead: { ...PINE_QUEST_PAYLOAD.lead, program: lifeProgram } })), { jsonSchema: registeredJsonSchema('quests/runtime.json') }),
+  // HOST-AUDIT HA19 (`quests`, 0.117): the runtime document's parts are quest table rows (questTablePieces.ts)
+  const programs = emitNamedBlobs([...(haPort('quests') ? [] : [nameBlob('quests/runtime.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ ...PINE_QUEST_PAYLOAD, lead: { ...PINE_QUEST_PAYLOAD.lead, program: lifeProgram } })), { jsonSchema: registeredJsonSchema('quests/runtime.json') })]),
     // HOST-AUDIT HA16: the page's life is Pine's own view programs (viewPrograms.ts) once PAGE_LIFE_VIEWS is on
     ...(PAGE_LIFE_VIEWS ? [] : [nameBlob('actors/page-life.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ ...pageLife(await pineAmbientPerches(ctx)), program: ambientProgram })), { jsonSchema: registeredJsonSchema('actors/page-life.json') })]),
     // HOST-AUDIT HA15: with the shelter row wired the engine's herd shelter host (population.shelter) leaves: no file names it
@@ -402,5 +403,5 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   const skyKeys = output.namedFiles.filter(file => file.name?.startsWith('look/sky/') === true && file.kind === 'bin').map(file => ({ hash: file.hash }));
   const late = [...(await cabinScene(sources)).CABIN_LATE, ...skyKeys];
   return { ...output, platform, namedFiles, assets: new Map(sortedAssets), late, server: serverFiles(sources), ...(dayRows === undefined ? {} : { dayRows }),
-    ...(haPort('quests') ? { questTable: { spawns: [pineTableSpawn()], contracts: [pineContractBoard(contracts.program)] } } : {}) };
+    ...(haPort('quests') ? { questTable: { spawns: [pineTableSpawn()], contracts: [pineContractBoard(contracts.program)], ...pineRuntimeRows(lifeProgram) } } : {}) };
 }
