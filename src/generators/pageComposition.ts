@@ -31,7 +31,7 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
     id: 'pine.quest-page', debug: story.debug.id, placement: { registryReach: 20 },
     // HOST-AUDIT HA19 (`quests`, 0.117): `table` names the quest table rows read in place of the page's files
     ...(haPort('quests') ? { table: PAGE_TABLE } : {}),
-    files: { ...(haPort('quests') ? {} : { services: story.files.services, stall: story.files.stall, contracts: story.files.contracts }), director: story.files.director },
+    files: haPort('quests') ? {} : { services: story.files.services, stall: story.files.stall, contracts: story.files.contracts, director: story.files.director },
     // HOST-AUDIT HA19 (`quests`, 0.117): the kit places the quest table's interactables, so no runtime file is named
     kit: haPort('quests') ? { table: true, registryReach: 20 } : { file: story.content, registryReach: 20 },
     events: PINE_QUEST_RUNTIME.events, services: [],

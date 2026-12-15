@@ -160,4 +160,6 @@ test('quests (HA19 ha19-3): the quest page files are quest table rows, the files
   const { PINE_QUEST_SERVICES } = await import('../src/generators/questConsequences');
   const { questServiceRows } = await import('@wildshard/sdk/rows');
   expect(row('serviceActions', PAGE_TABLE.services)['actions']).toEqual(questServiceRows(PINE_QUEST_SERVICES));
+  const { CHAPTER_DIRECTOR } = await import('../src/generators/chapterDirector');
+  expect(row('directors', PAGE_TABLE.director)['director']).toEqual(CHAPTER_DIRECTOR);
 });
