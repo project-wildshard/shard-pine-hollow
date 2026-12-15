@@ -157,4 +157,7 @@ test('quests (HA19 ha19-3): the quest page files are quest table rows, the files
   const row = (member: string, id: string): Record<string, unknown> => rows[member]?.find(entry => entry['id'] === id) ?? {};
   const { TRADER_STALL } = await import('../src/generators/questShop');
   expect(row('stalls', PAGE_TABLE.stall)['stall']).toEqual(TRADER_STALL);
+  const { PINE_QUEST_SERVICES } = await import('../src/generators/questConsequences');
+  const { questServiceRows } = await import('@wildshard/sdk/rows');
+  expect(row('serviceActions', PAGE_TABLE.services)['actions']).toEqual(questServiceRows(PINE_QUEST_SERVICES));
 });

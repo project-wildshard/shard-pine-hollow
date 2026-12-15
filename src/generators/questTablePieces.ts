@@ -5,6 +5,8 @@
 import { contractCatalogue } from './contractRows';
 import { PINE_QUEST_PAYLOAD, PINE_QUEST_RUNTIME } from './questRuntime';
 import { TRADER_STALL } from './questShop';
+import { PINE_QUEST_SERVICES } from './questConsequences';
+import { questServiceRows } from '@wildshard/sdk/rows';
 
 /** The night spawn's table id, which the page's `quest.spawns` row names. */
 export const PINE_SPAWN = 'night';
@@ -50,9 +52,9 @@ export function pineRuntimeRows(program: unknown): Record<string, readonly unkno
 /** The page rows' one id. */
 const PAGE_ROW = 'pine';
 /** The quest table rows the page rows name in place of their files (`table`). */
-export const PAGE_TABLE = { stall: PAGE_ROW } as const;
+export const PAGE_TABLE = { stall: PAGE_ROW, services: PAGE_ROW } as const;
 
 /** The quest page's files as quest table rows. */
 export function pinePageRows(): Record<string, readonly unknown[]> {
-  return { stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }] };
+  return { stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }], serviceActions: [{ id: PAGE_ROW, actions: questServiceRows(PINE_QUEST_SERVICES) }] };
 }

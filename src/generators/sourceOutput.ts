@@ -165,7 +165,7 @@ nameBlob('look/cover-appearance.json','json',new TextEncoder().encode(encodeCano
   // HOST-AUDIT HA19 (`quests`, 0.117): the quest page's files are quest table rows (questTablePieces.ts pinePageRows)
   ...(haPort('quests') ? [] : [nameBlob('quests/stall.json', 'json', new TextEncoder().encode(encodeCanonicalJson(traderStall)), { jsonSchema: registeredJsonSchema('quests/stall.json') })]),
   nameBlob('world/weather.json','json',new TextEncoder().encode(encodeCanonicalJson(weatherProgramRows(weatherProgram))), { jsonSchema: registeredJsonSchema('world/weather.json') }),
-  nameBlob('quests/services.json', 'json', new TextEncoder().encode(encodeCanonicalJson(questServiceRows(PINE_QUEST_SERVICES))), { jsonSchema: registeredJsonSchema('quests/services.json') }),
+  ...(haPort('quests') ? [] : [nameBlob('quests/services.json', 'json', new TextEncoder().encode(encodeCanonicalJson(questServiceRows(PINE_QUEST_SERVICES))), { jsonSchema: registeredJsonSchema('quests/services.json') })]),
   nameBlob('quests/story.json', 'json', new TextEncoder().encode(encodeCanonicalJson(PAGE_STORY)), { jsonSchema: registeredJsonSchema('quests/story.json') }),
   nameBlob('quests/achievements.json', 'json', new TextEncoder().encode(encodeCanonicalJson(achievementCounterRows(counterRows))), { jsonSchema: registeredJsonSchema('quests/achievements.json') }),
   nameBlob('quests/mill-door.json', 'json', new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_MILL_DOOR))), { jsonSchema: registeredJsonSchema('quests/mill-door.json') }),
