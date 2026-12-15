@@ -9,6 +9,7 @@ import { PINE_MILL_DOOR, PINE_QUEST_SERVICES } from './questConsequences';
 import { questPageInteractionRows, questServiceRows } from '@wildshard/sdk/rows';
 import { CHAPTER_DIRECTOR } from './chapterDirector';
 import { PAGE_STORY } from './pageStory';
+import { PINE_LANTERN_PAGE } from './questPageInteractions';
 
 /** The night spawn's table id, which the page's `quest.spawns` row names. */
 export const PINE_SPAWN = 'night';
@@ -56,11 +57,11 @@ const PAGE_ROW = 'pine';
 /** The quest table rows the page rows name in place of their files (`table`). */
 export const PAGE_TABLE = { stall: PAGE_ROW, services: PAGE_ROW, director: PAGE_ROW, story: PAGE_ROW } as const;
 /** The page interaction programs' table rows, which the page's `pages` name by `row`. */
-export const PAGE_PROGRAMS = { door: 'mill-door' } as const;
+export const PAGE_PROGRAMS = { door: 'mill-door', signals: 'lanterns' } as const;
 
 /** The quest page's files as quest table rows. */
 export function pinePageRows(): Record<string, readonly unknown[]> {
   return { stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }], serviceActions: [{ id: PAGE_ROW, actions: questServiceRows(PINE_QUEST_SERVICES) }],
     directors: [{ id: PAGE_ROW, director: CHAPTER_DIRECTOR }], stories: [{ id: PAGE_ROW, story: PAGE_STORY }],
-    pageInteractions: [{ id: PAGE_PROGRAMS.door, page: questPageInteractionRows(PINE_MILL_DOOR) }] };
+    pageInteractions: [{ id: PAGE_PROGRAMS.signals, page: questPageInteractionRows(PINE_LANTERN_PAGE) }, { id: PAGE_PROGRAMS.door, page: questPageInteractionRows(PINE_MILL_DOOR) }] };
 }

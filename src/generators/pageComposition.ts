@@ -48,7 +48,7 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
     map: { publish: { declutter: true, unknownLabel: '?', markerLabels: 'full' }, zones: story.map.zones, features: { forest: story.page } },
     door: { forest: story.page, door: story.door.id, gates: { quest: PINE_QUEST_RUNTIME.leadPage.quest, gates: [
       { id: 'mill-door-bar', name: 'Mill door bar', opensWhen: { all: [story.door.flag] }, target: { kind: 'piece', piece: story.door.id } }] } },
-    pages: [{ file: story.files.signals, prompts: story.signals.map(row => row.id) }, { ...(haPort('quests') ? { row: PAGE_PROGRAMS.door } : { file: story.files.door }), requires: ['door'] }],
+    pages: [{ ...(haPort('quests') ? { row: PAGE_PROGRAMS.signals } : { file: story.files.signals }), prompts: story.signals.map(row => row.id) }, { ...(haPort('quests') ? { row: PAGE_PROGRAMS.door } : { file: story.files.door }), requires: ['door'] }],
     points: story.signals,
     cable: { drawDistance: 160, view: { mode: cable.id, carriage: cable.trolley, scene: { kind: 'object', id: cable.scene }, prompt: at(cable.prompt),
       radius: cable.radius, label: cable.label, camera: true,
