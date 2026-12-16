@@ -30,7 +30,10 @@
 // - `questWasm`: Pine's quest chain is its own decision (`behaviour/quest.as`, questProgram.ts), folded into the life
 //   module, and the quest table's step rules row carries it, so the engine's generic step host asks Pine's program
 //   (HA19, lane quest-wasm). Needs `quests`, format 0.118 and an engine with the step host (QuestStepDecision).
-export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm';
+// - `creatures` (HA15, lane ha15): the bodies' clocks are `actors/creatures` `schedule` (the body scheduler, format
+//   0.102), so `actors/roster.json` goes: a shard of camps stood no roster bodies from it, only its `hunt.bands`.
+//   Off by default: it is not in PORTS until Pine's next upload.
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm' | 'creatures';
 
 const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
@@ -41,6 +44,8 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // `boss` (lane pine-boss-2) waited for format 0.115 and the engine's ground brain; lane pine-ship turns it on with
 // sdk 0.10.14 (format 0.115, engine 0.1.148). `quests` (lane pine-ship) waits for an sdk on format 0.116.
 const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests' && port !== 'questWasm'));
+/** Every switch a proof build may name: the ports in ON and those still off. */
+const KNOWN: readonly HaPort[] = [...PORTS, 'creatures'];
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {
@@ -57,5 +62,5 @@ function namedPorts(): string[] {
 
 /** Refuse a misspelt switch name: a typo would silently build the old row. */
 for (const name of namedPorts()) {
-  if (!(PORTS as readonly string[]).includes(name)) throw new Error(`WS_HA_PORTS names no Pine port ${name} (${PORTS.join(', ')})`);
+  if (!(KNOWN as readonly string[]).includes(name)) throw new Error(`WS_HA_PORTS names no Pine port ${name} (${KNOWN.join(', ')})`);
 }

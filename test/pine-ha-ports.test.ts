@@ -173,3 +173,14 @@ test('quests (HA19 ha19-3): the quest page files are quest table rows, the files
   // the page rows themselves, under the page's id, which the client plan's composition row names as its `table`
   expect(row('pages', 'pine.quest-page')['rows']).toEqual({ id: 'pine.quest-page' });
 });
+
+test('creatures (HA15): off until Pine\'s upload; on, the body scheduler says what the roster file\'s bands said', async () => {
+  expect(haPort('creatures'), 'creatures is off: Pine still writes actors/roster.json').toBe(false);
+  const { PINE_NATIVE_HUNT } = await import('../src/generators/nativeHunt');
+  const { POPULATION_ROSTER } = await import('../src/generators/population');
+  // the roster's `hunt.bands` is what a shard of camps stood from the file (engine nativeAssemblyHosts.ts, population.roster)
+  const bands = POPULATION_ROSTER.hunt?.bands;
+  expect(bands?.legacyKinds ?? [], 'no legacy kinds: the schedule has none').toEqual([]);
+  expect({ states: [...PINE_NATIVE_HUNT.bands.states], scripted: PINE_NATIVE_HUNT.bands.scripted })
+    .toEqual({ states: bands?.states, scripted: bands?.scripted });
+});
