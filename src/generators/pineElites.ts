@@ -84,7 +84,7 @@ const PINE_ELITE_LAWS: readonly { readonly id: string; readonly rows: LawRows; r
 function lawBrain(rows: LawRows): PineEliteBrain {
   return { program: PINE_ELITES_PROGRAM, think: 0.1, verbs: rows.verbs, memory: rows.slots.map(slot => ({ field: `${rows.prefix}.${slot.name}`, initial: slot.initial })),
     marks: [], views: [...SCRIPT_ELITE_VIEWS, ...rows.cues, ...rows.acts ?? []], lines: [], strikes: [...rows.strikes], elite: true, slots: 1,
-    ground: true, script: { bank: 'guest' } } as PineEliteBrain;
+    ground: true, script: { bank: 'guest' } };
 }
 
 // ---- the fold: the engine's test/helpers/scriptElitesFold.ts ----

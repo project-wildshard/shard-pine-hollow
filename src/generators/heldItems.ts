@@ -9,7 +9,7 @@ import { CROSSBOW, LEVER } from './equipment';
 export const HELD_FILES: Readonly<Record<string, string>> = { [CROSSBOW.id]: 'items/held/launcher/crossbow.json', [LEVER.id]: 'items/held/firearm/lever.json' };
 
 /** The `held/equipment` rows as the two documents: the launcher (rows, tuning, the rest as its rig) and the firearm. */
-export function heldItemDocuments<E extends { readonly launcher: unknown; readonly launcherTuning: unknown; readonly firearm: unknown; readonly firearmTuning: unknown }>(equipment: E): [string, unknown][] {
+export function heldItemDocuments(equipment: Readonly<Record<string, unknown>> & { readonly launcher: unknown; readonly launcherTuning: unknown; readonly firearm: unknown; readonly firearmTuning: unknown }): [string, unknown][] {
   const { launcher, launcherTuning, firearm, firearmTuning, ...rig } = equipment;
   return [[HELD_FILES[CROSSBOW.id] ?? '', { launcher, tuning: launcherTuning, rig }], [HELD_FILES[LEVER.id] ?? '', { firearm, tuning: firearmTuning }]];
 }

@@ -69,8 +69,9 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // Lane zone-on (0.118, built ahead on a scratch sdk): `names`, `creatures`, `quests`, `folders`, `scenes` and `items`
 // join them, each proven tick-equal against the build before it (W4-zone-int.md "zone-on"). Lane zone-fix: `questWasm`
 // joins them on an engine whose save check reads a quest fold's names and the servers row as no decision state (engine
-// plan/zone-fix): a save from a build without it restores on one with it, tick-equal. `elites` waits for format 0.119.
-const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'elites'));
+// plan/zone-fix): a save from a build without it restores on one with it, tick-equal. Lane f114-zones: `elites` joins
+// them at sdk 0.10.16 (format 0.119.1, engine 0.1.151), so every port is on.
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS);
 /** Every switch a proof build may name: the ports in ON and those still off. */
 const KNOWN: readonly HaPort[] = PORTS;
 

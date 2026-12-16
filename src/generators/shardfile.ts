@@ -134,9 +134,9 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   // OF23d: so are the Antler King and his thralls, and his `boss` encounter row declares him (declaredRoster.ts)
   creatures: { ...base.creatures, spawns: camped.spawns, ...population, ...schedule },
   // HOST-AUDIT HA18 (`elites`): the four elite fights' encounters, each with its law's brain and its `elite` piece
-  encounters: [pineKingEncounter(), ...pineEliteEncounters() as unknown as Shardfile['encounters']],
+  encounters: [pineKingEncounter(), ...pineEliteEncounters()],
   // HOST-AUDIT HA18, HA15 (`elites`, format 0.119): the rows the four fights share (none with `elites` off)
-  ...(pineElitesSharedRow() === undefined ? {} : { elites: pineElitesSharedRow() } as unknown as Partial<Shardfile>),
+  ...(pineElitesSharedRow() === undefined ? {} : { elites: pineElitesSharedRow() }),
   edge: { north: row(PINE_EDGE_HEIGHTS.north), east: row(PINE_EDGE_HEIGHTS.east), south: row(PINE_EDGE_HEIGHTS.south), west: row(PINE_EDGE_HEIGHTS.west) },
   runtime: { kind: 'client-plan', cost: PINE_RUNTIME_COST, binds: ['terrain', 'props', 'quests', 'ledger', 'items', 'spawns', 'state', 'modes', 'movers', 'clientChannels'], spawns: PINE_RUNTIME_SPAWNS },
   clientChannels: [...weatherChannels.clientChannels, ...skyChannels.clientChannels],

@@ -26,12 +26,14 @@ const knows119 = 'program' in (EncounterEliteSchema as unknown as { readonly ent
 
 afterEach(() => { vi.unstubAllEnvs(); });
 
-test('elites is off: no elite encounter, the four guests stay', () => {
-  expect(haPort('elites')).toBe(false);
-  expect(pineEliteEncounters()).toEqual([]);
-  // off: no shared row, and the pages name the elites file
-  expect(pineElitesSharedRow()).toBeUndefined();
-  expect(pinePageElites()).toEqual({ elites: 'actors/elites.json' });
+// lane f114-zones: `elites` is in ON (sdk 0.10.16, format 0.119.1), so a build that names no switch writes the fold;
+// the off half went, as pine-ship's `boss` did.
+test('elites is on: four elite encounters, the shared row, no elites file', () => {
+  expect(haPort('elites')).toBe(true);
+  expect(pineEliteEncounters()).toHaveLength(4);
+  // on: the shared row, and the pages name no elites file
+  expect(pineElitesSharedRow()).toBeDefined();
+  expect(pinePageElites()).toEqual({});
 });
 
 test('the fold\'s law is the engine\'s, byte for byte', () => {
