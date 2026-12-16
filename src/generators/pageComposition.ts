@@ -4,7 +4,7 @@ import { questPageCompositionRows } from '@wildshard/sdk/rows';
 import { forestStory } from './forestStory';
 import { perSources, type PineSources } from './pineSources';
 import { PINE_QUEST_RUNTIME } from './questRuntime';
-import { PAGE_PROGRAMS, PAGE_TABLE } from './questTablePieces';
+import { PAGE_PROGRAMS, PAGE_TABLE, STEP_RULES_ROW } from './questTablePieces';
 import { haPort } from './haPorts';
 import { nameBlob , type NamedBlob as NamedBlobType } from '@wildshard/sdk/blobs';
 import { encodeCanonicalJson } from '@wildshard/sdk/immutable';
@@ -36,7 +36,9 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
     kit: haPort('quests') ? { table: true, registryReach: 20 } : { file: story.content, registryReach: 20 },
     events: PINE_QUEST_RUNTIME.events, services: [],
     deaths: PINE_QUEST_RUNTIME.pageDeaths, deathOrder: 0, deathMoves: [],
-    talks: { ...story.talks, steps: PINE_QUEST_RUNTIME.steps }, peopleLod: true,
+    // HOST-AUDIT HA19 (`questWasm`, lane quest-wasm-3, format 0.118): the talks name the quest table's step rules row, so
+    // the page asks its decision (quest.as) through the server's host
+    talks: { ...story.talks, steps: haPort('quests') && haPort('questWasm') ? { table: STEP_RULES_ROW } : PINE_QUEST_RUNTIME.steps }, peopleLod: true,
     chapter: { program: PINE_QUEST_RUNTIME.lead.program },
     // HOST-AUDIT HA19 (`quests`): the board reads the quest table's contracts
     shop: true, board: { ...story.board, store: story.store, panel: story.panels.board, ...(haPort('quests') ? { table: true as const } : {}) },

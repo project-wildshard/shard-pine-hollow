@@ -37,6 +37,8 @@ export function pineContractBoard(program: unknown): Record<string, unknown> {
 // deaths), so they need no home. The interactables' words (`lever`, `sluice`) stay in this data: the table names none.
 /** The runtime rows' one id. */
 const RUNTIME_ROW = 'pine';
+/** The step rules row's id, which the page's talks name with `questWasm` on (pageComposition.ts). */
+export const STEP_RULES_ROW = RUNTIME_ROW;
 /** Where the server composition reads each runtime part: the quest table's one row of it. */
 export const TABLE_RUNTIME = {
   table: { section: 'quests/quests', path: ['quests', 'interactions', '0'] },

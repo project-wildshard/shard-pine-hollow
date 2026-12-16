@@ -10,7 +10,8 @@ import { LIFE_CONTRACTS_SOURCE, lifeContractsAuthored, lifeContractsGuest, lifeC
 import { KING_LIFE_OUTPUTS, kingLifeAuthored, kingLifeGuest, kingLifeWritten } from '../src/generators/kingLife';
 import { pineKingBrain, pineKingLawInputs } from '../src/generators/kingBoss';
 import { QUEST_PROGRAM_SCRIPT, questStepDecision } from '../src/generators/questProgram';
-import { pinePageRows, pineQuestSection, pineRuntimeRows } from '../src/generators/questTablePieces';
+import { STEP_RULES_ROW, pinePageRows, pineQuestSection, pineRuntimeRows } from '../src/generators/questTablePieces';
+import { PINE_QUEST_RUNTIME } from '../src/generators/questRuntime';
 import { PINE_NATIVE_QUEST, pineQuestPolicy, pineQuestServers } from '../src/generators/nativeQuest';
 import directorDeclaration from '../src/data/director.json' with { type: 'json' };
 import steps from '../src/data/questSteps.json' with { type: 'json' };
@@ -136,4 +137,15 @@ test('questWasm on with quests: the server row carries the owners, the frame and
     directors: pages['directors'], declaration: directorDeclaration, section,
     members: ['spawns', 'contracts', 'spots', ...Object.keys(runtime), ...Object.keys(pages)], stories: pages['stories'],
     views: { secret: { projection: secret.projection, mid: secret.mid, floorY: secret.floorY } }, chapter: { program } })}\n`);
+});
+
+// HOST-AUDIT HA19 (lane quest-wasm-3): with questWasm on the page's talks name the step rules row (pageComposition.ts), so
+// that row must carry exactly the steps the talks carried, and the decision; the engine's page proof runs on the fixture
+// (engine test/quest-step-decision-module.test.ts).
+test('questWasm on: the step rules row the talks name holds the talks\' steps and the decision', () => {
+  switchOn(true, true);
+  const [row] = pineRuntimeRows({ program: 1 }).stepRules as [{ id: string; rules: unknown; decision?: unknown }];
+  expect(row.id).toBe(STEP_RULES_ROW);
+  expect(row.rules).toEqual(PINE_QUEST_RUNTIME.steps);
+  expect(row.decision).toEqual(questStepDecision({ program: 1 }));
 });
