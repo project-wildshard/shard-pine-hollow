@@ -45,12 +45,10 @@ const switchOn = (on: boolean, quests = false): void => { process.env['WS_HA_POR
 beforeEach(() => { switchOn(false); });
 afterEach(() => { if (ports === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = ports; });
 
-test('questWasm off: the life module and the step rules row are as before', () => {
-  const merged = lifeContractsGuest();
-  expect(merged.sources).not.toContain('behaviour/quest.as');
-  expect(Object.values(merged.row.signals).filter(name => name.startsWith('quest.'))).toEqual([]);
-  expect(lifeContractsSource()).not.toContain('quest');
-  expect(pineRuntimeRows({}).stepRules).toEqual([{ id: 'pine', rules: steps }]);
+test('questWasm is on (lane zone-fix): with no switch named, the life module folds the chain and the step rules row carries it', () => {
+  switchOn(false);
+  expect(lifeContractsGuest().sources).toContain('behaviour/quest.as');
+  expect(pineRuntimeRows({}).stepRules?.[0]?.decision).toBeDefined();
 });
 
 test('questWasm on: the step rules row carries the decision, inside the frame caps', () => {
@@ -108,17 +106,13 @@ test('questWasm on: the folded module answers life, contracts and the chain', as
 // HOST-AUDIT HA19 (lane quest-wasm-2): the server owners' rows (reading, board, trade, lead) and the director flag are the
 // quest table's `servers` row with `quests` and `questWasm` on; the policy file keeps the frame. The engine's proof that
 // the table gives the composition the same rows runs on the fixture this writes (engine test/quest-table-server-module.test.ts).
-test('questWasm off (quests is in ON from 0.118): the policy file is every row and the table has no server row', () => {
-  for (const [on, quests] of [[false, false], [false, true]] as const) {
-    switchOn(on, quests);
-    expect(pineQuestPolicy()).toBe(PINE_NATIVE_QUEST);
-    expect(pineRuntimeRows({}).servers).toBeUndefined();
-  }
+test('questWasm is on (lane zone-fix): with no switch named, the table has the server row', () => {
+  switchOn(false);
+  expect(pineRuntimeRows({}).servers).toHaveLength(1);
+  expect(pineQuestPolicy()).not.toBe(PINE_NATIVE_QUEST);
 });
 
 test('questWasm on with quests: the server row carries the owners, the frame and the secret; no section, no rows file', () => {
-  switchOn(false, true);
-  const section = pineQuestSection();
   switchOn(true, true);
   // the views' secret as forestStory.ts authors it (its hollow log's place needs the built sources; the mapping is the proof)
   const policy = pineQuestPolicy(), secret = { projection: 'secret', mid: [12.5, 3.25, -40.75] as const, floorY: 2.5 };
@@ -128,8 +122,9 @@ test('questWasm on with quests: the server row carries the owners, the frame and
   expect(servers).toEqual([{ id: 'pine', reading: PINE_NATIVE_QUEST.reading, board: PINE_NATIVE_QUEST.board, trade: PINE_NATIVE_QUEST.trade, lead: PINE_NATIVE_QUEST.lead, director: true,
     frame: policy, secret: { story: 'pine', signal: secret.projection, at: secret.mid, floorY: secret.floorY, program } }]);
   expect(pineQuestSection()).toBeUndefined();
-  expect(section?.hosts[0]).toMatchObject({ host: 'quest.composition', rows: { file: 'server/quest-policy.json' } });
+  // lane zone-fix: `questWasm` is in ON, so the old section is no longer built; engine's zone-server.json keeps it as frozen
   const out = process.env['WS_QUEST_WASM_OUT'];
+  if (out !== undefined) throw new Error('zone-server.json is frozen: questWasm is in ON, so its old section is no longer built');
   const pages = pinePageRows({ id: 'page' }), runtime = pineRuntimeRows(program, secret);
   // the table's rows by member (the engine's host reads which it has), the old section row, and what the page's views read
   if (out !== undefined && compiled === undefined) throw new Error('The fixture needs the compiled life program: run the whole file');
