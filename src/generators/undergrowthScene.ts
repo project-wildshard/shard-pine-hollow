@@ -9,6 +9,7 @@ import authored from '../data/lookGraphs.json' with { type: 'json' };
 import coverAppearance from '../data/coverAppearance.json' with { type: 'json' };
 import plumbing from '../data/plumbing.json' with { type: 'json' };
 import { bakePineUndergrowth, type UnderShapes } from './undergrowth';
+import { appearanceFile } from './haPorts';
 import { pineFloorLayout } from './bake-pine-floor.mjs';
 import type { PineSources } from './pineSources';
 
@@ -17,7 +18,6 @@ const KINDS = [['ferns', 'fern', 'Fern'], ['shrubs', 'bilberry-shrub', 'Bilberry
 type Kind = (typeof KINDS)[number][0];
 const TIERS = ['phone', 'desktop'] as const;
 type Tier = (typeof TIERS)[number];
-const APPEARANCE = 'look/cover-appearance.json';
 const LIBRARY = 'undergrowth';
 const BASE_GRAPH = 'pine-undergrowth';
 /** the cover field's cells added this much to its fade distance (forestPage.ts `cells.extraFar`) */
@@ -98,7 +98,7 @@ export function undergrowthScene(sources: PineSources): UndergrowthScene {
   const glbs: [string, Uint8Array][] = KINDS.map(([kind]) => [glbName(kind), kindGlb(shapes[kind], cover(kind).attributes.aWind)]);
   const library = { id: LIBRARY, kind: 'owned', models: KINDS.map(([kind]) => ({ id: kind, file: glbName(kind), attributes: { _wind: 'aWind' } })) };
   const materials = KINDS.flatMap(([kind]) => TIERS.map(tier => ({ id: materialId(kind, tier), kind: 'surface', properties: {},
-    map: { appearance: APPEARANCE, texture: cover(kind).texture }, look: graphId(tier), lookProperties: cover(kind).properties })));
+    map: { appearance: appearanceFile(), texture: cover(kind).texture }, look: graphId(tier), lookProperties: cover(kind).properties })));
   const models = KINDS.map(([kind, model, name]) => ({ key: `${LIBRARY}.${kind}`, id: `pine-hollow/${model}`, name, category: 'nature', pipeline: 'code',
     file: 'src/generators/undergrowthScene.ts', assembly: 'parts', defaults: { tier: 'desktop' },
     variants: TIERS.map(tier => ({ id: tier, label: tier === 'phone' ? 'Phone' : 'Desktop', params: { tier } })),

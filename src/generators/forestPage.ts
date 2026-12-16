@@ -15,7 +15,7 @@ import { pineLookMaterials } from './lookMaterials';
 import { wholePartitionFiles } from '@wildshard/sdk/bake/wholePartition';
 import { perSources, type PineSources } from './pineSources';
 import { HAMLET } from './layout';
-import { forestFiles, haPort } from './haPorts';
+import { appearanceFile, forestFiles, haPort } from './haPorts';
 
 type ForestPageRowsType = ReturnType<typeof forestPageRows>;
 
@@ -45,7 +45,7 @@ export const forestPage: (sources: PineSources) => Promise<ForestPage> = perSour
     id: 'pine.forest', sliceMs: 30, graphs: looks.runtime, wildlife: 'look/wildlife-draw.json',
     streams: { group: 'streams.root', water: 'streams.water', spray: 'streams.spray' },
     // HOST-AUDIT HA12 (`floor`): the floor cover is world/scenes rows (undergrowthScene.ts), not the page's own
-    ...(haPort('floor') ? {} : { ground: { appearance: 'look/cover-appearance.json', layout: 'world/floor.json', sources: groundSources,
+    ...(haPort('floor') ? {} : { ground: { appearance: appearanceFile(), layout: 'world/floor.json', sources: groundSources,
       kinds: kinds.map(([id, model, name]) => ({ id, geometry: `pine-undergrowth-${id}`, model: `pine-hollow/${model}`, name })),
       far: 'pine.undergrowthFar', shadow: 'pine.undergrowthShadows', cells: { size: 32, pad: 2.5, extraFar: 2 } } }),
     buildings: { id: 'pine.cabins', root: 'cabins.root', shells: 'cabins.shells', life: CABIN_LIFE,
@@ -59,7 +59,7 @@ export const forestPage: (sources: PineSources) => Promise<ForestPage> = perSour
       material: 'materials.', save: 'cabins', ...cabinAmbienceRows(sources),
     }, props: ['props.rocks', 'props.stumps', 'props.log'],
     // the waystones' lanterns (PH-L3): a banked ember by day, the full flame at night, a slow flicker, gone past 150 m
-    lanterns: { ...(haPort('floor') ? { appearance: 'look/cover-appearance.json' } : {}), texture: 'glow', color: 0xffa050, size: .95, order: 6, range: 150, day: .1, flicker: [.1, 9.3, .05, 23.1],
+    lanterns: { ...(haPort('floor') ? { appearance: appearanceFile() } : {}), texture: 'glow', color: 0xffa050, size: .95, order: 6, range: 150, day: .1, flicker: [.1, 9.3, .05, 23.1],
       light: { color: 0xffb060, intensity: 9, distance: 12, decay: 2 }, rows: ['pond', 'ridge', 'den'].map((id, i) => ({ id: `waystone.${id}`, at: timbers.landmarks.lamps[i] })) },
     // the landmarks in their build order: the timbers, the hero props, then each tier's crag modules before its fixed skin
     landmarks: [...['fire-lookout', 'zipline-landing', 'zip-cable', 'creek-footbridge'].map(id => ({ place: `timbers.${id}` })),
