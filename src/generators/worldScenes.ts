@@ -19,6 +19,7 @@ import waterRows from '../data/waterLook.json' with { type: 'json' };
 import { QUEST_RIDE_BLOBS, QUEST_RIDE_LIBRARY, QUEST_RIDE_MATERIAL, QUEST_RIDE_STEP, questRideModels } from './questRideScenes';
 import { perSources, type PineSources } from './pineSources';
 import { sceneModelsFile } from './bookFiles';
+import { forestFiles } from './haPorts';
 
 const { surfaces: WATER_SURFACES } = waterRows;
 
@@ -65,9 +66,9 @@ export const worldScenes: (sources: PineSources) => Promise<WorldScenes> = perSo
   const { raw: QUEST_RIDE_RAW_MODELS, packed: QUEST_RIDE_PACKED_MODELS } = await questRideModels(sources);
   parseSectionValue(CaveRowsSchema, CRAG_CAVE_ROWS);
   /** The bear cave (G483 world scene assembly): its baked interior, its mouth's frame, its look near the mouth and its rock. */
-  const CAVE_INTERIOR = caveInteriorRows({ product: 'pine-hollow', file: 'world/crag-cave.json', roof: { url: codeParts.url, rows: codeParts.rows, part: codeParts.parts['cave-roof'] }, look: CAVE_LOOK,
+  const CAVE_INTERIOR = caveInteriorRows({ product: 'pine-hollow', file: forestFiles().shell, roof: { url: codeParts.url, rows: codeParts.rows, part: codeParts.parts['cave-roof'] }, look: CAVE_LOOK,
     frame: { x: layout.BEAR_CAVE.x, z: layout.BEAR_CAVE.z, yaw: layout.BEAR_CAVE.rot }, rock: { look: CRAG_LOOK, fill: 'caveFill', pbr: '/assets/pine-hollow/tex/mossy_rock', grit: '/assets/pine-hollow/tex/rock_ground' } });
-  const SCENE_BLOBS: NamedBlobType[] = [nameBlob('world/crag-cave.json', 'json', encode(CRAG_CAVE_ROWS), { jsonSchema: registeredJsonSchema('world/crag-cave.json') }), nameBlob('world/cave-interior.json', 'json', encode(CAVE_INTERIOR), { jsonSchema: registeredJsonSchema('world/cave-interior.json') }), nameBlob('scenes/streams.json', 'json', encode(recipe), {jsonSchema:registeredJsonSchema('scenes/streams.json')}), nameBlob('scenes/pool.json', 'json', encode(POOL_RECIPE), {jsonSchema:registeredJsonSchema('scenes/pool.json')}),
+  const SCENE_BLOBS: NamedBlobType[] = [nameBlob(forestFiles().shell, 'json', encode(CRAG_CAVE_ROWS), { jsonSchema: registeredJsonSchema('world/crag-cave.json') }), nameBlob(forestFiles().interior, 'json', encode(CAVE_INTERIOR), { jsonSchema: registeredJsonSchema('world/cave-interior.json') }), nameBlob('scenes/streams.json', 'json', encode(recipe), {jsonSchema:registeredJsonSchema('scenes/streams.json')}), nameBlob('scenes/pool.json', 'json', encode(POOL_RECIPE), {jsonSchema:registeredJsonSchema('scenes/pool.json')}),
     nameBlob(SPRAY, 'bin', new Uint8Array(Float32Array.from([...matrices, ...spray.seed, ...spray.size]).buffer)),
     ...CABIN_JSON_BLOBS, ...QUEST_RIDE_BLOBS,
     nameBlob(sceneModelsFile(), 'json', encode(SCENE_MODELS), { jsonSchema: registeredJsonSchema('models/world-scenes.json') }),

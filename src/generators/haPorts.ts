@@ -44,10 +44,17 @@
 //   `held/loadout` go (HA14, heldItems.ts). Needs format 0.118 and an engine whose held readers take the rows.
 // - `names` (lane gaps-2, off; one switch with ha22-2's `names`): the rain presentation and the weather observations ship under format 0.117's folder
 //   families (`world/rains/<id>`, `world/weather-observations/<id>`), and the forest weather row's `files` names them (HA9).
+// - `folders` (lane ha12-2, off): the forest page, its building sites and the cave's two files ship under the format's
+//   folder families (`world/biome-pages/<id>`, `world/building-sites/<id>`, `world/interior-shells/<id>`,
+//   `world/interiors/<id>`); the plan row's `file` and `cave.file`, the page's `buildings.sites` and the cave interior's
+//   `file` name them (HA12). Needs those folders (format 0.117 or 0.118, lane ha12-2).
+// - `scenes` (lane ha12-3, off): the client plan writes the generic `world.scene-page` row in place of
+//   `world.forest-page`, its `cave` named `interior`; the page and its files are unchanged (HA12). Needs format 0.118
+//   (the row) and an engine that installs it (lane ha12-3).
 export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm' | 'creatures'
-  | 'names' | 'elites' | 'items';
+  | 'names' | 'elites' | 'items' | 'folders' | 'scenes';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm', 'elites', 'items'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm', 'elites', 'items', 'folders', 'scenes'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
 // pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` joins them on engine
 // 0.1.145 (lane floor-play, engine ec7fa940f): a forest page with no ground now tiles the celled floor placements, which
@@ -56,7 +63,7 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // `boss` (lane pine-boss-2) waited for format 0.115 and the engine's ground brain; lane pine-ship turns it on with
 // sdk 0.10.14 (format 0.115, engine 0.1.148). `quests` (lane pine-ship) waits for an sdk on format 0.116,
 // `items` (lane ha14-3) for one on format 0.118.
-const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests' && port !== 'questWasm' && port !== 'elites' && port !== 'items'));
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests' && port !== 'questWasm' && port !== 'elites' && port !== 'items' && port !== 'folders' && port !== 'scenes'));
 /** Every switch a proof build may name: the ports in ON and those still off. */
 const KNOWN: readonly HaPort[] = [...PORTS, 'creatures', 'names'];
 
@@ -90,4 +97,27 @@ export function weatherObservationsFile(): string {
 /** The forest weather row's `files`, naming the two files where `names` puts them (key order kept). */
 export function forestWeatherFiles<Files extends { readonly observations: string; readonly rain: string }>(files: Files): Files {
   return { ...files, observations: weatherObservationsFile(), rain: rainFile() };
+}
+
+/** HOST-AUDIT HA12 (switch `folders`, lane ha12-2): the forest page's file, its building sites, the cave's shell and its
+ *  interior, each under its format folder with `folders` on. */
+export function forestFiles(): { page: string; sites: string; shell: string; interior: string } {
+  return haPort('folders')
+    ? { page: 'world/biome-pages/pine-hollow.json', sites: 'world/building-sites/pine-hollow.json', shell: 'world/interior-shells/pine-hollow.json', interior: 'world/interiors/pine-hollow.json' }
+    : { page: 'world/forest-page.json', sites: 'world/building-sites.json', shell: 'world/crag-cave.json', interior: 'world/cave-interior.json' };
+}
+/** The client plan's forest page row naming its two files where `folders` puts them (key order kept; the row itself off). */
+export function folderPlanRow<Row extends { readonly kind: string }>(row: Row): Row {
+  if (!haPort('folders') || row.kind !== 'world.forest-page' || !('file' in row)) return row;
+  const files = forestFiles();
+  const cave = 'cave' in row && typeof row.cave === 'object' && row.cave !== null ? { cave: { ...row.cave, file: files.interior } } : {};
+  return { ...row, file: files.page, ...cave };
+}
+/** HOST-AUDIT HA12 (switch `scenes`, lane ha12-3): the forest page row as the generic scene-page row, its cave as its
+ *  `interior` (key order kept: kind, file, interior). */
+export function scenePlanRow<Row extends { readonly kind: string }>(row: Row): Row {
+  if (!haPort('scenes') || row.kind !== 'world.forest-page') return row;
+  const { kind: _kind, cave, ...rest } = row as Row & { cave?: unknown };
+  // the row's own shape moves to its successor kind; Row stays the plan row type the caller spreads into the plan
+  return { kind: 'world.scene-page', ...rest, ...(cave === undefined ? {} : { interior: cave }) } as unknown as Row;
 }

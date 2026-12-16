@@ -196,6 +196,45 @@ test('names (HA9, lane gaps-2): off keeps the rain and observation files; on mov
     expect([ports.rainFile(), ports.weatherObservationsFile()]).toEqual(['world/rains/pine-hollow.json', 'world/weather-observations/pine-hollow.json']);
     expect(ports.forestWeatherFiles({ observations: 'world/weather-observations.json', rain: 'world/rain.json', program: 'world/weather.json' }))
       .toEqual({ observations: 'world/weather-observations/pine-hollow.json', rain: 'world/rains/pine-hollow.json', program: 'world/weather.json' });
+});
+
+test('folders (HA12, lane ha12-2): off keeps the biome page, sites and cave files; on moves them to their folders', async () => {
+  const ports = await import('../src/generators/haPorts');
+  const saved = process.env['WS_HA_PORTS'];
+  const row = { kind: 'world.forest-page', file: 'world/forest-page.json', cave: { file: 'world/cave-interior.json', cap: 1 }, rest: 2 };
+  try {
+    delete process.env['WS_HA_PORTS'];
+    expect(haPort('folders'), 'folders waits for its format folders').toBe(false);
+    expect(ports.forestFiles()).toEqual({ page: 'world/forest-page.json', sites: 'world/building-sites.json', shell: 'world/crag-cave.json', interior: 'world/cave-interior.json' });
+    expect(ports.folderPlanRow(row)).toBe(row);
+    process.env['WS_HA_PORTS'] = 'folders';
+    expect(ports.forestFiles()).toEqual({ page: 'world/biome-pages/pine-hollow.json', sites: 'world/building-sites/pine-hollow.json',
+      shell: 'world/interior-shells/pine-hollow.json', interior: 'world/interiors/pine-hollow.json' });
+    const moved = ports.folderPlanRow(row);
+    expect(JSON.stringify(moved)).toBe(JSON.stringify({ kind: 'world.forest-page', file: 'world/biome-pages/pine-hollow.json',
+      cave: { file: 'world/interiors/pine-hollow.json', cap: 1 }, rest: 2 }));
+    expect(ports.folderPlanRow({ kind: 'world.sets', file: 'x' })).toEqual({ kind: 'world.sets', file: 'x' });
+  } finally {
+    if (saved === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = saved;
+  }
+});
+
+test('scenes (HA12, lane ha12-3): off keeps the forest-page row; on writes the generic scene-page row, its cave as interior', async () => {
+  const ports = await import('../src/generators/haPorts');
+  const saved = process.env['WS_HA_PORTS'];
+  const row = { kind: 'world.forest-page', file: 'world/forest-page.json', cave: { file: 'world/cave-interior.json', cap: 1 } };
+  try {
+    delete process.env['WS_HA_PORTS'];
+    expect(haPort('scenes'), 'scenes waits for format 0.118').toBe(false);
+    expect(ports.scenePlanRow(row)).toBe(row);
+    process.env['WS_HA_PORTS'] = 'scenes';
+    expect(JSON.stringify(ports.scenePlanRow(row))).toBe(JSON.stringify({ kind: 'world.scene-page', file: 'world/forest-page.json',
+      interior: { file: 'world/cave-interior.json', cap: 1 } }));
+    expect(ports.scenePlanRow({ kind: 'world.forest-page', file: 'a.json' })).toEqual({ kind: 'world.scene-page', file: 'a.json' });
+    process.env['WS_HA_PORTS'] = 'scenes,folders';
+    expect(ports.scenePlanRow(ports.folderPlanRow(row))).toEqual({ kind: 'world.scene-page', file: 'world/biome-pages/pine-hollow.json',
+      interior: { file: 'world/interiors/pine-hollow.json', cap: 1 } });
+    expect(ports.scenePlanRow({ kind: 'world.sets', file: 'x' })).toEqual({ kind: 'world.sets', file: 'x' });
   } finally {
     if (saved === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = saved;
   }
