@@ -87,3 +87,24 @@ test('boss (HA18, on from format 0.115): the King\'s encounter carries his groun
     expect(pineKingStrikeRows(strikes).strikes).toHaveLength(strikes.length);
   } finally { vi.unstubAllEnvs(); }
 });
+
+test('folders (HA12, lane ha12-2): off keeps the biome page, sites and cave files; on moves them to their folders', async () => {
+  const ports = await import('../src/generators/haPorts');
+  const saved = process.env['WS_HA_PORTS'];
+  const row = { kind: 'world.forest-page', file: 'world/forest-page.json', cave: { file: 'world/cave-interior.json', cap: 1 }, rest: 2 };
+  try {
+    delete process.env['WS_HA_PORTS'];
+    expect(haPort('folders'), 'folders waits for its format folders').toBe(false);
+    expect(ports.forestFiles()).toEqual({ page: 'world/forest-page.json', sites: 'world/building-sites.json', shell: 'world/crag-cave.json', interior: 'world/cave-interior.json' });
+    expect(ports.folderPlanRow(row)).toBe(row);
+    process.env['WS_HA_PORTS'] = 'folders';
+    expect(ports.forestFiles()).toEqual({ page: 'world/biome-pages/pine-hollow.json', sites: 'world/building-sites/pine-hollow.json',
+      shell: 'world/interior-shells/pine-hollow.json', interior: 'world/interiors/pine-hollow.json' });
+    const moved = ports.folderPlanRow(row);
+    expect(JSON.stringify(moved)).toBe(JSON.stringify({ kind: 'world.forest-page', file: 'world/biome-pages/pine-hollow.json',
+      cave: { file: 'world/interiors/pine-hollow.json', cap: 1 }, rest: 2 }));
+    expect(ports.folderPlanRow({ kind: 'world.sets', file: 'x' })).toEqual({ kind: 'world.sets', file: 'x' });
+  } finally {
+    if (saved === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = saved;
+  }
+});

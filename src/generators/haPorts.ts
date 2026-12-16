@@ -25,9 +25,13 @@
 // - `boss`: the Antler King's fight is an in-step encounter brain (HA18): the encounter row carries `brain` and its law
 //   (`behaviour/kingLaw.as`, kingLaw.ts) is a return-scripts module; the engine then stands the ground brain in place of
 //   `boss.ground`. Needs format 0.115 and an engine with the ground brain (sdk 0.10.14).
-export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss';
+// - `folders` (lane ha12-2, off): the forest page, its building sites and the cave's two files ship under the format's
+//   folder families (`world/biome-pages/<id>`, `world/building-sites/<id>`, `world/interior-shells/<id>`,
+//   `world/interiors/<id>`); the plan row's `file` and `cave.file`, the page's `buildings.sites` and the cave interior's
+//   `file` name them (HA12). Needs those folders (format 0.117 or 0.118, lane ha12-2).
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'folders';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'folders'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
 // pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` joins them on engine
 // 0.1.145 (lane floor-play, engine ec7fa940f): a forest page with no ground now tiles the celled floor placements, which
@@ -35,7 +39,7 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // (format 0.113, engine 0.1.146) and went on in lane ship-146, once its proof and the cabin door's one leaf passed.
 // `boss` (lane pine-boss-2) waited for format 0.115 and the engine's ground brain; lane pine-ship turns it on with
 // sdk 0.10.14 (format 0.115, engine 0.1.148).
-const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS);
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'folders'));
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {
@@ -53,4 +57,19 @@ function namedPorts(): string[] {
 /** Refuse a misspelt switch name: a typo would silently build the old row. */
 for (const name of namedPorts()) {
   if (!(PORTS as readonly string[]).includes(name)) throw new Error(`WS_HA_PORTS names no Pine port ${name} (${PORTS.join(', ')})`);
+}
+
+/** HOST-AUDIT HA12 (switch `folders`, lane ha12-2): the forest page's file, its building sites, the cave's shell and its
+ *  interior, each under its format folder with `folders` on. */
+export function forestFiles(): { page: string; sites: string; shell: string; interior: string } {
+  return haPort('folders')
+    ? { page: 'world/biome-pages/pine-hollow.json', sites: 'world/building-sites/pine-hollow.json', shell: 'world/interior-shells/pine-hollow.json', interior: 'world/interiors/pine-hollow.json' }
+    : { page: 'world/forest-page.json', sites: 'world/building-sites.json', shell: 'world/crag-cave.json', interior: 'world/cave-interior.json' };
+}
+/** The client plan's forest page row naming its two files where `folders` puts them (key order kept; the row itself off). */
+export function folderPlanRow<Row extends { readonly kind: string }>(row: Row): Row {
+  if (!haPort('folders') || row.kind !== 'world.forest-page' || !('file' in row)) return row;
+  const files = forestFiles();
+  const cave = 'cave' in row && typeof row.cave === 'object' && row.cave !== null ? { cave: { ...row.cave, file: files.interior } } : {};
+  return { ...row, file: files.page, ...cave };
 }

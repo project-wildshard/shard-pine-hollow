@@ -15,7 +15,7 @@ import { pineLookMaterials } from './lookMaterials';
 import { wholePartitionFiles } from '@wildshard/sdk/bake/wholePartition';
 import { perSources, type PineSources } from './pineSources';
 import { HAMLET } from './layout';
-import { haPort } from './haPorts';
+import { forestFiles, haPort } from './haPorts';
 
 type ForestPageRowsType = ReturnType<typeof forestPageRows>;
 
@@ -50,7 +50,7 @@ export const forestPage: (sources: PineSources) => Promise<ForestPage> = perSour
       far: 'pine.undergrowthFar', shadow: 'pine.undergrowthShadows', cells: { size: 32, pad: 2.5, extraFar: 2 } } }),
     buildings: { id: 'pine.cabins', root: 'cabins.root', shells: 'cabins.shells', life: CABIN_LIFE,
       late: { at: [HAMLET.x, HAMLET.z], materials: ['cabin.pit.0', 'cabin.lantern.0', 'cabin.lantern.1', 'timber.door'] },
-      shared: 'pine.sharedCabinLights', shadow: 'pine.cabinDetailShadows', sites: 'world/building-sites.json',
+      shared: 'pine.sharedCabinLights', shadow: 'pine.cabinDetailShadows', sites: forestFiles().sites,
       variants: ['phone', 'desktop'].flatMap(tier => [false, true].flatMap(shadow => [false, true].map(shared => {
         const variant = { tier, shadow, shared };
         return Object.assign(variant, reference(`scenes/cabins/living/${tier}-${String(shadow)}-${String(shared)}.json`));
@@ -67,6 +67,6 @@ export const forestPage: (sources: PineSources) => Promise<ForestPage> = perSour
       ...(['phone', 'desktop'] as const).flatMap(tier => ['crag-cliff', 'crag-boulder', 'scree'].map((kind): { place: string; tier: string } | { object: string; tier: string } => ({ place: `crags.${tier}.${kind}`, tier }))
         .concat([{ object: `crags.${tier}`, tier }]))],
   });
-  const FOREST_PAGE_BLOB: NamedBlobType = nameBlob('world/forest-page.json', 'json', new TextEncoder().encode(JSON.stringify(FOREST_PAGE)), { jsonSchema: registeredJsonSchema('world/forest-page.json') });
+  const FOREST_PAGE_BLOB: NamedBlobType = nameBlob(forestFiles().page, 'json', new TextEncoder().encode(JSON.stringify(FOREST_PAGE)), { jsonSchema: registeredJsonSchema('world/forest-page.json') });
   return { FOREST_PAGE, FOREST_PAGE_BLOB };
 });

@@ -13,6 +13,7 @@ import { HEARTH_LOOKS } from './hearthLook';
 import { cabinLiving, cabinSites } from './cabinLivingContribution';
 import { perSources, type PineSources } from './pineSources';
 import { HAMLET } from './layout';
+import { forestFiles } from './haPorts';
 
 const cabinPacking = new WeakMap<PineSources, typeof nameCompactBlobs>();
 /** The owning build may lend an exact packer; standalone source bakes keep
@@ -97,7 +98,7 @@ export const cabinScene: (sources: PineSources) => Promise<CabinScene> = perSour
   const cabins = pineCabins(sources).rows;
   const authored = timberWorld(sources);
   const CABIN_PLACEMENTS: ReturnType<typeof parseWorldScenePlacement>[] = [];
-  const CABIN_JSON_BLOBS: ReturnType<typeof nameBlob>[] = [...living.CABIN_LIVING_BLOBS, nameBlob('world/building-sites.json', 'json', new TextEncoder().encode(JSON.stringify(cabinSites(sources))), { jsonSchema: registeredJsonSchema('world/building-sites.json') })];
+  const CABIN_JSON_BLOBS: ReturnType<typeof nameBlob>[] = [...living.CABIN_LIVING_BLOBS, nameBlob(forestFiles().sites, 'json', new TextEncoder().encode(JSON.stringify(cabinSites(sources))), { jsonSchema: registeredJsonSchema('world/building-sites.json') })];
   const graphs: { name: string; row: WorldSceneWeld }[] = [];
   const encode = (file: string, row: WorldSceneWeld) => ({ name: file, row });
   for (const world of metadata.worlds) {
