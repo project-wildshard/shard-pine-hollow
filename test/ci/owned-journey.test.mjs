@@ -18,6 +18,9 @@ const { loadRapier } = await import('@wildshard/sdk/headless/physics/rapier');
 const { manifestFolders, builtShardFolders } = await import('@wildshard/sdk/headless/scripts/shard-outputs.mjs');
 import { engineRequire } from '@wildshard/sdk/headless';
 const routes = JSON.parse(readFileSync('test/ci/walk-routes.json', 'utf8'));
+/** The quest table's part rows `quests` adds beside the authored inventory (sorted). */
+const QUEST_TABLE_ROWS = ['contracts', 'deaths', 'directors', 'interactions', 'leads', 'pageInteractions', 'pages', 'readings', 'servers',
+  'serviceActions', 'spawns', 'spots', 'stalls', 'stepRules', 'stories'];
 const products = builtShardFolders(process.cwd(), manifestFolders(process.cwd())).map(row => row.slug).sort();
 assert.ok(products.length);
 assert.deepEqual(readdirSync('out', {withFileTypes:true}).filter(row => row.isDirectory() && !row.name.startsWith('.') && row.name !== 'tars').map(row=>row.name).sort(), products);
@@ -32,7 +35,12 @@ function routeFor(slug, spawn) {
 
 for (const slug of products) test(`${slug}: enters and walks 1800 actual authored-route ticks`, {timeout:9500}, async () => {
   const started = performance.now(), directory = resolve('out', slug), product = await loadHeadlessFolder(directory), shard = product.shardfile;
-  assert.deepEqual(shard.quests,questSource(slug,shard.quests),'The real product must preserve its authored quest inventory');
+  // HOST-AUDIT HA19 (`quests` on, lane f114-zones): the quest table's part rows (questTablePieces.ts, and the spots
+  // shardfile.ts adds) ride beside the authored inventory; every authored key is still the author's, and nothing else
+  // is added.
+  const authored = questSource(slug,shard.quests), table = Object.keys(shard.quests).filter(key => !(key in authored)).sort();
+  assert.deepEqual(table,QUEST_TABLE_ROWS,'The quest table adds only its part rows');
+  assert.deepEqual(Object.fromEntries(Object.entries(shard.quests).filter(([key]) => key in authored)),authored,'The real product must preserve its authored quest inventory');
   const descriptor = outputDescriptor(shard); assert.ok(descriptor);
   const declared = shard.runtime === null && !product.has('sim/runtime-plan');
   const assets = new Map((declared ? descriptor.index.files : serverInputFiles(descriptor.index.files, shard)) // a room's reads, the declared herds' skin rigs too (OF23c)
