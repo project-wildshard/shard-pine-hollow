@@ -13,6 +13,7 @@ import { PINE_LANTERN_PAGE } from './questPageInteractions';
 import { questStepDecision } from './questProgram';
 import { haPort } from './haPorts';
 import { pineQuestServers } from './nativeQuest';
+import clientPlan from '../data/clientPlan.json' with { type: 'json' };
 
 /** The night spawn's table id, which the page's `quest.spawns` row names. */
 export const PINE_SPAWN = 'night';
@@ -67,7 +68,36 @@ export const PAGE_PROGRAMS = { door: 'mill-door', signals: 'lanterns' } as const
 
 /** The quest page's files as quest table rows. */
 export function pinePageRows(page: { readonly id: string }): Record<string, readonly unknown[]> {
-  return { pages: [{ id: page.id, rows: page }], stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }], serviceActions: [{ id: PAGE_ROW, actions: questServiceRows(PINE_QUEST_SERVICES) }],
+  return { pages: [{ id: page.id, rows: page, ...haPort('questWasm') ? { entry: pinePageEntry() } : {} }], stalls: [{ id: PAGE_ROW, stall: TRADER_STALL }], serviceActions: [{ id: PAGE_ROW, actions: questServiceRows(PINE_QUEST_SERVICES) }],
     directors: [{ id: PAGE_ROW, director: CHAPTER_DIRECTOR }], stories: [{ id: PAGE_ROW, story: PAGE_STORY }],
     pageInteractions: [{ id: PAGE_PROGRAMS.signals, page: questPageInteractionRows(PINE_LANTERN_PAGE) }, { id: PAGE_PROGRAMS.door, page: questPageInteractionRows(PINE_MILL_DOOR) }] };
+}
+
+/** HOST-AUDIT HA19 (`quests`): the page's spawn row names the quest table's night spawn, not the runtime file. */
+function tableSpawnRow<Row extends { kind: string }>(row: Row): Row {
+  if (!haPort('quests')) return row;
+  // HOST-AUDIT HA19 (lane ha19-3, 0.117): the composition row names the quest table's page row, not the page file
+  if (row.kind === 'quest.composition') {
+    const { file: _file, ...page } = row as Row & { file?: string; id: string };
+    return { ...page, table: page.id } as unknown as Row;
+  }
+  if (row.kind !== 'quest.spawns') return row;
+  const { source: _source, ...rest } = row as Row & { source?: string };
+  return { ...rest, spawn: PINE_SPAWN } as unknown as Row;
+}
+
+// HOST-AUDIT HA19 (`questWasm`, lane quest-page, format 0.118): the page's `quest.composition` and `quest.spawns` plan
+// rows go, and the page's table row carries what they held as its `entry` (the equipment it lends, the table spawn it
+// draws under its owner id), which the engine installs from with no plan row. Read from the plan rows, so the two agree.
+const ENTRY_KINDS: ReadonlySet<string> = new Set(['quest.composition', 'quest.spawns']);
+interface PagePlanRow { readonly kind: string; readonly id?: string; readonly equipment?: unknown }
+/** The page row's entry: the composition row's equipment and its spawn rows, each drawing the night spawn. */
+function pinePageEntry(): Record<string, unknown> {
+  const rows: readonly PagePlanRow[] = clientPlan.features, page = rows.find(row => row.kind === 'quest.composition');
+  if (page?.equipment === undefined) throw new Error('Pine\'s quest page lends no equipment');
+  return { equipment: page.equipment, spawns: rows.filter(row => row.kind === 'quest.spawns').map(row => ({ id: row.id, spawn: PINE_SPAWN })) };
+}
+/** The client plan's rows as the quest switches write them: the table names (`quests`), then no page rows (`questWasm`). */
+export function pagePlanRows<Row extends { kind: string }>(features: readonly Row[]): Row[] {
+  return features.flatMap(row => haPort('questWasm') && ENTRY_KINDS.has(row.kind) ? [] : [tableSpawnRow(row)]);
 }
