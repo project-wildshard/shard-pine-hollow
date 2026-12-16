@@ -12,7 +12,7 @@ import { safeParse } from 'valibot';
 import { brainFields } from '@wildshard/format/encounterBrain';
 import { EncountersSchema } from '@wildshard/format/encounters';
 import { haPort } from '../src/generators/haPorts';
-import { pineEliteEncounters, pineElitesRowsSource, pineElitesShared } from '../src/generators/pineElites';
+import { pineEliteEncounters, pineEliteFeature, pineElitesRowsSource, pineElitesShared, pineElitesSharedRow, pinePageElites } from '../src/generators/pineElites';
 
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
 /** The engine's fixture `test/fixtures/encounter-brain/scriptElitesFold.as` at c28d4a8a6. */
@@ -28,6 +28,9 @@ afterEach(() => { vi.unstubAllEnvs(); });
 test('elites is off: no elite encounter, the four guests stay', () => {
   expect(haPort('elites')).toBe(false);
   expect(pineEliteEncounters()).toEqual([]);
+  // off: no shared row, and the pages name the elites file
+  expect(pineElitesSharedRow()).toBeUndefined();
+  expect(pinePageElites()).toEqual({ elites: 'actors/elites.json' });
 });
 
 test('the fold\'s law is the engine\'s, byte for byte', () => {
@@ -39,10 +42,21 @@ test.skipIf(!knows118)('on (format 0.118): the rows and brains are the engine\'s
   expect(sha(pineElitesRowsSource())).toBe(ENGINE_ROWS);
   expect(sha(JSON.stringify(pineElitesShared().brains))).toBe(ENGINE_BRAINS);
   const rows = pineEliteEncounters();
-  // each encounter's entity is its fight's id, as the engine's productEliteBrains matches it; the roster ids stand
-  expect(rows.map(row => [row.id, row.entity, row.kind, row.brain.program])).toEqual(['blackpaw', 'ironhide', 'ghost-stag', 'imperial-bull']
+  // each encounter's entity is its fight's id (in the fights' order, lane pine-elites-5), as the engine's productEliteBrains matches it; the roster ids stand
+  expect(rows.map(row => [row.id, row.entity, row.kind, row.brain.program])).toEqual(['ironhide', 'ghost-stag', 'blackpaw', 'imperial-bull']
     .map(id => [`pine.elite.${id}`, id, 'elite', 'pine.elites']));
   expect(rows.every(row => row.brain.elite && row.brain.script.bank === 'guest' && row.brain.views[0] === 'strike')).toBe(true);
   const parsed = safeParse(EncountersSchema, rows);
   expect(parsed.issues?.map(issue => issue.message) ?? []).toEqual([]);
+});
+
+/** Whether Pine's format knows 0.119's elites home (`eliteFeatureOf`). */
+const eliteHome = (await import('@wildshard/format/eliteFeature') as { eliteFeatureOf?: (shard: unknown) => unknown }).eliteFeatureOf;
+
+test.skipIf(eliteHome === undefined)('on (format 0.119, lane pine-elites-5): the encounters and the elites row are actors/elites.json\'s rows', () => {
+  vi.stubEnv('WS_HA_PORTS', 'elites');
+  const { bounds: _bounds, ...file } = pineEliteFeature();
+  expect(eliteHome?.({ elites: pineElitesSharedRow(), encounters: pineEliteEncounters() })).toEqual(JSON.parse(JSON.stringify(file)));
+  // the pages name no elites file: the shard's row is the home
+  expect(pinePageElites()).toEqual({});
 });

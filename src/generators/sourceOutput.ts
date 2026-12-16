@@ -302,12 +302,9 @@ function elitesModule(ctx: ProjectGenerationContext): Promise<ProjectedReturn | 
  *  module is no declared Wasm); each fight's program in actors/elites.json names no module (the zero hash, as a compile
  *  request does): the fight's own brain runs it, and the engine stands no guest for it. */
 async function eliteModules(ctx: ProjectGenerationContext) {
-  if (haPort('elites')) {
-    const fights = ELITE_FEATURE_ROWS.fights.map(fight => ({ ...fight, program: { ...fight.program, script: { ...fight.program.script, module: `blobs/wasm/${'0'.repeat(64)}.wasm` }, bytes: '' } }));
-    const feature = parseEliteFeature({ ...ELITE_FEATURE_ROWS, fights });
-    return { files: emitNamedBlobs([nameBlob('actors/elites.json', 'json', new TextEncoder().encode(encodeCanonicalJson(feature)), { jsonSchema: registeredJsonSchema('actors/elites.json') })]),
-      programs: [] };
-  }
+  // HOST-AUDIT HA18, HA15 (lane pine-elites-5, format 0.119): with `elites` on, no actors/elites.json: the fights' rows ride
+  // their encounters' `elite` pieces and the shard's `elites` row (pineElites.ts)
+  if (haPort('elites')) return { files: emitNamedBlobs([]), programs: [] };
   const compiler = ctx.compileDecisionRows;
   if (compiler === undefined) throw new Error('Pine elites need decision-row compilation');
   const sources = ['common', 'ironhide', 'ghost', 'blackpaw', 'imperial'].map(name => `behaviour/elites/${name}.as`);

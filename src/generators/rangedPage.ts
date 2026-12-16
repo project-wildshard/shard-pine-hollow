@@ -1,6 +1,7 @@
 
 
 
+import { pinePageElites } from './pineElites';
 import debugLap from '../data/perfLap.json' with { type: 'json' };
 import { parseRangedPage, parseForestWeatherObservation, parseRainPresentation } from '@wildshard/sdk/rows';
 import { nameBlob , type NamedBlob as NamedBlobType } from '@wildshard/sdk/blobs';
@@ -30,7 +31,7 @@ export interface RangedPage {
 export const rangedPage: (sources: PineSources) => Promise<RangedPage> = perSources(async (sources: PineSources): Promise<RangedPage> => {
   const { rifle } = pineQuestSites(sources), { CRAG_CAVE_ROWS } = await cragScene(sources);
   const RANGED_PAGE: ReturnType<typeof parseRangedPage> = parseRangedPage({
-    id: 'pine.ranged', forest: 'pine.forest', elites: 'actors/elites.json', combat: 'combat/roaming.json', finishSource: 'held-finishes',
+    id: 'pine.ranged', forest: 'pine.forest', ...pinePageElites(), combat: 'combat/roaming.json', finishSource: 'held-finishes',
     menu: { title: 'Finishes', note: "Everything here trades at Mott's stall", hint: "Trade at Mott's stall", gearHint: 'Tap a weapon to hold it · a finish to wear it', noTrade: 'Mott has no use for it', lines: tradeCatalogue().lines },
     drops: { stream: 'skin-drops', rifleStream: 'cabin-rifle', labels: { 'declared.weapon.lever': 'lever-action', 'declared.weapon.crossbow': 'crossbow' },
       rifle: { at: [rifle.x, rifle.y, rifle.z], label: 'Take the lever-action',

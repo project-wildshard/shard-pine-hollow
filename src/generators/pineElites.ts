@@ -40,6 +40,12 @@ export interface PineEncounterElite {
   readonly def: unknown; readonly kind: string; readonly variant: string;
   readonly observations: readonly { readonly field: string; readonly source: string }[];
   readonly forces: Readonly<Record<string, number>>; readonly defaultForce: number; readonly modes: readonly string[]; readonly mode: string;
+  /** Format 0.119 (lane pine-elites-5): the fight's program (its spawn-script rows, no module) and its save mapping. */
+  readonly program: unknown; readonly legacy: unknown;
+}
+/** The rows the four fights share (format 0.119's shard-level `elites` row; local until Pine's format has 0.119). */
+export interface PineElitesShared {
+  readonly step: string; readonly version: number; readonly streams: unknown; readonly ordinary: unknown; readonly legacy?: unknown; readonly view?: unknown;
 }
 /** An encounter row with an elite brain and its piece. */
 export type PineEliteEncounter = Omit<Shardfile['encounters'][number], 'brain'> & { readonly brain: PineEliteBrain; readonly elite: PineEncounterElite };
@@ -156,21 +162,41 @@ export function pineElitesRow(): PineElitesRow {
   options: { asLineCeiling: 4000, outputCapacity: brains[0]?.shares?.outputCapacity ?? 0 } };
 }
 
-/** The four elite encounters: each fight's law as its brain (sharing `pine.elites`) and its own rows as its `elite`
- *  piece, its entity the fight's id. None with `elites` off. */
+/** The four fights' rows as `actors/elites.json` carried them: each program names no module (the zero hash, as a compile
+ *  request does), since the fight's own brain runs it and the engine stands no guest for it. */
+export function pineEliteFeature(): ReturnType<typeof parseEliteFeature> {
+  const fights = ELITE_FEATURE_ROWS.fights.map(fight => ({ ...fight, program: { ...fight.program, script: { ...fight.program.script, module: `blobs/wasm/${'0'.repeat(64)}.wasm` }, bytes: '' } }));
+  return parseEliteFeature({ ...ELITE_FEATURE_ROWS, fights });
+}
+
+/** The four elite encounters, in the fights' order: each fight's law as its brain (sharing `pine.elites`) and its own rows
+ *  as its `elite` piece (format 0.119: with its program and save mapping), its entity the fight's id. None with `elites` off. */
 export function pineEliteEncounters(): PineEliteEncounter[] {
   if (!haPort('elites')) return [];
-  const { brains } = pineElitesShared(), fights = parseEliteFeature(ELITE_FEATURE_ROWS).fights;
-  return PINE_ELITE_LAWS.map((law, i) => {
-    const fight = fights.find(row => row.def.id === law.id), brain = brains[i];
-    if (fight === undefined || brain === undefined) throw new Error(`No Pine elite fight ${law.id}`);
-    const { def, kind, variant, observations, forces, defaultForce, modes, mode } = fight;
-    if (modes === undefined) throw new Error(`Pine elite ${law.id} names no modes`);
-    return { id: `pine.elite.${law.id}`, entity: def.id, kind: 'elite', panel: null, name: def.name, title: def.epithet, retry: def.name,
+  const { brains } = pineElitesShared();
+  return pineEliteFeature().fights.map(fight => {
+    const at = PINE_ELITE_LAWS.findIndex(law => law.id === fight.def.id), brain = brains[at];
+    if (brain === undefined) throw new Error(`No Pine elite law ${fight.def.id}`);
+    const { def, kind, variant, observations, forces, defaultForce, modes, mode, program, legacy } = fight;
+    if (modes === undefined) throw new Error(`Pine elite ${def.id} names no modes`);
+    return { id: `pine.elite.${def.id}`, entity: def.id, kind: 'elite', panel: null, name: def.name, title: def.epithet, retry: def.name,
       arena: { at: [def.lair.x, 0, def.lair.z], radius: def.leashR }, intro: 0, introShort: 0,
       phases: [{ at: 1, name: 'one', caption: def.signature, speed: 0, stopDistance: 0, turnRate: 0 }],
-      brain, elite: { def, kind, variant, observations, forces, defaultForce, modes, mode } };
+      brain, elite: { def, kind, variant, observations, forces, defaultForce, modes, mode, program, legacy } };
   });
+}
+
+/** The shard-level `elites` row (format 0.119): what the four fights share. None with `elites` off. */
+export function pineElitesSharedRow(): PineElitesShared | undefined {
+  if (!haPort('elites')) return undefined;
+  const { step, version, streams, ordinary, legacy, view } = pineEliteFeature();
+  return { step, version, streams, ordinary, ...(legacy === undefined ? {} : { legacy }), ...(view === undefined ? {} : { view }) };
+}
+
+/** A page's elites file: none with `elites` on (format 0.119 lets a page name none; the shard's `elites` row is the home).
+ *  Typed as Pine's format 0.115 wants it until Pine's format has 0.119. */
+export function pinePageElites(): { readonly elites: string } {
+  return (haPort('elites') ? {} : { elites: 'actors/elites.json' }) as { readonly elites: string };
 }
 
 /** Each elite encounter's respawn post (a shard's every encounter names one, HA29): at its lair, facing north. Only a

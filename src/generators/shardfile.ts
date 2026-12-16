@@ -26,7 +26,7 @@ import { CONTRACT_PROGRAM_SCRIPT } from './contractProgram';
 import type { PineSpeciesDeclaration } from './hullSpecies';
 import { PINE_DECLARED_SPAWNS, PINE_ELITE_SPAWNS, PINE_KING_THRALLS, PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, PINE_SPAWN } from './declaredRoster';
 import { pineKingEncounter, pineKingStrikeRows } from './kingBoss';
-import { pineEliteEncounters } from './pineElites';
+import { pineEliteEncounters, pineElitesSharedRow } from './pineElites';
 import { KING_LAW_PAGES } from './kingLaw';
 import { spawnGroupCamps } from '@wildshard/sdk/hostRows';
 import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
@@ -130,6 +130,8 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   creatures: { ...base.creatures, spawns: camped.spawns, ...population },
   // HOST-AUDIT HA18 (`elites`): the four elite fights' encounters, each with its law's brain and its `elite` piece
   encounters: [pineKingEncounter(), ...pineEliteEncounters() as unknown as Shardfile['encounters']],
+  // HOST-AUDIT HA18, HA15 (`elites`, format 0.119): the rows the four fights share (none with `elites` off)
+  ...(pineElitesSharedRow() === undefined ? {} : { elites: pineElitesSharedRow() } as unknown as Partial<Shardfile>),
   edge: { north: row(PINE_EDGE_HEIGHTS.north), east: row(PINE_EDGE_HEIGHTS.east), south: row(PINE_EDGE_HEIGHTS.south), west: row(PINE_EDGE_HEIGHTS.west) },
   runtime: { kind: 'client-plan', cost: PINE_RUNTIME_COST, binds: ['terrain', 'props', 'quests', 'ledger', 'items', 'spawns', 'state', 'modes', 'movers', 'clientChannels'], spawns: PINE_RUNTIME_SPAWNS },
   clientChannels: [...weatherChannels.clientChannels, ...skyChannels.clientChannels],
