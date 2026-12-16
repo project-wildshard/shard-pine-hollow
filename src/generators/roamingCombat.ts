@@ -1,5 +1,6 @@
 
 
+import { pinePageElites } from './pineElites';
 import { PINE_ELITE_DEFS } from './eliteRoster';
 import { roamingCombatRows as admitRoamingCombat } from '@wildshard/sdk/bossProfiles';
 import { nameBlob , type NamedBlob as NamedBlobType } from '@wildshard/sdk/blobs';
@@ -14,7 +15,7 @@ import presentation from '../data/bossPresentation.json' with { type: 'json' };
 export function roamingCombat(kit: KingKitRows): ReturnType<typeof admitRoamingCombat> {
   return admitRoamingCombat({
   session: { ...session, id: 'pine.combat', god: false }, projection: roamingProjection(kit), presentation,
-  loadout: 'pine.loadout', elites: 'actors/elites.json', persistence: 'quests/persistence.json', score: 'score.pine',
+  loadout: 'pine.loadout', ...pinePageElites(), persistence: 'quests/persistence.json', score: 'score.pine',
   elitePresentation: Object.fromEntries(Object.values(PINE_ELITE_DEFS).map(def => [def.id, {
     prompt: `Take the ${def.drop.skinName} ${def.drop.weapon} skin`, toast: `${def.drop.skinName} ${def.drop.weapon} skin — ${def.drop.blurb}`,
     hum: true, sting: { banner: .8, phase2: 1, kill: 'chunk' },
