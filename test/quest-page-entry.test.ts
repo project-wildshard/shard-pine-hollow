@@ -6,7 +6,7 @@ import { PINE_SPAWN, pagePlanRows, pinePageRows } from '../src/generators/questT
 
 // HOST-AUDIT HA19 (lane quest-page, format 0.118): with `questWasm` on, the page's `quest.composition` and `quest.spawns`
 // plan rows go, and the quest table's page row carries them as its `entry`; the engine installs the page from the row
-// (engine withTablePages). Off, the rows are as before. The engine's own proof (test/quest-page-entry-pine.test.ts)
+// (engine withTablePages). Off, the rows are as before. The engine's own proof (test/quest-page-entry-zone.test.ts)
 // reads the plan rows off and on and the page row this test writes into `WS_QUEST_PAGE_OUT`, and checks the row stands
 // for the very rows the plan dropped.
 const ports = process.env['WS_HA_PORTS'];
@@ -33,5 +33,5 @@ test('quest-page: on, the page row carries the plan rows\' owners and the night 
   const off = pagePlanRows(clientPlan.features);
   switchTo('quests,questWasm');
   mkdirSync(out, { recursive: true });
-  writeFileSync(`${out}/pine-plan.json`, `${JSON.stringify({ off, on, section: { quests: { spawns: [{ id: PINE_SPAWN }], pages: [{ id: PAGE.id, entry: pageRow()['entry'] }] } } }, null, 1)}\n`);
+  writeFileSync(`${out}/zone-plan.json`, `${JSON.stringify({ off, on, section: { quests: { spawns: [{ id: PINE_SPAWN }], pages: [{ id: PAGE.id, entry: pageRow()['entry'] }] } } }, null, 1)}\n`);
 });
