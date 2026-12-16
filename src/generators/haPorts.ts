@@ -56,7 +56,8 @@
 export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm' | 'creatures'
   | 'names' | 'elites' | 'items' | 'folders' | 'scenes';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm', 'elites', 'items', 'folders', 'scenes'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm', 'elites', 'items', 'folders', 'scenes', 'names',
+  'creatures'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
 // pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` joins them on engine
 // 0.1.145 (lane floor-play, engine ec7fa940f): a forest page with no ground now tiles the celled floor placements, which
@@ -65,9 +66,12 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // `boss` (lane pine-boss-2) waited for format 0.115 and the engine's ground brain; lane pine-ship turns it on with
 // sdk 0.10.14 (format 0.115, engine 0.1.148). `quests` (lane pine-ship) waits for an sdk on format 0.116,
 // `items` (lane ha14-3) for one on format 0.118.
-const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests' && port !== 'questWasm' && port !== 'elites' && port !== 'items' && port !== 'folders' && port !== 'scenes'));
+// Lane zone-on (0.118, built ahead on a scratch sdk): `names`, `creatures`, `quests`, `folders`, `scenes` and `items`
+// join them, each proven tick-equal against the build before it (W4-zone-int.md "zone-on"). `questWasm` stays off: a
+// save from a build without it is refused ("Incompatible decision continuation"). `elites` waits for format 0.119.
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'questWasm' && port !== 'elites'));
 /** Every switch a proof build may name: the ports in ON and those still off. */
-const KNOWN: readonly HaPort[] = [...PORTS, 'creatures', 'names'];
+const KNOWN: readonly HaPort[] = PORTS;
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {

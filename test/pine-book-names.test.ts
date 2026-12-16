@@ -10,7 +10,7 @@ test('names on: the model rows are models/world-scenes/world.json', () => {
   expect(sceneModelsFile()).toBe('models/world-scenes/world.json');
 });
 
-test('names off: the shipped fixed name', () => {
+test('names is on (format 0.118): with no switch named, the model rows are in their book folder', () => {
   vi.stubEnv('WS_HA_PORTS', '');
-  expect(sceneModelsFile()).toBe('models/world-scenes.json');
+  expect(sceneModelsFile()).toBe('models/world-scenes/world.json');
 });

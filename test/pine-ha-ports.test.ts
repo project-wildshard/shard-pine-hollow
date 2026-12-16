@@ -12,7 +12,8 @@ import { CROSSBOW, LEVER, LONGBOW, pineItemEquipment } from '../src/generators/e
 
 test('every port is on: floor too, on an engine whose forest page tiles its celled floor placements (0.1.145)', () => {
   expect(process.env['WS_HA_PORTS'] ?? '').toBe('');
-  const ports = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss'] as const;
+  const ports = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'names', 'creatures',
+    'quests', 'folders', 'scenes', 'items'] as const;
   for (const port of ports) expect(haPort(port), port).toBe(true);
   expect(PINE_KING_ENCOUNTER.respawn, 'respawn on: the encounter drops its respawn').toBeUndefined();
 });
@@ -88,13 +89,12 @@ test('boss (HA18, on from format 0.115): the King\'s encounter carries his groun
   } finally { vi.unstubAllEnvs(); }
 });
 
-test('quests (HA19, off until format 0.116): the composition\'s spots are table rows at world/tags points, the old file\'s numbers', async () => {
+test('quests (HA19, on from format 0.118): the composition\'s spots are table rows at world/tags points, the old file\'s numbers', async () => {
   const { vi } = await import('vitest');
   const { pineQuestSpots, QUEST_SPOT_TAG } = await import('../src/generators/questSpots');
   const { pineShelterTags } = await import('../src/generators/treeTags');
   const { pineSpots } = await import('../src/generators/spots');
-  expect(haPort('quests'), 'quests is off on main').toBe(false);
-  expect(pineShelterTags().points?.some(point => point.tags.includes(QUEST_SPOT_TAG))).toBe(false);
+  expect(haPort('quests'), 'quests is on (format 0.118)').toBe(true);
   const { spots, points } = pineQuestSpots(), byId = new Map(points.map(point => [point.id, point]));
   const xyz = (id: string): { x: number; y: number; z: number } => { const [x, y, z] = byId.get(id)?.at ?? []; return { x: x ?? NaN, y: y ?? NaN, z: z ?? NaN }; };
   const radius = (id: string): { radius: number } => ({ radius: byId.get(id)?.radius ?? NaN });
@@ -174,8 +174,8 @@ test('quests (HA19 ha19-3): the quest page files are quest table rows, the files
   expect(row('pages', 'pine.quest-page')['rows']).toEqual({ id: 'pine.quest-page' });
 });
 
-test('creatures (HA15): off until Pine\'s upload; on, the body scheduler says what the roster file\'s bands said', async () => {
-  expect(haPort('creatures'), 'creatures is off: Pine still writes actors/roster.json').toBe(false);
+test('creatures (HA15): on from Pine\'s 0.118 upload; the body scheduler says what the roster file\'s bands said', async () => {
+  expect(haPort('creatures'), 'creatures is on: Pine writes no actors/roster.json').toBe(true);
   const { PINE_NATIVE_HUNT } = await import('../src/generators/nativeHunt');
   const { POPULATION_ROSTER } = await import('../src/generators/population');
   // the roster's `hunt.bands` is what a shard of camps stood from the file (engine nativeAssemblyHosts.ts, population.roster)
@@ -185,13 +185,12 @@ test('creatures (HA15): off until Pine\'s upload; on, the body scheduler says wh
     .toEqual({ states: bands?.states, scripted: bands?.scripted });
 });
 
-test('names (HA9, lane gaps-2): off keeps the rain and observation files; on moves them to their folders', async () => {
+test('names (HA9, lane gaps-2, on from format 0.118): the rain and observation files move them to their folders', async () => {
   const ports = await import('../src/generators/haPorts');
   const saved = process.env['WS_HA_PORTS'];
   try {
     delete process.env['WS_HA_PORTS'];
-    expect(haPort('names'), 'names waits for format 0.117').toBe(false);
-    expect([ports.rainFile(), ports.weatherObservationsFile()]).toEqual(['world/rain.json', 'world/weather-observations.json']);
+    expect(haPort('names'), 'names is on (format 0.118)').toBe(true);
     process.env['WS_HA_PORTS'] = 'names';
     expect([ports.rainFile(), ports.weatherObservationsFile()]).toEqual(['world/rains/pine-hollow.json', 'world/weather-observations/pine-hollow.json']);
     expect(ports.forestWeatherFiles({ observations: 'world/weather-observations.json', rain: 'world/rain.json', program: 'world/weather.json' }))
@@ -201,15 +200,13 @@ test('names (HA9, lane gaps-2): off keeps the rain and observation files; on mov
   }
 });
 
-test('folders (HA12, lane ha12-2): off keeps the biome page, sites and cave files; on moves them to their folders', async () => {
+test('folders (HA12, lane ha12-2, on from format 0.118): the biome page, sites and cave files move them to their folders', async () => {
   const ports = await import('../src/generators/haPorts');
   const saved = process.env['WS_HA_PORTS'];
   const row = { kind: 'world.forest-page', file: 'world/forest-page.json', cave: { file: 'world/cave-interior.json', cap: 1 }, rest: 2 };
   try {
     delete process.env['WS_HA_PORTS'];
-    expect(haPort('folders'), 'folders waits for its format folders').toBe(false);
-    expect(ports.forestFiles()).toEqual({ page: 'world/forest-page.json', sites: 'world/building-sites.json', shell: 'world/crag-cave.json', interior: 'world/cave-interior.json' });
-    expect(ports.folderPlanRow(row)).toBe(row);
+    expect(haPort('folders'), 'folders is on (format 0.118)').toBe(true);
     process.env['WS_HA_PORTS'] = 'folders';
     expect(ports.forestFiles()).toEqual({ page: 'world/biome-pages/pine-hollow.json', sites: 'world/building-sites/pine-hollow.json',
       shell: 'world/interior-shells/pine-hollow.json', interior: 'world/interiors/pine-hollow.json' });
@@ -222,15 +219,13 @@ test('folders (HA12, lane ha12-2): off keeps the biome page, sites and cave file
   }
 });
 
-test('scenes (HA12, lane ha12-3): off keeps the forest-page row; on writes the generic scene-page row, its cave as interior', async () => {
+test('scenes (HA12, lane ha12-3, on from format 0.118): Pine writes the generic scene-page row, its cave as interior', async () => {
   const ports = await import('../src/generators/haPorts');
   const saved = process.env['WS_HA_PORTS'];
   const row = { kind: 'world.forest-page', file: 'world/forest-page.json', cave: { file: 'world/cave-interior.json', cap: 1 } };
   try {
     delete process.env['WS_HA_PORTS'];
-    expect(haPort('scenes'), 'scenes waits for format 0.118').toBe(false);
-    expect(ports.scenePlanRow(row)).toBe(row);
-    process.env['WS_HA_PORTS'] = 'scenes';
+    expect(haPort('scenes'), 'scenes is on (format 0.118)').toBe(true);
     expect(JSON.stringify(ports.scenePlanRow(row))).toBe(JSON.stringify({ kind: 'world.scene-page', file: 'world/forest-page.json',
       interior: { file: 'world/cave-interior.json', cap: 1 } }));
     expect(ports.scenePlanRow({ kind: 'world.forest-page', file: 'a.json' })).toEqual({ kind: 'world.scene-page', file: 'a.json' });
@@ -243,14 +238,12 @@ test('scenes (HA12, lane ha12-3): off keeps the forest-page row; on writes the g
   }
 });
 
-test('folders (HA11, lane ha11-pine): off keeps look/cover-appearance; on ships it as look/appearances/<id>, every row naming it', async () => {
+test('folders (HA11, lane ha11-pine, on from format 0.118): Pine ships look/cover-appearance as look/appearances/<id>, every row naming it', async () => {
   const ports = await import('../src/generators/haPorts');
   const { readFileSync, readdirSync } = await import('node:fs');
   const saved = process.env['WS_HA_PORTS'];
   try {
     delete process.env['WS_HA_PORTS'];
-    expect(ports.appearanceFile()).toBe('look/cover-appearance.json');
-    process.env['WS_HA_PORTS'] = 'folders';
     expect(ports.appearanceFile()).toBe('look/appearances/pine-hollow.json');
   } finally {
     if (saved === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = saved;

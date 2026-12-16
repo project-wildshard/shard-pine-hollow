@@ -13,10 +13,8 @@ async function itemsWith(ports: string): Promise<typeof import('../src/generator
   return (await import('../src/generators/items')).PINE_ITEMS;
 }
 
-test('items off: no row names a held document and the items carry no ranged loadout', async () => {
-  const items = await itemsWith('');
-  expect(items.rows.map(row => row.held)).toEqual([undefined, undefined, undefined]);
-  expect(items.loadout.ranged).toBeUndefined();
+test('items is on (format 0.118): a build that names no switch writes the held rows and the ranged loadout', async () => {
+  expect(await itemsWith('')).toEqual(await itemsWith('items'));
 });
 
 test('items on: the crossbow names its launcher, the lever its firearm, and the loadout rides the items', async () => {

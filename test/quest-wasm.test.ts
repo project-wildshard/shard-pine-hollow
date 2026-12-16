@@ -108,8 +108,8 @@ test('questWasm on: the folded module answers life, contracts and the chain', as
 // HOST-AUDIT HA19 (lane quest-wasm-2): the server owners' rows (reading, board, trade, lead) and the director flag are the
 // quest table's `servers` row with `quests` and `questWasm` on; the policy file keeps the frame. The engine's proof that
 // the table gives the composition the same rows runs on the fixture this writes (engine test/quest-table-server-module.test.ts).
-test('questWasm off, or on without quests: the policy file is every row and the table has no server row', () => {
-  for (const [on, quests] of [[false, false], [false, true], [true, false]] as const) {
+test('questWasm off (quests is in ON from 0.118): the policy file is every row and the table has no server row', () => {
+  for (const [on, quests] of [[false, false], [false, true]] as const) {
     switchOn(on, quests);
     expect(pineQuestPolicy()).toBe(PINE_NATIVE_QUEST);
     expect(pineRuntimeRows({}).servers).toBeUndefined();
