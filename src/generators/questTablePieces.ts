@@ -12,6 +12,7 @@ import { PAGE_STORY } from './pageStory';
 import { PINE_LANTERN_PAGE } from './questPageInteractions';
 import { questStepDecision } from './questProgram';
 import { haPort } from './haPorts';
+import { pineQuestServers } from './nativeQuest';
 
 /** The night spawn's table id, which the page's `quest.spawns` row names. */
 export const PINE_SPAWN = 'night';
@@ -49,7 +50,9 @@ export function pineRuntimeRows(program: unknown): Record<string, readonly unkno
   const { steps, deaths, readings, lead, leadPage, table } = PINE_QUEST_PAYLOAD;
   // HOST-AUDIT HA19 (`questWasm`, format 0.118): the rows' conditions are Pine's own program, folded into life
   return { stepRules: [{ id: RUNTIME_ROW, rules: steps, ...haPort('questWasm') ? { decision: questStepDecision(program) } : {} }], deaths: [{ id: RUNTIME_ROW, rows: deaths }], readings: [{ id: RUNTIME_ROW, ...readings }],
-    leads: [{ id: RUNTIME_ROW, walk: { ...lead, program }, page: leadPage }], interactions: [{ id: RUNTIME_ROW, ...table }] };
+    leads: [{ id: RUNTIME_ROW, walk: { ...lead, program }, page: leadPage }], interactions: [{ id: RUNTIME_ROW, ...table }],
+    // HOST-AUDIT HA19 (`questWasm`, lane quest-wasm-2): the server owners' rows (nativeQuest.ts)
+    ...pineQuestServers().length === 0 ? {} : { servers: pineQuestServers() } };
 }
 
 // HOST-AUDIT HA19 (lane ha19-3, format 0.117): the quest page's named files as quest table rows, one per file, each the

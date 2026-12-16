@@ -10,7 +10,9 @@ import { LIFE_CONTRACTS_SOURCE, lifeContractsAuthored, lifeContractsGuest, lifeC
 import { KING_LIFE_OUTPUTS, kingLifeAuthored, kingLifeGuest, kingLifeWritten } from '../src/generators/kingLife';
 import { pineKingBrain, pineKingLawInputs } from '../src/generators/kingBoss';
 import { QUEST_PROGRAM_SCRIPT, questStepDecision } from '../src/generators/questProgram';
-import { pineRuntimeRows } from '../src/generators/questTablePieces';
+import { pinePageRows, pineRuntimeRows } from '../src/generators/questTablePieces';
+import { PINE_NATIVE_QUEST, pineQuestPolicy, pineQuestServers } from '../src/generators/nativeQuest';
+import directorDeclaration from '../src/data/director.json' with { type: 'json' };
 import steps from '../src/data/questSteps.json' with { type: 'json' };
 
 // HOST-AUDIT HA19 (lane quest-wasm): Pine's quest chain (`quest.as`) folds into the life module with `questWasm` on. Off,
@@ -35,7 +37,7 @@ const compile = async (): Promise<Built> => {
     { asLineCeiling: 2130, outputCapacity: KING_LIFE_OUTPUTS });
 };
 const ports = process.env['WS_HA_PORTS'];
-const switchOn = (on: boolean): void => { process.env['WS_HA_PORTS'] = on ? 'questWasm' : ''; };
+const switchOn = (on: boolean, quests = false): void => { process.env['WS_HA_PORTS'] = on ? quests ? 'quests,questWasm' : 'questWasm' : quests ? 'quests' : ''; };
 beforeEach(() => { switchOn(false); });
 afterEach(() => { if (ports === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = ports; });
 
@@ -97,3 +99,25 @@ test('questWasm on: the folded module answers life, contracts and the chain', as
   }
   for (const owner of owners) owner.dispose();
 }, 300_000);
+
+// HOST-AUDIT HA19 (lane quest-wasm-2): the server owners' rows (reading, board, trade, lead) and the director flag are the
+// quest table's `servers` row with `quests` and `questWasm` on; the policy file keeps the frame. The engine's proof that
+// the table gives the composition the same rows runs on the fixture this writes (engine test/quest-table-server-module.test.ts).
+test('questWasm off, or on without quests: the policy file is every row and the table has no server row', () => {
+  for (const [on, quests] of [[false, false], [false, true], [true, false]] as const) {
+    switchOn(on, quests);
+    expect(pineQuestPolicy()).toBe(PINE_NATIVE_QUEST);
+    expect(pineRuntimeRows({}).servers).toBeUndefined();
+  }
+});
+
+test('questWasm on with quests: the server row carries the owners, the policy file the frame', () => {
+  switchOn(true, true);
+  const policy = pineQuestPolicy(), servers = pineQuestServers();
+  expect(pineRuntimeRows({}).servers).toEqual(servers);
+  for (const part of ['reading', 'board', 'trade', 'lead', 'chapter']) expect(policy, part).not.toHaveProperty(part);
+  expect(servers).toEqual([{ id: 'pine', reading: PINE_NATIVE_QUEST.reading, board: PINE_NATIVE_QUEST.board, trade: PINE_NATIVE_QUEST.trade, lead: PINE_NATIVE_QUEST.lead, director: true }]);
+  const out = process.env['WS_QUEST_WASM_OUT'];
+  if (out !== undefined) writeFileSync(`${out}/zone-server.json`, `${JSON.stringify({ rows: PINE_NATIVE_QUEST, policy, servers,
+    directors: pinePageRows({ id: 'page' })['directors'], declaration: directorDeclaration })}\n`);
+});

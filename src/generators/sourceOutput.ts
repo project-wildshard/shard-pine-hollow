@@ -85,7 +85,7 @@ import manifest from '../manifest.json' with { type: 'json' };
 import publicInputs from '../data/publicInputs.json' with { type: 'json' };
 import type { ProjectGenerationContext } from '@wildshard/sdk/projectGeneration';
 import { cachedTreeRest, cachedCompactShapes } from './phoneGeometryCache';
-import { PINE_NATIVE_QUEST } from './nativeQuest';
+import { pineQuestPolicy } from './nativeQuest';
 import { POPULATION_ENVIRONMENT } from './populationEnvironment';
 import { pineViewPrograms, viewClientPlan } from './viewPrograms';
 import { PAGE_LIFE_VIEWS, QUEST_VIEWS_WIRED } from './viewSwitches';
@@ -357,7 +357,7 @@ const PINE_SERVER_WORLD = { version: 1, ...PINE_WORLD };
 /** The server-class files: named in `admission.server`, never in the client's files, packs or Shardfile. */
 function serverFiles(sources: PineSources): ServerBlob[] {
   // FORMAT-PRUNE FP21: no plan file; the world's settings are the server/world section (PINE_SERVER_WORLD)
-  const rows = new Map<string, unknown>([['server/quest-policy.json', PINE_NATIVE_QUEST], ['server/habitat.json', POPULATION_ENVIRONMENT]]);
+  const rows = new Map<string, unknown>([['server/quest-policy.json', pineQuestPolicy()], ['server/habitat.json', POPULATION_ENVIRONMENT]]);
   const binary = new Map([['server/terrain.bin', sources.bytes(TERRAIN_SOURCE)], ['server/navmesh.bin', sources.bytes(NAVMESH_SOURCE)]]);
   return [...[...rows].map(([name, value]) => serverBlob(name, { schema: NATIVE_ASSEMBLY_DATA_SCHEMA, value })), ...[...binary].map(([name, bytes]) => serverBlob(name, { bytes }))];
 }
