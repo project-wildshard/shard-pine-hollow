@@ -12,6 +12,7 @@ import { hashImmutableBytes } from '@wildshard/sdk/immutable';
 import { readPineSources } from '../src/generators/programSources';
 import { forestPageRows, worldSceneRows } from '@wildshard/sdk/worldScenes';
 import { outputPlatformPayloads } from '@wildshard/sdk/outputProduct';
+import { forestFiles } from '../src/generators/haPorts';
 
 // the program's sources (GR8 G37: the timber world is baked in the program, so no disk file holds it)
 // SA24: src/generators/scriptSources.mjs still climbs to src/static/ from src/shards/pine-hollow/ and waits for the next
@@ -23,7 +24,7 @@ const output = await staticOutput(sources, readImagePixels);
 
 test('native cabin carriers retain every authored material and life value and reject malformed rows', () => {
   expect(Object.hasOwn(output, 'custom')).toBe(false);
-  const file = output.namedFiles.find(row => row.name === 'world/forest-page.json');
+  const file = output.namedFiles.find(row => row.name === forestFiles().page);
   const bytes = file === undefined ? undefined : output.assets.get(file.hash);
   if (bytes === undefined) throw new Error('Missing defining forest page');
   const page = forestPageRows(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
