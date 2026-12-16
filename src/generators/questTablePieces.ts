@@ -12,7 +12,7 @@ import { PAGE_STORY } from './pageStory';
 import { PINE_LANTERN_PAGE } from './questPageInteractions';
 import { questStepDecision } from './questProgram';
 import { haPort } from './haPorts';
-import { pineQuestServers } from './nativeQuest';
+import { pineQuestServers, questServed, type PineViewSecret } from './nativeQuest';
 import clientPlan from '../data/clientPlan.json' with { type: 'json' };
 
 /** The night spawn's table id, which the page's `quest.spawns` row names. */
@@ -46,14 +46,24 @@ export const TABLE_RUNTIME = {
   lead: { section: 'quests/quests', path: ['quests', 'leads', '0'] },
 } as const;
 
+/** FORMAT-PRUNE FP16 (ONE-FORMAT OF17b3): the quest family's row, as the `server/quest` section holds it; the engine stands
+ *  it after the plan's hosts, where the plan stood it. HOST-AUDIT HA19 (`questWasm`, lane quest-wasm-3, format 0.118): no
+ *  section when the quest table serves the quest, its `servers` row carrying the frame (the engine stands the row). */
+export function pineQuestSection(): { readonly version: 1; readonly hosts: readonly Record<string, unknown>[] } | undefined {
+  if (questServed()) return undefined;
+  return { version: 1, hosts: [
+    { host: 'quest.composition', rows: { file: 'server/quest-policy.json' }, ...(haPort('quests') ? { spots: { section: 'quests/quests', path: ['quests', 'spots'] }, placed: true } : { spots: { file: 'quests/native-spots.json' } }), counters: { file: 'quests/achievements.json' },
+      ...(haPort('quests') ? TABLE_RUNTIME : { document: { file: 'quests/runtime.json' } }), contracts: haPort('quests') ? TABLE_CONTRACTS : { file: 'quests/contracts.json' }, barter: true, director: true }] };
+}
+
 /** The runtime parts as quest table rows; the lead walks the compiled life program, as the runtime file's did. */
-export function pineRuntimeRows(program: unknown): Record<string, readonly unknown[]> {
+export function pineRuntimeRows(program: unknown, secret?: PineViewSecret): Record<string, readonly unknown[]> {
   const { steps, deaths, readings, lead, leadPage, table } = PINE_QUEST_PAYLOAD;
   // HOST-AUDIT HA19 (`questWasm`, format 0.118): the rows' conditions are Pine's own program, folded into life
   return { stepRules: [{ id: RUNTIME_ROW, rules: steps, ...haPort('questWasm') ? { decision: questStepDecision(program) } : {} }], deaths: [{ id: RUNTIME_ROW, rows: deaths }], readings: [{ id: RUNTIME_ROW, ...readings }],
     leads: [{ id: RUNTIME_ROW, walk: { ...lead, program }, page: leadPage }], interactions: [{ id: RUNTIME_ROW, ...table }],
     // HOST-AUDIT HA19 (`questWasm`, lane quest-wasm-2): the server owners' rows (nativeQuest.ts)
-    ...pineQuestServers().length === 0 ? {} : { servers: pineQuestServers() } };
+    ...pineQuestServers(program, secret).length === 0 ? {} : { servers: pineQuestServers(program, secret) } };
 }
 
 // HOST-AUDIT HA19 (lane ha19-3, format 0.117): the quest page's named files as quest table rows, one per file, each the

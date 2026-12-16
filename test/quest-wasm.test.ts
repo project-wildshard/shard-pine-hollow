@@ -10,10 +10,13 @@ import { LIFE_CONTRACTS_SOURCE, lifeContractsAuthored, lifeContractsGuest, lifeC
 import { KING_LIFE_OUTPUTS, kingLifeAuthored, kingLifeGuest, kingLifeWritten } from '../src/generators/kingLife';
 import { pineKingBrain, pineKingLawInputs } from '../src/generators/kingBoss';
 import { QUEST_PROGRAM_SCRIPT, questStepDecision } from '../src/generators/questProgram';
-import { pinePageRows, pineRuntimeRows } from '../src/generators/questTablePieces';
+import { pinePageRows, pineQuestSection, pineRuntimeRows } from '../src/generators/questTablePieces';
 import { PINE_NATIVE_QUEST, pineQuestPolicy, pineQuestServers } from '../src/generators/nativeQuest';
 import directorDeclaration from '../src/data/director.json' with { type: 'json' };
 import steps from '../src/data/questSteps.json' with { type: 'json' };
+
+/** The shipping life module's program, compiled by the fold test, for the server row's secret (lane quest-wasm-3). */
+let compiled: unknown;
 
 // HOST-AUDIT HA19 (lane quest-wasm): Pine's quest chain (`quest.as`) folds into the life module with `questWasm` on. Off,
 // nothing changes. On, the folded module answers every life and contract signal as the unfolded one does, and each step
@@ -63,6 +66,7 @@ test('questWasm on: the folded module answers life, contracts and the chain', as
   const off = await compile();
   switchOn(true);
   const on = await compile(), merged = kingLifeGuest(lifeContractsGuest(), pineKingBrain());
+  compiled = on.program;
   const owners: Scope[] = [];
   const fresh = (built: Built): ReturnProgram => { const owner = new Scope(`pine.quest-wasm.${String(owners.length)}`); owners.push(owner); return page(built, owner); };
   const programs = { off: fresh(off), on: fresh(on) };
@@ -111,13 +115,25 @@ test('questWasm off, or on without quests: the policy file is every row and the 
   }
 });
 
-test('questWasm on with quests: the server row carries the owners, the policy file the frame', () => {
+test('questWasm on with quests: the server row carries the owners, the frame and the secret; no section, no rows file', () => {
+  switchOn(false, true);
+  const section = pineQuestSection();
   switchOn(true, true);
-  const policy = pineQuestPolicy(), servers = pineQuestServers();
-  expect(pineRuntimeRows({}).servers).toEqual(servers);
+  // the views' secret as forestStory.ts authors it (its hollow log's place needs the built sources; the mapping is the proof)
+  const policy = pineQuestPolicy(), secret = { projection: 'secret', mid: [12.5, 3.25, -40.75] as const, floorY: 2.5 };
+  const program = compiled ?? { program: 'life' }, servers = pineQuestServers(program, secret);
+  expect(pineRuntimeRows(program, secret).servers).toEqual(servers);
   for (const part of ['reading', 'board', 'trade', 'lead', 'chapter']) expect(policy, part).not.toHaveProperty(part);
-  expect(servers).toEqual([{ id: 'pine', reading: PINE_NATIVE_QUEST.reading, board: PINE_NATIVE_QUEST.board, trade: PINE_NATIVE_QUEST.trade, lead: PINE_NATIVE_QUEST.lead, director: true }]);
+  expect(servers).toEqual([{ id: 'pine', reading: PINE_NATIVE_QUEST.reading, board: PINE_NATIVE_QUEST.board, trade: PINE_NATIVE_QUEST.trade, lead: PINE_NATIVE_QUEST.lead, director: true,
+    frame: policy, secret: { story: 'pine', signal: secret.projection, at: secret.mid, floorY: secret.floorY, program } }]);
+  expect(pineQuestSection()).toBeUndefined();
+  expect(section?.hosts[0]).toMatchObject({ host: 'quest.composition', rows: { file: 'server/quest-policy.json' } });
   const out = process.env['WS_QUEST_WASM_OUT'];
+  const pages = pinePageRows({ id: 'page' }), runtime = pineRuntimeRows(program, secret);
+  // the table's rows by member (the engine's host reads which it has), the old section row, and what the page's views read
+  if (out !== undefined && compiled === undefined) throw new Error('The fixture needs the compiled life program: run the whole file');
   if (out !== undefined) writeFileSync(`${out}/zone-server.json`, `${JSON.stringify({ rows: PINE_NATIVE_QUEST, policy, servers,
-    directors: pinePageRows({ id: 'page' })['directors'], declaration: directorDeclaration })}\n`);
+    directors: pages['directors'], declaration: directorDeclaration, section,
+    members: ['spawns', 'contracts', 'spots', ...Object.keys(runtime), ...Object.keys(pages)], stories: pages['stories'],
+    views: { secret: { projection: secret.projection, mid: secret.mid, floorY: secret.floorY } }, chapter: { program } })}\n`);
 });

@@ -24,7 +24,7 @@ import { achievementCounterRows, coverAppearanceRows, nativeQuestServiceSpotRows
 import strings from '../data/strings.json' with { type: 'json' };
 import clientPlan from '../data/clientPlan.json' with { type: 'json' };
 import { haPort } from './haPorts';
-import { TABLE_CONTRACTS, pagePlanRows, TABLE_RUNTIME, pineContractBoard, pinePageRows, pineRuntimeRows, pineTableSpawn } from './questTablePieces';
+import { pagePlanRows, pineContractBoard, pinePageRows, pineQuestSection, pineRuntimeRows, pineTableSpawn } from './questTablePieces';
 import { pineKingBrain, pineKingLawInputs } from './kingBoss';
 import { KING_LIFE_OUTPUTS, kingLifeAuthored, kingLifeGuest, kingLifeWritten } from './kingLife';
 import { pineDayRows } from './skyDays';
@@ -128,11 +128,6 @@ const heldEquipment = { ...heldTuning,
 };
 
 /** Pine's output before the program's producers add theirs (`prepareOutput`). */
-/** FORMAT-PRUNE FP16 (ONE-FORMAT OF17b3): the quest family's row, as the `server/quest` section holds it; the engine stands
- *  it after the plan's hosts, where the plan stood it. */
-const QUEST_SERVER = { version: 1, hosts: [
-  { host: 'quest.composition', rows: { file: 'server/quest-policy.json' }, ...(haPort('quests') ? { spots: { section: 'quests/quests', path: ['quests', 'spots'] }, placed: true } : { spots: { file: 'quests/native-spots.json' } }), counters: { file: 'quests/achievements.json' },
-    ...(haPort('quests') ? TABLE_RUNTIME : { document: { file: 'quests/runtime.json' } }), contracts: haPort('quests') ? TABLE_CONTRACTS : { file: 'quests/contracts.json' }, barter: true, director: true }] } as const;
 /** FORMAT-PRUNE FP16c: the Antler King's ground fight, as the `server/boss` section holds it. */
 const BOSS_SERVER = { version: 1, hosts: [
   { host: 'boss.ground', encounter: { file: 'combat/roaming.json', path: ['projection', 'encounter'] },
@@ -170,7 +165,7 @@ nameBlob('look/cover-appearance.json','json',new TextEncoder().encode(encodeCano
   nameBlob('quests/achievements.json', 'json', new TextEncoder().encode(encodeCanonicalJson(achievementCounterRows(counterRows))), { jsonSchema: registeredJsonSchema('quests/achievements.json') }),
   ...(haPort('quests') ? [] : [nameBlob('quests/mill-door.json', 'json', new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_MILL_DOOR))), { jsonSchema: registeredJsonSchema('quests/mill-door.json') })]),
 ...(haPort('quests')?[]:[nameBlob('quests/lanterns.json','json',new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_LANTERN_PAGE))),{jsonSchema:registeredJsonSchema('quests/lanterns.json')})]),...(haPort('floor')?[]:[nameBlob('world/floor.json','json',new TextEncoder().encode(JSON.stringify(parseFloorRows(pineFloorLayout(sources)), (key: string, value: unknown) => key === 'matrix' ? undefined : typeof value === 'number' ? Math.round(value * 1e5) / 1e5 : value)), floorSchema())])]);
-  const PLATFORM_ROWS = new Map<PlatformSectionName, unknown>([['explore/catalogue', EXPLORER_CATALOGUE], ...(TREE_TAGS_WIRED ? [['world/tags', pineShelterTags()] as [PlatformSectionName, unknown]] : []),...(haPort('collision') ? [[NATIVE_COLLISION, pineNativeCollision()] as [PlatformSectionName, unknown]] : [['world/physics', pineWorldPhysics()] as [PlatformSectionName, unknown]]),['world/trees', TREE_SET], ...(haPort('respawn') ? [['world/waypoints', PINE_WAYPOINTS] as [PlatformSectionName, unknown]] : []),...(haPort('sky') ? [] : [['look/keyed-sky', keyedSky] as [PlatformSectionName, unknown]]), ['client/plan', { ...clientPlan, features: [...pagePlanRows(clientPlan.features.filter(keptPlanRow)), { kind: 'audio.cues', id: 'roaming', stage: 'world', clock: 'owner', rows: NATIVE_VIEW.KING_CUES }, { kind: 'world.sets', rows: PLACE_SETS.map(({ id, place, name, x, z, r }) => ({ id, place, name, x, z, r, file: 'declared forest page', pois: [] })) }] }], ['ui/strings', strings], ['world/scenes', WORLD_SCENES], ['held/finishes', HELD_FINISHES], ['held/gear', HELD_GEAR], ['held/loadout', viewSoundLoadout(heldLoadout)], ['held/equipment', heldEquipment], ['server/quest', QUEST_SERVER], ['server/boss', BOSS_SERVER], ['sim/scripts', SHELTER_ROWS_WIRED ? [...KING_DECISION, shelterDecisionRow()] : KING_DECISION], ['actors/moves', KING_MOVES], ['actors/strikes', [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)]]]);
+  const PLATFORM_ROWS = new Map<PlatformSectionName, unknown>([['explore/catalogue', EXPLORER_CATALOGUE], ...(TREE_TAGS_WIRED ? [['world/tags', pineShelterTags()] as [PlatformSectionName, unknown]] : []),...(haPort('collision') ? [[NATIVE_COLLISION, pineNativeCollision()] as [PlatformSectionName, unknown]] : [['world/physics', pineWorldPhysics()] as [PlatformSectionName, unknown]]),['world/trees', TREE_SET], ...(haPort('respawn') ? [['world/waypoints', PINE_WAYPOINTS] as [PlatformSectionName, unknown]] : []),...(haPort('sky') ? [] : [['look/keyed-sky', keyedSky] as [PlatformSectionName, unknown]]), ['client/plan', { ...clientPlan, features: [...pagePlanRows(clientPlan.features.filter(keptPlanRow)), { kind: 'audio.cues', id: 'roaming', stage: 'world', clock: 'owner', rows: NATIVE_VIEW.KING_CUES }, { kind: 'world.sets', rows: PLACE_SETS.map(({ id, place, name, x, z, r }) => ({ id, place, name, x, z, r, file: 'declared forest page', pois: [] })) }] }], ['ui/strings', strings], ['world/scenes', WORLD_SCENES], ['held/finishes', HELD_FINISHES], ['held/gear', HELD_GEAR], ['held/loadout', viewSoundLoadout(heldLoadout)], ['held/equipment', heldEquipment], ...(pineQuestSection() === undefined ? [] : [['server/quest', pineQuestSection()] as [PlatformSectionName, unknown]]), ['server/boss', BOSS_SERVER], ['sim/scripts', SHELTER_ROWS_WIRED ? [...KING_DECISION, shelterDecisionRow()] : KING_DECISION], ['actors/moves', KING_MOVES], ['actors/strikes', [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)]]]);
   return { dayRows: haPort('sky') ? pineDayRows(keyedSky) : undefined, platformRows: PLATFORM_ROWS, output: { platform: emitPlatformSections(PLATFORM_ROWS), namedFiles: clientJson.files, assets: clientJson.assets, blobs: pinePhysicsSources().map(meshoptSource).map(sourceBlob) } };
 }
 
@@ -344,7 +339,8 @@ const PINE_SERVER_WORLD = { version: 1, ...PINE_WORLD };
 /** The server-class files: named in `admission.server`, never in the client's files, packs or Shardfile. */
 function serverFiles(sources: PineSources): ServerBlob[] {
   // FORMAT-PRUNE FP21: no plan file; the world's settings are the server/world section (PINE_SERVER_WORLD)
-  const rows = new Map<string, unknown>([['server/quest-policy.json', pineQuestPolicy()], ['server/habitat.json', POPULATION_ENVIRONMENT]]);
+  // HOST-AUDIT HA19 (`questWasm`, lane quest-wasm-3): the frame is the quest table's `servers` row; no rows file
+  const rows = new Map<string, unknown>([...(pineQuestSection() === undefined ? [] : [['server/quest-policy.json', pineQuestPolicy()] as [string, unknown]]), ['server/habitat.json', POPULATION_ENVIRONMENT]]);
   const binary = new Map([['server/terrain.bin', sources.bytes(TERRAIN_SOURCE)], ['server/navmesh.bin', sources.bytes(NAVMESH_SOURCE)]]);
   return [...[...rows].map(([name, value]) => serverBlob(name, { schema: NATIVE_ASSEMBLY_DATA_SCHEMA, value })), ...[...binary].map(([name, bytes]) => serverBlob(name, { bytes }))];
 }
@@ -399,5 +395,5 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   const skyKeys = output.namedFiles.filter(file => file.name?.startsWith('look/sky/') === true && file.kind === 'bin').map(file => ({ hash: file.hash }));
   const late = [...(await cabinScene(sources)).CABIN_LATE, ...skyKeys];
   return { ...output, platform, namedFiles, assets: new Map(sortedAssets), late, server: serverFiles(sources), ...(dayRows === undefined ? {} : { dayRows }),
-    ...(haPort('quests') ? { questTable: { spawns: [pineTableSpawn()], contracts: [pineContractBoard(contracts.program)], ...pineRuntimeRows(lifeProgram), ...pinePageRows(pageRows) } } : {}) };
+    ...(haPort('quests') ? { questTable: { spawns: [pineTableSpawn()], contracts: [pineContractBoard(contracts.program)], ...pineRuntimeRows(lifeProgram, forestStory(sources).FOREST_STORY.secret), ...pinePageRows(pageRows) } } : {}) };
 }
