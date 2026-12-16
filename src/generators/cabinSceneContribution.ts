@@ -13,7 +13,7 @@ import { HEARTH_LOOKS } from './hearthLook';
 import { cabinLiving, cabinSites } from './cabinLivingContribution';
 import { perSources, type PineSources } from './pineSources';
 import { HAMLET } from './layout';
-import { forestFiles } from './haPorts';
+import { appearanceFile, forestFiles } from './haPorts';
 
 const cabinPacking = new WeakMap<PineSources, typeof nameCompactBlobs>();
 /** The owning build may lend an exact packer; standalone source bakes keep
@@ -184,7 +184,7 @@ export const cabinScene: (sources: PineSources) => Promise<CabinScene> = perSour
   const CABIN_MATERIALS: unknown[] = metadata.sourceMaterials.map(row => ({ id: slot(row.id), kind: 'source', load: 'placement', url: row.url,
     aliases: authored.propMaterials, part: row.part, ...(row.id.includes('.pit.') ? { publishObject: 'cabins.source.pit' } : row.id.includes('.lantern.') ? { publishObject: 'cabins.source.lantern' } : {}), ...(row.id.includes('.prop.') ? { anisotropy: 8, anisotropyMaps: ['map', 'normalMap', 'roughnessMap', 'aoMap'] } : {}) }));
   for (const id of ['flame', 'ember', 'smoke'] as const) CABIN_MATERIALS.push({ id: `cabin.${id}`, kind: 'look', look: HEARTH_LOOKS[id] });
-  CABIN_MATERIALS.push({ id: 'cabin.glow-map', kind: 'surface', properties: {}, map: { appearance: 'look/cover-appearance.json', texture: 'glow' } });
+  CABIN_MATERIALS.push({ id: 'cabin.glow-map', kind: 'surface', properties: {}, map: { appearance: appearanceFile(), texture: 'glow' } });
 
   const families = [
     { key: 'log-cabin', name: 'Log cabin', building: true }, { key: 'hunting-lodge', name: 'Hunting lodge', building: true },

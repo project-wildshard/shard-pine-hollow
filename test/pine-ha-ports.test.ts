@@ -239,3 +239,24 @@ test('scenes (HA12, lane ha12-3): off keeps the forest-page row; on writes the g
     if (saved === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = saved;
   }
 });
+
+test('folders (HA11, lane ha11-pine): off keeps look/cover-appearance; on ships it as look/appearances/<id>, every row naming it', async () => {
+  const ports = await import('../src/generators/haPorts');
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const saved = process.env['WS_HA_PORTS'];
+  try {
+    delete process.env['WS_HA_PORTS'];
+    expect(ports.appearanceFile()).toBe('look/cover-appearance.json');
+    process.env['WS_HA_PORTS'] = 'folders';
+    expect(ports.appearanceFile()).toBe('look/appearances/pine-hollow.json');
+  } finally {
+    if (saved === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = saved;
+  }
+  // No generator spells the exact name but for its contract: each takes it from appearanceFile(), so no row keeps the old
+  // name with `folders` on.
+  const dir = new URL('../src/generators/', import.meta.url);
+  const spelled = readdirSync(dir).filter(name => name.endsWith('.ts') && name !== 'haPorts.ts')
+    .filter(name => readFileSync(new URL(name, dir), 'utf8').replaceAll("registeredJsonSchema('look/cover-appearance.json')", '')
+      .includes("'look/cover-appearance.json'"));
+  expect(spelled).toEqual([]);
+});

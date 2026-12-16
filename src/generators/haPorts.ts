@@ -47,7 +47,9 @@
 // - `folders` (lane ha12-2, off): the forest page, its building sites and the cave's two files ship under the format's
 //   folder families (`world/biome-pages/<id>`, `world/building-sites/<id>`, `world/interior-shells/<id>`,
 //   `world/interiors/<id>`); the plan row's `file` and `cave.file`, the page's `buildings.sites` and the cave interior's
-//   `file` name them (HA12). Needs those folders (format 0.117 or 0.118, lane ha12-2).
+//   `file` name them (HA12). Needs those folders (format 0.117 or 0.118, lane ha12-2). Lane ha11-pine widens it: the cover
+//   appearance book ships as `look/appearances/<id>` (HA11), named by every surface `map.appearance` and the page's
+//   `ground` and `lanterns`; needs format plan/ha11-pine's folder (on ha12-2's).
 // - `scenes` (lane ha12-3, off): the client plan writes the generic `world.scene-page` row in place of
 //   `world.forest-page`, its `cave` named `interior`; the page and its files are unchanged (HA12). Needs format 0.118
 //   (the row) and an engine that installs it (lane ha12-3).
@@ -105,6 +107,11 @@ export function forestFiles(): { page: string; sites: string; shell: string; int
   return haPort('folders')
     ? { page: 'world/biome-pages/pine-hollow.json', sites: 'world/building-sites/pine-hollow.json', shell: 'world/interior-shells/pine-hollow.json', interior: 'world/interiors/pine-hollow.json' }
     : { page: 'world/forest-page.json', sites: 'world/building-sites.json', shell: 'world/crag-cave.json', interior: 'world/cave-interior.json' };
+}
+/** HOST-AUDIT HA11 (switch `folders`, lane ha11-pine): the cover appearance book's file, `look/appearances/<id>` with
+ *  `folders` on. Every row that samples it names this. */
+export function appearanceFile(): string {
+  return haPort('folders') ? 'look/appearances/pine-hollow.json' : 'look/cover-appearance.json';
 }
 /** The client plan's forest page row naming its two files where `folders` puts them (key order kept; the row itself off). */
 export function folderPlanRow<Row extends { readonly kind: string }>(row: Row): Row {
