@@ -87,3 +87,89 @@ test('boss (HA18, on from format 0.115): the King\'s encounter carries his groun
     expect(pineKingStrikeRows(strikes).strikes).toHaveLength(strikes.length);
   } finally { vi.unstubAllEnvs(); }
 });
+
+test('quests (HA19, off until format 0.116): the composition\'s spots are table rows at world/tags points, the old file\'s numbers', async () => {
+  const { vi } = await import('vitest');
+  const { pineQuestSpots, QUEST_SPOT_TAG } = await import('../src/generators/questSpots');
+  const { pineShelterTags } = await import('../src/generators/treeTags');
+  const { pineSpots } = await import('../src/generators/spots');
+  expect(haPort('quests'), 'quests is off on main').toBe(false);
+  expect(pineShelterTags().points?.some(point => point.tags.includes(QUEST_SPOT_TAG))).toBe(false);
+  const { spots, points } = pineQuestSpots(), byId = new Map(points.map(point => [point.id, point]));
+  const xyz = (id: string): { x: number; y: number; z: number } => { const [x, y, z] = byId.get(id)?.at ?? []; return { x: x ?? NaN, y: y ?? NaN, z: z ?? NaN }; };
+  const radius = (id: string): { radius: number } => ({ radius: byId.get(id)?.radius ?? NaN });
+  // the engine's reading (questSpots.ts) spelled here: each role back to the old file's field
+  const old = pineSpots();
+  expect(spots.filter(spot => spot.role === 'row').map(spot => ({ id: spot.id, kind: spot.kind, ...xyz(spot.place), yaw: byId.get(spot.place)?.yaw, prompt: spot.prompt === undefined ? null : xyz(spot.prompt) })))
+    .toEqual(old.rows.map(row => ({ id: row.id, kind: row.kind, x: row.x, y: row.y, z: row.z, yaw: row.yaw, prompt: row.prompt })));
+  expect(spots.filter(spot => spot.role === 'person').map(spot => ({ kind: spot.kind, at: xyz(spot.place), prompt: { ...xyz(spot.prompt ?? ''), ...radius(spot.prompt ?? '') } }))).toEqual(old.people);
+  const one = (role: string): string => spots.find(spot => spot.role === role)?.place ?? '';
+  expect({ ...xyz(one('board')), ...radius(one('board')) }).toEqual(old.board);
+  expect({ ...xyz(one('pickup')), ...radius(one('pickup')) }).toEqual(old.rifle);
+  expect({ prompt: { ...xyz(one('cable.prompt')), ...radius(one('cable.prompt')) }, top: xyz(one('cable.top')), bottom: xyz(one('cable.bottom')), landing: xyz(one('cable.landing')) }).toEqual(old.zip);
+  expect(Object.fromEntries(spots.filter(spot => spot.role === 'signal').map(spot => [spot.id, { ...xyz(spot.place), ...radius(spot.place) }]))).toEqual(old.lanterns);
+  vi.stubEnv('WS_HA_PORTS', 'quests');
+  try {
+    const tags = pineShelterTags();
+    expect(tags.tags.map(tag => tag.id)).toContain(QUEST_SPOT_TAG);
+    expect(tags.points?.filter(point => point.tags.includes(QUEST_SPOT_TAG))).toEqual(points);
+  } finally { vi.unstubAllEnvs(); }
+});
+
+test('quests (HA19, off until format 0.117): the night spawn and the contract board are quest table rows', async () => {
+  const { pineTableSpawn, pineContractBoard, PINE_SPAWN } = await import('../src/generators/questTablePieces');
+  const { PINE_QUEST_RUNTIME } = await import('../src/generators/questRuntime');
+  const { contractCatalogue } = await import('../src/generators/contractRows');
+  const { puffs: _puffs, ...heard } = PINE_QUEST_RUNTIME.spawns;
+  const spawn = pineTableSpawn() as { id: string; cues: { id: number; sound?: string }[] };
+  expect(spawn.id).toBe(PINE_SPAWN);
+  // the engine's reading (tableSpawns.ts) spelled here: a cue with a sound plays it, one with none is the puff moment
+  const cues = spawn.cues.map(cue => cue.sound === undefined ? { id: cue.id, kind: 'puff' } : { id: cue.id, kind: 'sound', name: cue.sound });
+  expect({ ...spawn, id: undefined, cues }).toEqual({ ...heard, id: undefined });
+  expect(pineContractBoard({ program: 1 })).toEqual({ ...contractCatalogue(), program: { program: 1 } });
+});
+
+test('quests (HA19 ha19-2, off until format 0.117): the runtime document\'s parts are quest table rows', async () => {
+  const { pineRuntimeRows, TABLE_RUNTIME } = await import('../src/generators/questTablePieces');
+  const { PINE_QUEST_PAYLOAD } = await import('../src/generators/questRuntime');
+  const rows = pineRuntimeRows({ program: 1 }) as Record<string, Record<string, unknown>[]>;
+  const one = (name: string): Record<string, unknown> => { expect(rows[name]).toHaveLength(1); return rows[name]?.[0] ?? {}; };
+  // each row is the part the runtime file held, under one id; the lead walks the program it is given
+  expect(one('stepRules')['rules']).toEqual(PINE_QUEST_PAYLOAD.steps);
+  expect(one('deaths')['rows']).toEqual(PINE_QUEST_PAYLOAD.deaths);
+  expect({ ...one('readings'), id: undefined }).toEqual({ ...PINE_QUEST_PAYLOAD.readings, id: undefined });
+  expect(one('leads')).toEqual({ id: 'pine', walk: { ...PINE_QUEST_PAYLOAD.lead, program: { program: 1 } }, page: PINE_QUEST_PAYLOAD.leadPage });
+  expect({ ...one('interactions'), id: undefined }).toEqual({ ...PINE_QUEST_PAYLOAD.table, id: undefined });
+  // the server reads each by its section path, so it names no runtime file
+  for (const [part, read] of Object.entries(TABLE_RUNTIME)) expect(read.path[1], part).toBe({ table: 'interactions', steps: 'stepRules', lead: 'leads' }[part] ?? part);
+});
+
+test('quests (HA19 ha19-2): the board and count panels are ui/ui panel rows, the file\'s panels', async () => {
+  const { PINE_PANELS, PINE_PANEL_ROWS } = await import('../src/generators/panels');
+  expect(Object.fromEntries(PINE_PANEL_ROWS.map(row => [row.id, row.panel]))).toEqual(PINE_PANELS);
+  expect(PINE_PANEL_ROWS.every(row => row.kind === 'panel')).toBe(true);
+});
+
+// HOST-AUDIT HA19 (lane ha19-3, off until format 0.117): the quest page's files as quest table rows, each the file's rows
+test('quests (HA19 ha19-3): the quest page files are quest table rows, the files\' rows', async () => {
+  const { pinePageRows, PAGE_TABLE } = await import('../src/generators/questTablePieces');
+  const rows = pinePageRows({ id: 'pine.quest-page' }) as Record<string, Record<string, unknown>[]>;
+  const row = (member: string, id: string): Record<string, unknown> => rows[member]?.find(entry => entry['id'] === id) ?? {};
+  const { TRADER_STALL } = await import('../src/generators/questShop');
+  expect(row('stalls', PAGE_TABLE.stall)['stall']).toEqual(TRADER_STALL);
+  const { PINE_QUEST_SERVICES } = await import('../src/generators/questConsequences');
+  const { questServiceRows } = await import('@wildshard/sdk/rows');
+  expect(row('serviceActions', PAGE_TABLE.services)['actions']).toEqual(questServiceRows(PINE_QUEST_SERVICES));
+  const { CHAPTER_DIRECTOR } = await import('../src/generators/chapterDirector');
+  expect(row('directors', PAGE_TABLE.director)['director']).toEqual(CHAPTER_DIRECTOR);
+  const { PAGE_STORY } = await import('../src/generators/pageStory');
+  expect(row('stories', PAGE_TABLE.story)['story']).toEqual(PAGE_STORY);
+  const { PAGE_PROGRAMS } = await import('../src/generators/questTablePieces');
+  const { PINE_MILL_DOOR } = await import('../src/generators/questConsequences');
+  const { questPageInteractionRows } = await import('@wildshard/sdk/rows');
+  expect(row('pageInteractions', PAGE_PROGRAMS.door)['page']).toEqual(questPageInteractionRows(PINE_MILL_DOOR));
+  const { PINE_LANTERN_PAGE } = await import('../src/generators/questPageInteractions');
+  expect(row('pageInteractions', PAGE_PROGRAMS.signals)['page']).toEqual(questPageInteractionRows(PINE_LANTERN_PAGE));
+  // the page rows themselves, under the page's id, which the client plan's composition row names as its `table`
+  expect(row('pages', 'pine.quest-page')['rows']).toEqual({ id: 'pine.quest-page' });
+});

@@ -4,6 +4,8 @@ import { questPageCompositionRows } from '@wildshard/sdk/rows';
 import { forestStory } from './forestStory';
 import { perSources, type PineSources } from './pineSources';
 import { PINE_QUEST_RUNTIME } from './questRuntime';
+import { PAGE_PROGRAMS, PAGE_TABLE, STEP_RULES_ROW } from './questTablePieces';
+import { haPort } from './haPorts';
 import { nameBlob , type NamedBlob as NamedBlobType } from '@wildshard/sdk/blobs';
 import { encodeCanonicalJson } from '@wildshard/sdk/immutable';
 import { registeredJsonSchema } from '@wildshard/sdk/formatJsonSchema';
@@ -27,13 +29,19 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
   const before = ['hud.combat', 'main.frame'];
   const PINE_QUEST_PAGE: QuestPageRowsType = questPageCompositionRows({
     id: 'pine.quest-page', debug: story.debug.id, placement: { registryReach: 20 },
-    files: { services: story.files.services, stall: story.files.stall, contracts: story.files.contracts, director: story.files.director },
-    kit: { file: story.content, registryReach: 20 },
+    // HOST-AUDIT HA19 (`quests`, 0.117): `table` names the quest table rows read in place of the page's files
+    ...(haPort('quests') ? { table: PAGE_TABLE } : {}),
+    files: haPort('quests') ? {} : { services: story.files.services, stall: story.files.stall, contracts: story.files.contracts, director: story.files.director },
+    // HOST-AUDIT HA19 (`quests`, 0.117): the kit places the quest table's interactables, so no runtime file is named
+    kit: haPort('quests') ? { table: true, registryReach: 20 } : { file: story.content, registryReach: 20 },
     events: PINE_QUEST_RUNTIME.events, services: [],
     deaths: PINE_QUEST_RUNTIME.pageDeaths, deathOrder: 0, deathMoves: [],
-    talks: { ...story.talks, steps: PINE_QUEST_RUNTIME.steps }, peopleLod: true,
+    // HOST-AUDIT HA19 (`questWasm`, lane quest-wasm-3, format 0.118): the talks name the quest table's step rules row, so
+    // the page asks its decision (quest.as) through the server's host
+    talks: { ...story.talks, steps: haPort('quests') && haPort('questWasm') ? { table: STEP_RULES_ROW } : PINE_QUEST_RUNTIME.steps }, peopleLod: true,
     chapter: { program: PINE_QUEST_RUNTIME.lead.program },
-    shop: true, board: { ...story.board, store: story.store, panel: story.panels.board },
+    // HOST-AUDIT HA19 (`quests`): the board reads the quest table's contracts
+    shop: true, board: { ...story.board, store: story.store, panel: story.panels.board, ...(haPort('quests') ? { table: true as const } : {}) },
     forest: story.page, ranged: story.ranged, placed: [{ owner: 'shelf', scene: story.shelf.scene }],
     // a collection's completion text belongs to its page action (the lantern page's 'all-resin' / 'all-tokens')
     collections: { panel: story.panels.count, rows: story.collections.map(({ event, completeEvent, prefix, names, label }) => ({ event, completeEvent, prefix, names, label })),
@@ -42,7 +50,7 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
     map: { publish: { declutter: true, unknownLabel: '?', markerLabels: 'full' }, zones: story.map.zones, features: { forest: story.page } },
     door: { forest: story.page, door: story.door.id, gates: { quest: PINE_QUEST_RUNTIME.leadPage.quest, gates: [
       { id: 'mill-door-bar', name: 'Mill door bar', opensWhen: { all: [story.door.flag] }, target: { kind: 'piece', piece: story.door.id } }] } },
-    pages: [{ file: story.files.signals, prompts: story.signals.map(row => row.id) }, { file: story.files.door, requires: ['door'] }],
+    pages: [{ ...(haPort('quests') ? { row: PAGE_PROGRAMS.signals } : { file: story.files.signals }), prompts: story.signals.map(row => row.id) }, { ...(haPort('quests') ? { row: PAGE_PROGRAMS.door } : { file: story.files.door }), requires: ['door'] }],
     points: story.signals,
     cable: { drawDistance: 160, view: { mode: cable.id, carriage: cable.trolley, scene: { kind: 'object', id: cable.scene }, prompt: at(cable.prompt),
       radius: cable.radius, label: cable.label, camera: true,
@@ -55,9 +63,15 @@ export const questPage: (sources: PineSources) => QuestPage = perSources((source
   return { PINE_QUEST_PAGE, PINE_QUEST_PAGE_BLOB: questPageBlob(PINE_QUEST_PAGE, PINE_QUEST_PAGE.chapter?.program) };
 });
 
+/** HOST-AUDIT HA19 (`quests`, 0.117): the page's rows on its chapter `program`, as the page file and the quest table's
+ *  `pages` row hold them. */
+export function questPageRows(page: QuestPageRowsType, program: unknown): QuestPageRowsType {
+  return questPageCompositionRows({ ...page, chapter: { ...page.chapter, program } });
+}
+
 /** The page's published rows (game shard install reads them as Driftwood's: quests/page-composition.json), its chapter on
  *  `program`: D97, `prepareOutput` passes the lead's compiled program (the static rows name the lead's unset module). */
 export function questPageBlob(page: QuestPageRowsType, program: unknown): NamedBlobType {
-  const rows = questPageCompositionRows({ ...page, chapter: { ...page.chapter, program } });
+  const rows = questPageRows(page, program);
   return nameBlob('quests/page-composition.json', 'json', new TextEncoder().encode(encodeCanonicalJson(rows)), { jsonSchema: registeredJsonSchema('quests/page-composition.json') });
 }
