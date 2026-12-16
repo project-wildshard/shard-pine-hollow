@@ -10,6 +10,8 @@ import { questPageInteractionRows, questServiceRows } from '@wildshard/sdk/rows'
 import { CHAPTER_DIRECTOR } from './chapterDirector';
 import { PAGE_STORY } from './pageStory';
 import { PINE_LANTERN_PAGE } from './questPageInteractions';
+import { questStepDecision } from './questProgram';
+import { haPort } from './haPorts';
 
 /** The night spawn's table id, which the page's `quest.spawns` row names. */
 export const PINE_SPAWN = 'night';
@@ -45,7 +47,8 @@ export const TABLE_RUNTIME = {
 /** The runtime parts as quest table rows; the lead walks the compiled life program, as the runtime file's did. */
 export function pineRuntimeRows(program: unknown): Record<string, readonly unknown[]> {
   const { steps, deaths, readings, lead, leadPage, table } = PINE_QUEST_PAYLOAD;
-  return { stepRules: [{ id: RUNTIME_ROW, rules: steps }], deaths: [{ id: RUNTIME_ROW, rows: deaths }], readings: [{ id: RUNTIME_ROW, ...readings }],
+  // HOST-AUDIT HA19 (`questWasm`, format 0.118): the rows' conditions are Pine's own program, folded into life
+  return { stepRules: [{ id: RUNTIME_ROW, rules: steps, ...haPort('questWasm') ? { decision: questStepDecision(program) } : {} }], deaths: [{ id: RUNTIME_ROW, rows: deaths }], readings: [{ id: RUNTIME_ROW, ...readings }],
     leads: [{ id: RUNTIME_ROW, walk: { ...lead, program }, page: leadPage }], interactions: [{ id: RUNTIME_ROW, ...table }] };
 }
 

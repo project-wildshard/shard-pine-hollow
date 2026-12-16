@@ -2,7 +2,7 @@ import { NATIVE_COLLISION, pineNativeCollision, pinePhysicsOwners, pinePhysicsOw
 import { TREE_REST_FILE, TREE_SET } from './treeSet';
 import { TREE_TAGS_WIRED, pineShelterTags } from './treeTags';
 import { SHELTER_ROWS_WIRED, shelterDecisionRow } from './shelterRows';
-import { CONTRACTS_IN_LIFE, LIFE_CONTRACTS_SOURCE, contractsGlueSource, lifeContractsAuthored, lifeContractsGuest, lifeContractsSource } from './lifeContracts';
+import { CONTRACTS_IN_LIFE, LIFE_CONTRACTS_SOURCE, contractsGlueSource, lifeContractsAuthored, lifeContractsGuest, lifeContractsSource, questGlueSource } from './lifeContracts';
 import forestWeather from '../data/forestWeather.json' with { type: 'json' };
 import { forestStory } from './forestStory';
 import { questPage, questPageBlob, questPageRows } from './pageComposition';
@@ -285,7 +285,7 @@ export async function projectedReturn(ctx: ProjectGenerationContext, step: { id:
 function lifeModule(ctx: ProjectGenerationContext): Promise<ProjectedReturn> {
   const base = CONTRACTS_IN_LIFE ? lifeContractsGuest() : returnGuest('life'), entry = CONTRACTS_IN_LIFE ? LIFE_CONTRACTS_SOURCE : 'behaviour/life.as';
   const lifeAuthored = (authored: Map<string, string>, row: typeof base.row): Map<string, string> => CONTRACTS_IN_LIFE ? lifeContractsAuthored(authored, row) : authored;
-  const glue = (row: typeof base.row): string => CONTRACTS_IN_LIFE ? contractsGlueSource(row) + lifeContractsSource() : '';
+  const glue = (row: typeof base.row): string => CONTRACTS_IN_LIFE ? contractsGlueSource(row) + lifeContractsSource() + (haPort('questWasm') ? questGlueSource(row) : '') : '';
   if (!haPort('boss')) {
     return projectedReturn(ctx, { id: CONTRACTS_IN_LIFE ? `life-contracts-${hashImmutableBytes(new TextEncoder().encode(glue(base.row))).slice(0, 16)}` : 'life', name: 'life', inputs: base.sources,
       row: base.row, registries: returnRegistries(base.row), asLineCeiling: 2130, ...CONTRACTS_IN_LIFE ? { rewrite: (authored: Map<string, string>) => lifeAuthored(authored, base.row) } : {} });

@@ -27,9 +27,12 @@
 //   `boss.ground`. Needs format 0.115 and an engine with the ground brain (sdk 0.10.14).
 // - `quests`: the quest composition's spots are quest table `spots` at `world/tags` points (questSpots.ts), and
 //   `quests/native-spots.json` goes (HA19). Needs format 0.116 and an engine whose composition reads `placed`.
-export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests';
+// - `questWasm`: Pine's quest chain is its own decision (`behaviour/quest.as`, questProgram.ts), folded into the life
+//   module, and the quest table's step rules row carries it, so the engine's generic step host asks Pine's program
+//   (HA19, lane quest-wasm). Needs `quests`, format 0.118 and an engine with the step host (QuestStepDecision).
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
 // pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` joins them on engine
 // 0.1.145 (lane floor-play, engine ec7fa940f): a forest page with no ground now tiles the celled floor placements, which
@@ -37,7 +40,7 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // (format 0.113, engine 0.1.146) and went on in lane ship-146, once its proof and the cabin door's one leaf passed.
 // `boss` (lane pine-boss-2) waited for format 0.115 and the engine's ground brain; lane pine-ship turns it on with
 // sdk 0.10.14 (format 0.115, engine 0.1.148). `quests` (lane pine-ship) waits for an sdk on format 0.116.
-const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests'));
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests' && port !== 'questWasm'));
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {
