@@ -9,10 +9,10 @@ import { haPort } from './haPorts';
 /**
  * HOST-AUDIT HA18, HA15 (lane pine-elites-4, WS_HA_PORTS `elites`): Pine's four elite fights as in-step encounter brains
  * in their spawn-script guests' places. One module, `pine.elites` (`behaviour/pineElites.as`, the engine's
- * test/fixtures/encounter-brain/pineElites.as byte for byte), answers all four laws: a call is its law's by the memory
+ * test/fixtures/encounter-brain/scriptElitesFold.as byte for byte), answers all four laws: a call is its law's by the memory
  * its frame carries (`bp.`, `ih.`, `gs.`, `ib.`). This file writes its generated half (`pineElitesRows.as`), its compile
  * request and the four encounter rows (each law's `brain` and the fight's `elite` piece). The part below the rows is the
- * engine's test/helpers/pineElitesModule.ts and scriptEliteLaws.ts rows, verbatim in effect: the engine proves the module
+ * engine's test/helpers/scriptElitesFold.ts and scriptEliteLaws.ts rows, verbatim in effect: the engine proves the module
  * against each guest tick for tick (encounter-brain-pine-elites-as tests).
  *
  * Each encounter's `entity` is the fight's `def.id` (`blackpaw`, ...), as the engine's `productEliteBrains` matches it
@@ -25,8 +25,12 @@ import { haPort } from './haPorts';
 
 /** The brain's program: the `actors/return-scripts` row the four encounters call. */
 export const PINE_ELITES_PROGRAM = 'pine.elites';
-/** The fold's AS sources: the law (copied from the engine) and the generated rows. */
+/** The fold's AS sources as the module names them: the law (copied from the engine) and the generated rows. */
 export const PINE_ELITES_SOURCE = 'behaviour/pineElites.as', PINE_ELITES_ROWS = 'behaviour/pineElitesRows.as';
+/** Where the law lies on disk until the guests go: outside `behaviour/`, since the build sweeps every `behaviour/**.as`
+ *  into the declared scripts' authored budget (2130 lines), which the guests and the law together pass (2248). The
+ *  projection reads it as `behaviour/pineElites.as`. It moves there when the guests' sources are deleted. */
+export const PINE_ELITES_FILE = 'elites/pineElites.as';
 const BINDING = './generated/pineElites';
 
 /** An elite law's brain as format 0.118 types it (local until Pine's format has 0.118). */
@@ -77,7 +81,7 @@ function lawBrain(rows: LawRows): PineEliteBrain {
     ground: true, script: { bank: 'guest' } } as PineEliteBrain;
 }
 
-// ---- the fold: the engine's test/helpers/pineElitesModule.ts ----
+// ---- the fold: the engine's test/helpers/scriptElitesFold.ts ----
 const FRAME = ['arg', 'flag', 'dt', 'alive', 'hidden', 'bodyX', 'bodyZ', 'playerX', 'playerZ', 'attackPhase', 'addsAlive', 'script.strikeTime', 'script.seed',
   'script.lastHit', 'script.targetYaw', 'script.self', 'script.target', 'script.distance', 'script.clock', 'script.call', 'script.callYaw', 'script.dusk',
   'script.night'] as const;
@@ -167,4 +171,11 @@ export function pineEliteEncounters(): PineEliteEncounter[] {
       phases: [{ at: 1, name: 'one', caption: def.signature, speed: 0, stopDistance: 0, turnRate: 0 }],
       brain, elite: { def, kind, variant, observations, forces, defaultForce, modes, mode } };
   });
+}
+
+/** Each elite encounter's respawn post (a shard's every encounter names one, HA29): at its lair, facing north. Only a
+ *  fight host that reads its own post (an open arena, the King's) stands a player there; EliteCore reads none, so the
+ *  posts change no play. None with `elites` off. */
+export function pineEliteRespawnPosts(): { id: string; kind: 'respawn'; at: [number, number, number]; yaw: number; encounter: string }[] {
+  return pineEliteEncounters().map(row => ({ id: `${row.id}.respawn`, kind: 'respawn', at: [row.arena.at[0], row.arena.at[1], row.arena.at[2]], yaw: 0, encounter: row.id }));
 }

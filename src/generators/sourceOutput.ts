@@ -19,7 +19,7 @@ import { PLACE_SETS } from './placeSets';
 import coverAppearance from '../data/coverAppearance.json' with { type: 'json' };
 import { pineKeyedSky } from './bake-keyed-sky.mjs';
 import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
-import { PINE_ELITES_PROGRAM, PINE_ELITES_ROWS, PINE_ELITES_SOURCE, pineElitesRow, pineElitesRowsSource } from './pineElites';
+import { pineEliteRespawnPosts, PINE_ELITES_FILE, PINE_ELITES_PROGRAM, PINE_ELITES_ROWS, PINE_ELITES_SOURCE, pineElitesRow, pineElitesRowsSource } from './pineElites';
 import { pineJournal } from './journal';
 import { achievementCounterRows, coverAppearanceRows, nativeQuestServiceSpotRows, parseEliteFeature, questPageInteractionRows, questServiceRows, spawnRegistries, weatherProgramRows } from '@wildshard/sdk/rows';
 import strings from '../data/strings.json' with { type: 'json' };
@@ -167,7 +167,7 @@ nameBlob('look/cover-appearance.json','json',new TextEncoder().encode(encodeCano
   nameBlob('quests/achievements.json', 'json', new TextEncoder().encode(encodeCanonicalJson(achievementCounterRows(counterRows))), { jsonSchema: registeredJsonSchema('quests/achievements.json') }),
   nameBlob('quests/mill-door.json', 'json', new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_MILL_DOOR))), { jsonSchema: registeredJsonSchema('quests/mill-door.json') }),
 nameBlob('quests/lanterns.json','json',new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_LANTERN_PAGE))),{jsonSchema:registeredJsonSchema('quests/lanterns.json')}),...(haPort('floor')?[]:[nameBlob('world/floor.json','json',new TextEncoder().encode(JSON.stringify(parseFloorRows(pineFloorLayout(sources)), (key: string, value: unknown) => key === 'matrix' ? undefined : typeof value === 'number' ? Math.round(value * 1e5) / 1e5 : value)), floorSchema())])]);
-  const PLATFORM_ROWS = new Map<PlatformSectionName, unknown>([['explore/catalogue', EXPLORER_CATALOGUE], ...(TREE_TAGS_WIRED ? [['world/tags', pineShelterTags()] as [PlatformSectionName, unknown]] : []),...(haPort('collision') ? [[NATIVE_COLLISION, pineNativeCollision()] as [PlatformSectionName, unknown]] : [['world/physics', pineWorldPhysics()] as [PlatformSectionName, unknown]]),['world/trees', TREE_SET], ...(haPort('respawn') ? [['world/waypoints', PINE_WAYPOINTS] as [PlatformSectionName, unknown]] : []),...(haPort('sky') ? [] : [['look/keyed-sky', keyedSky] as [PlatformSectionName, unknown]]), ['client/plan', { ...clientPlan, features: [...clientPlan.features.filter(keptPlanRow), { kind: 'audio.cues', id: 'roaming', stage: 'world', clock: 'owner', rows: NATIVE_VIEW.KING_CUES }, { kind: 'world.sets', rows: PLACE_SETS.map(({ id, place, name, x, z, r }) => ({ id, place, name, x, z, r, file: 'declared forest page', pois: [] })) }] }], ['ui/strings', strings], ['world/scenes', WORLD_SCENES], ['held/finishes', HELD_FINISHES], ['held/gear', HELD_GEAR], ['held/loadout', viewSoundLoadout(heldLoadout)], ['held/equipment', heldEquipment], ['server/quest', QUEST_SERVER], ['server/boss', BOSS_SERVER], ['sim/scripts', SHELTER_ROWS_WIRED ? [...KING_DECISION, shelterDecisionRow()] : KING_DECISION], ['actors/moves', KING_MOVES], ['actors/strikes', [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)]]]);
+  const PLATFORM_ROWS = new Map<PlatformSectionName, unknown>([['explore/catalogue', EXPLORER_CATALOGUE], ...(TREE_TAGS_WIRED ? [['world/tags', pineShelterTags()] as [PlatformSectionName, unknown]] : []),...(haPort('collision') ? [[NATIVE_COLLISION, pineNativeCollision()] as [PlatformSectionName, unknown]] : [['world/physics', pineWorldPhysics()] as [PlatformSectionName, unknown]]),['world/trees', TREE_SET], ...(haPort('respawn') ? [['world/waypoints', { posts: [...PINE_WAYPOINTS.posts, ...pineEliteRespawnPosts()] }] as [PlatformSectionName, unknown]] : []),...(haPort('sky') ? [] : [['look/keyed-sky', keyedSky] as [PlatformSectionName, unknown]]), ['client/plan', { ...clientPlan, features: [...clientPlan.features.filter(keptPlanRow), { kind: 'audio.cues', id: 'roaming', stage: 'world', clock: 'owner', rows: NATIVE_VIEW.KING_CUES }, { kind: 'world.sets', rows: PLACE_SETS.map(({ id, place, name, x, z, r }) => ({ id, place, name, x, z, r, file: 'declared forest page', pois: [] })) }] }], ['ui/strings', strings], ['world/scenes', WORLD_SCENES], ['held/finishes', HELD_FINISHES], ['held/gear', HELD_GEAR], ['held/loadout', viewSoundLoadout(heldLoadout)], ['held/equipment', heldEquipment], ['server/quest', QUEST_SERVER], ['server/boss', BOSS_SERVER], ['sim/scripts', SHELTER_ROWS_WIRED ? [...KING_DECISION, shelterDecisionRow()] : KING_DECISION], ['actors/moves', KING_MOVES], ['actors/strikes', [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)]]]);
   return { dayRows: haPort('sky') ? pineDayRows(keyedSky) : undefined, platformRows: PLATFORM_ROWS, output: { platform: emitPlatformSections(PLATFORM_ROWS), namedFiles: clientJson.files, assets: clientJson.assets, blobs: pinePhysicsSources().map(meshoptSource).map(sourceBlob) } };
 }
 
@@ -292,20 +292,21 @@ function elitesModule(ctx: ProjectGenerationContext): Promise<ProjectedReturn | 
   if (!haPort('elites')) return Promise.resolve(undefined);
   const { row, options } = pineElitesRow(), rows = pineElitesRowsSource();
   const key = hashImmutableBytes(new TextEncoder().encode(rows)).slice(0, 16);
-  return projectedReturn(ctx, { id: `pine-elites-${key}`, name: 'elites', inputs: [PINE_ELITES_SOURCE], row, registries: returnRegistries(row), ...options,
-    rewrite: authored => new Map([...authored, [PINE_ELITES_ROWS, rows]]) });
+  return projectedReturn(ctx, { id: `pine-elites-${key}`, name: 'elites', inputs: [PINE_ELITES_FILE], row, registries: returnRegistries(row), ...options,
+    rewrite: authored => new Map([[PINE_ELITES_SOURCE, authored.get(PINE_ELITES_FILE) ?? ''], [PINE_ELITES_ROWS, rows]]) });
 }
 
 /** GR8: the four elite fights' guests, compiled as the retired bake-elite-behaviours.mjs did (one fight at a time, each
  *  with its program's spawn registries); actors/elites.json and actors/spawn-scripts carry the compiled rows, no bytes.
- *  HOST-AUDIT HA18 (`elites`): no guest is compiled; each fight's row names no module (the zero hash, as a compile request
- *  does), since the fight's own brain runs it and the engine stands no guest for it. */
+ *  HOST-AUDIT HA18 (`elites`): no guest is compiled and no spawn-script row is written (admission refuses a row whose
+ *  module is no declared Wasm); each fight's program in actors/elites.json names no module (the zero hash, as a compile
+ *  request does): the fight's own brain runs it, and the engine stands no guest for it. */
 async function eliteModules(ctx: ProjectGenerationContext) {
   if (haPort('elites')) {
     const fights = ELITE_FEATURE_ROWS.fights.map(fight => ({ ...fight, program: { ...fight.program, script: { ...fight.program.script, module: `blobs/wasm/${'0'.repeat(64)}.wasm` }, bytes: '' } }));
     const feature = parseEliteFeature({ ...ELITE_FEATURE_ROWS, fights });
     return { files: emitNamedBlobs([nameBlob('actors/elites.json', 'json', new TextEncoder().encode(encodeCanonicalJson(feature)), { jsonSchema: registeredJsonSchema('actors/elites.json') })]),
-      programs: feature.fights.map(fight => fight.program) };
+      programs: [] };
   }
   const compiler = ctx.compileDecisionRows;
   if (compiler === undefined) throw new Error('Pine elites need decision-row compilation');

@@ -1,7 +1,7 @@
 // HOST-AUDIT HA18, HA15 (lane pine-elites-4, WS_HA_PORTS `elites`): Pine's four elite laws folded into one module,
 // `pine.elites` (pineElites.ts). The AS law is the engine's fixture byte for byte; with a format that knows 0.118's
 // `script` piece (the scratch toolchain until an sdk ships it), the generated rows and the brains are the engine's own
-// (engine plan/pine-elites-3 c28d4a8a6, test/helpers/pineElitesModule.ts over the pinned r37's params), and the four
+// (engine plan/pine-elites-3 c28d4a8a6, test/helpers/scriptElitesFold.ts over the pinned r37's params), and the four
 // encounter rows pass the format. The play proof is `test/w1-proof/w3-ports.sh elites` and the engine's product test.
 // oxlint-disable-next-line import/no-nodejs-modules -- the law's bytes are a source file.
 import { createHash } from 'node:crypto';
@@ -15,7 +15,7 @@ import { haPort } from '../src/generators/haPorts';
 import { pineEliteEncounters, pineElitesRowsSource, pineElitesShared } from '../src/generators/pineElites';
 
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
-/** The engine's fixture `test/fixtures/encounter-brain/pineElites.as` at c28d4a8a6. */
+/** The engine's fixture `test/fixtures/encounter-brain/scriptElitesFold.as` at c28d4a8a6. */
 const ENGINE_LAW = '9381992cea2fc7ef0f7e933739f710ec003df2f836d6b6c8caa38927ca84ef07';
 /** The engine's `pineElitesRowsSource(pinned r37 params)` and `pineElitesShared().brains` (JSON) at c28d4a8a6. */
 const ENGINE_ROWS = '520cc9bd1000ba27c7979235cd4214dcf029023e14ad6d09a9a0e834b67f34a1';
@@ -31,7 +31,7 @@ test('elites is off: no elite encounter, the four guests stay', () => {
 });
 
 test('the fold\'s law is the engine\'s, byte for byte', () => {
-  expect(sha(readFileSync('src/behaviour/pineElites.as', 'utf8'))).toBe(ENGINE_LAW);
+  expect(sha(readFileSync('src/elites/pineElites.as', 'utf8'))).toBe(ENGINE_LAW);
 });
 
 test.skipIf(!knows118)('on (format 0.118): the rows and brains are the engine\'s, and the four encounters pass the format', () => {
