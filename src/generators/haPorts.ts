@@ -25,7 +25,10 @@
 // - `boss`: the Antler King's fight is an in-step encounter brain (HA18): the encounter row carries `brain` and its law
 //   (`behaviour/kingLaw.as`, kingLaw.ts) is a return-scripts module; the engine then stands the ground brain in place of
 //   `boss.ground`. Needs format 0.115 and an engine with the ground brain (sdk 0.10.14).
-export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss';
+// - `creatures` (HA15, lane ha15): the bodies' clocks are `actors/creatures` `schedule` (the body scheduler, format
+//   0.102), so `actors/roster.json` goes: a shard of camps stood no roster bodies from it, only its `hunt.bands`.
+//   Off by default: it is not in PORTS until Pine's next upload.
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'creatures';
 
 const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
@@ -36,6 +39,8 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // `boss` (lane pine-boss-2) waited for format 0.115 and the engine's ground brain; lane pine-ship turns it on with
 // sdk 0.10.14 (format 0.115, engine 0.1.148).
 const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS);
+/** Every switch a proof build may name: the ports in ON and those still off. */
+const KNOWN: readonly HaPort[] = [...PORTS, 'creatures'];
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {
@@ -52,5 +57,5 @@ function namedPorts(): string[] {
 
 /** Refuse a misspelt switch name: a typo would silently build the old row. */
 for (const name of namedPorts()) {
-  if (!(PORTS as readonly string[]).includes(name)) throw new Error(`WS_HA_PORTS names no Pine port ${name} (${PORTS.join(', ')})`);
+  if (!(KNOWN as readonly string[]).includes(name)) throw new Error(`WS_HA_PORTS names no Pine port ${name} (${KNOWN.join(', ')})`);
 }

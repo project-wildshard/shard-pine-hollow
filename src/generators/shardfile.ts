@@ -35,6 +35,7 @@ import { unrankedRivals } from './eliteRivals';
 import { SHELTER_ROWS_WIRED, SHELTER_ROW_PAGES } from './shelterRows';
 import { CONTRACTS_IN_LIFE, lifeContractsGuest } from './lifeContracts';
 import { haPort } from './haPorts';
+import { PINE_NATIVE_HUNT } from './nativeHunt';
 
 /** HOST-AUDIT HA28 (WS_HA_PORTS `tabs`): the bag's five tabs as `ui/ui` tab rows, in the fixed bag's order (spaced by ten),
  *  as the format's `ha28-hud-rows` repair writes them. The manifest's `bag.tabs` goes with the switch's flip (src/manifest.json
@@ -106,6 +107,8 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   const camps = [...camped.camps, ...HARES_CREATURES ? [hareCamp()] : []];
   const windups = { ...base.rows, ...species.rows }.strikes.map(strike => strike.windup).filter(windup => windup > 0);
   const population = camps.length === 0 ? {} : { camps, population: { seed: 0, windup: { min: windups.length === 0 ? 0.05 : Math.min(...windups) } } };
+  // HOST-AUDIT HA15 (`creatures`): the roster's body scheduler as the creatures' own row, so the roster file goes
+  const schedule = haPort('creatures') ? { schedule: { states: [...PINE_NATIVE_HUNT.bands.states], scripted: PINE_NATIVE_HUNT.bands.scripted } } : {};
   return parseShardfile({
   ...base, ...world.shardfile, plumbing, props: world.props,
   // DL17 (G1000, G872): the level is complete at control: the entered cell attaches every fine tile before control and none
@@ -126,7 +129,7 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
     ...species.materials } },
   // OF23c: r6's herd bodies, its four elites (rank elite) and the night's thralls are declared spawns (declaredRoster.ts);
   // OF23d: so are the Antler King and his thralls, and his `boss` encounter row declares him (declaredRoster.ts)
-  creatures: { ...base.creatures, spawns: camped.spawns, ...population },
+  creatures: { ...base.creatures, spawns: camped.spawns, ...population, ...schedule },
   encounters: [pineKingEncounter()],
   edge: { north: row(PINE_EDGE_HEIGHTS.north), east: row(PINE_EDGE_HEIGHTS.east), south: row(PINE_EDGE_HEIGHTS.south), west: row(PINE_EDGE_HEIGHTS.west) },
   runtime: { kind: 'client-plan', cost: PINE_RUNTIME_COST, binds: ['terrain', 'props', 'quests', 'ledger', 'items', 'spawns', 'state', 'modes', 'movers', 'clientChannels'], spawns: PINE_RUNTIME_SPAWNS },
