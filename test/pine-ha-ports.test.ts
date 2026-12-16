@@ -184,3 +184,19 @@ test('creatures (HA15): off until Pine\'s upload; on, the body scheduler says wh
   expect({ states: [...PINE_NATIVE_HUNT.bands.states], scripted: PINE_NATIVE_HUNT.bands.scripted })
     .toEqual({ states: bands?.states, scripted: bands?.scripted });
 });
+
+test('names (HA9, lane gaps-2): off keeps the rain and observation files; on moves them to their folders', async () => {
+  const ports = await import('../src/generators/haPorts');
+  const saved = process.env['WS_HA_PORTS'];
+  try {
+    delete process.env['WS_HA_PORTS'];
+    expect(haPort('names'), 'names waits for format 0.117').toBe(false);
+    expect([ports.rainFile(), ports.weatherObservationsFile()]).toEqual(['world/rain.json', 'world/weather-observations.json']);
+    process.env['WS_HA_PORTS'] = 'names';
+    expect([ports.rainFile(), ports.weatherObservationsFile()]).toEqual(['world/rains/pine-hollow.json', 'world/weather-observations/pine-hollow.json']);
+    expect(ports.forestWeatherFiles({ observations: 'world/weather-observations.json', rain: 'world/rain.json', program: 'world/weather.json' }))
+      .toEqual({ observations: 'world/weather-observations/pine-hollow.json', rain: 'world/rains/pine-hollow.json', program: 'world/weather.json' });
+  } finally {
+    if (saved === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = saved;
+  }
+});

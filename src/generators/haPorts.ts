@@ -42,6 +42,8 @@
 // - `items`: the crossbow and lever rows name their held documents (`items/held/launcher/`, `items/held/firearm/`), the
 //   items carry `loadout.ranged` and the Explorer's equipment row the gear cards; `held/equipment`, `held/gear` and
 //   `held/loadout` go (HA14, heldItems.ts). Needs format 0.118 and an engine whose held readers take the rows.
+// - `names` (lane gaps-2, off; one switch with ha22-2's `names`): the rain presentation and the weather observations ship under format 0.117's folder
+//   families (`world/rains/<id>`, `world/weather-observations/<id>`), and the forest weather row's `files` names them (HA9).
 export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm' | 'creatures'
   | 'names' | 'elites' | 'items';
 
@@ -74,4 +76,18 @@ function namedPorts(): string[] {
 /** Refuse a misspelt switch name: a typo would silently build the old row. */
 for (const name of namedPorts()) {
   if (!(KNOWN as readonly string[]).includes(name)) throw new Error(`WS_HA_PORTS names no Pine port ${name} (${KNOWN.join(', ')})`);
+}
+
+/** HOST-AUDIT HA9 (switch `names`, lane gaps-2): the rain presentation's file, `world/rains/<id>` with `names` on. */
+export function rainFile(): string {
+  return haPort('names') ? 'world/rains/pine-hollow.json' : 'world/rain.json';
+}
+/** HOST-AUDIT HA9 (switch `names`, lane gaps-2): the weather observations' file, `world/weather-observations/<id>` with
+ *  `names` on. */
+export function weatherObservationsFile(): string {
+  return haPort('names') ? 'world/weather-observations/pine-hollow.json' : 'world/weather-observations.json';
+}
+/** The forest weather row's `files`, naming the two files where `names` puts them (key order kept). */
+export function forestWeatherFiles<Files extends { readonly observations: string; readonly rain: string }>(files: Files): Files {
+  return { ...files, observations: weatherObservationsFile(), rain: rainFile() };
 }
