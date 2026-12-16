@@ -7,6 +7,7 @@ import { parseWorldScenes } from '@wildshard/format/worldScenes';
 import { HeldEquipmentSchema } from '@wildshard/format/heldEquipment';
 import { RangedPageSchema } from '@wildshard/format/rangedPage';
 import { RoamingCombatSchema } from '@wildshard/format/roamingCombat';
+import { forestFiles } from '../../src/generators/haPorts';
 
 type Product = Pick<ProjectOutput, 'platform' | 'namedFiles' | 'assets'>;
 
@@ -20,7 +21,7 @@ export function pineRetiredCustomPayloads(output: Product): ReadonlyMap<string, 
     return JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
   };
   const platform = outputPlatformPayloads(output.platform, ['world/scenes', 'held/equipment', 'look/hull-book']);
-  const forest = v.parse(ForestPageSchema, named('world/forest-page.json'));
+  const forest = v.parse(ForestPageSchema, named(forestFiles().page));
   const scenes = parseWorldScenes(platform.get('world/scenes'));
   const held = v.parse(HeldEquipmentSchema, platform.get('held/equipment'));
   const ranged = v.parse(RangedPageSchema, named('client/ranged-page.json'));

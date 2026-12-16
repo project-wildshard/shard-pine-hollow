@@ -5,6 +5,7 @@ import { expect, test } from 'vitest';
 import * as v from 'valibot';
 import { pineEmittedProduct as readPineProject } from '../fixtures/pine-emitted-product';
 import { RangedPageSchema } from '@wildshard/format/rangedPage';
+import { appearanceFile, forestFiles } from '../../src/generators/haPorts';
 
 // The Pine client's product reads (sp-o270): every custom section and named blob runtime/ asks the built output for is
 // emitted, with the shapes the readers convert (skin pickups, wildlife voices, mount packs).
@@ -40,7 +41,7 @@ test('Pine client reads resolve against the emitted output', () => {
   const ranged = v.parse(RangedPageSchema, JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(rangedBytes)));
   for (const geometry of ranged.collection.pack.rows.geometries) expect(geometry.own).toBeNull();
   const names = new Set(loaded.output.namedFiles?.map(row => row.name));
-  const coverFile = loaded.output.namedFiles?.find(row => row.name === 'look/cover-appearance.json');
+  const coverFile = loaded.output.namedFiles?.find(row => row.name === appearanceFile());
   const coverBytes = coverFile === undefined ? undefined : loaded.assets.get(coverFile.hash);
   if (coverBytes === undefined) throw new Error('Pine output has no cover appearance');
   const appearance = parseCoverAppearance(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(coverBytes)));
@@ -51,7 +52,7 @@ test('Pine client reads resolve against the emitted output', () => {
   const wanted = [held.firearm.pool.url, held.launcher.pool.url, ranged.collection.pack.url,
     ...Object.values(textures).map(row => row.url),
     ...Object.values(appearance.textures).map(row => row.url),
-    'world/forest-page.json', 'actors/elites.json', ...['night', 'director'].map(stem => `behaviour/${stem}.wasm`),
+    forestFiles().page, 'actors/elites.json', ...['night', 'director'].map(stem => `behaviour/${stem}.wasm`),
     ...['ironhide', 'ghost-stag', 'blackpaw', 'imperial-bull'].map(stem => `behaviour/elites/${stem}.wasm`)];
   for (const name of wanted) expect(names.has(name), name).toBe(true);
 }, 30000);

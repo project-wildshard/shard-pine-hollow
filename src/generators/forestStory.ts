@@ -16,7 +16,8 @@ import sky from '../data/sky.json' with { type: 'json' };
 import { BEATS, beatFlags, type Beat } from './questBeats';
 import { contractBoardPageRows as parseContractBoardPage, numberTupleRows } from '@wildshard/sdk/rows';
 import { PINE_PANELS } from './panels';
-import { authorFormatRows, registeredJsonSchema } from '@wildshard/sdk/formatJsonSchema';
+import { authorFormatRows } from '@wildshard/sdk/formatJsonSchema';
+import { jsonSchemaOption } from './jsonSchemaOption';
 
 type QuestPageTalksRowsType = ReturnType<typeof authorFormatRows<'npcs.QuestPageTalksSchema'>>;
 
@@ -81,6 +82,6 @@ export const forestStory: (sources: PineSources) => ForestStoryRows = perSources
       level: { look: water.looks.pool, param: 'level' }, fade: { look: water.looks.trickle, param: 'fade' } },
     map: { pois: layout.PINE_HOLLOW_POIS, zones: layout.PINE_HOLLOW_ZONES.filter(zone => !placeNames.has(zone.label)) }, jumps,
   };
-  const FOREST_STORY_BLOB: NamedBlobType = nameBlob('quests/forest-story.json', 'json', new TextEncoder().encode(JSON.stringify(FOREST_STORY)), { jsonSchema: registeredJsonSchema('quests/forest-story.json') });
+  const FOREST_STORY_BLOB: NamedBlobType = nameBlob('quests/forest-story.json', 'json', new TextEncoder().encode(JSON.stringify(FOREST_STORY)), jsonSchemaOption('quests/forest-story.json'));
   return { FOREST_STORY, FOREST_STORY_BLOB };
 });

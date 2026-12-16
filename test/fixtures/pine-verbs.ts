@@ -8,13 +8,14 @@ import {eyeReaches} from '@wildshard/sdk/internal/engine/game/quest/interactionR
 import type {PrepareHeadlessRuntime} from '@wildshard/sdk/headless/host/headlessRuntime';
 import {prepareFolderPlan} from '@wildshard/sdk/internal/engine/test/headless-native';
 import { leadPlayer } from '@wildshard/sdk/internal/engine/sim/leadPlayer';
+import { forestFiles } from '../../src/generators/haPorts';
 
 const finite=v.pipe(v.number(),v.finite());
 const savedDoor=v.strictObject({id:v.string(),open:v.boolean(),t:v.pipe(finite,v.minValue(0),v.maxValue(1)),enabled:v.boolean(),handle:finite});
 /** The shipping door state and physics primitive over the admitted cabin
  * topology. Fixed test commands can use a real nearby door, never set a pose. */
 export const prepareHeadlessRuntime:PrepareHeadlessRuntime=async preparation=>{
-  const base=await prepareFolderPlan(preparation),page=v.parse(ForestPageSchema,await preparation.product.json('world/forest-page.json'));
+  const base=await prepareFolderPlan(preparation),page=v.parse(ForestPageSchema,await preparation.product.json(forestFiles().page));
   const variant=page.buildings.variants.find(row=>row.tier==='phone'&&!row.shadow&&!row.shared);
   if(variant===undefined)throw new Error('Missing admitted phone cabins');
   const living=sceneLivingBytes(await preparation.product.file(variant.file),variant);

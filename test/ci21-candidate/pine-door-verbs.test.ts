@@ -6,6 +6,7 @@ import {openProductSession} from '../fixtures/headless/productSession';
 import type {HeadlessTapeObservation} from '@wildshard/sdk/headless/host/headlessTape';
 import {ForestPageSchema} from '@wildshard/format/forestPage';
 import VERBS from '../fixtures/verbs/pine-hollow.json' with {type:'json'};
+import { forestFiles } from '../../src/generators/haPorts';
 
 const doorsSchema=v.array(v.object({id:v.string(),open:v.boolean(),t:v.number(),enabled:v.boolean(),handle:v.number()}));
 function doors(row:HeadlessTapeObservation|undefined){
@@ -16,7 +17,7 @@ function doors(row:HeadlessTapeObservation|undefined){
 test('Pine walks from spawn and opens and closes the actual cabin leaf; remote use does nothing',async()=>{
   const fixture=await openProductSession('pine-hollow','pine-verbs');
   try{
-    const page=v.parse(ForestPageSchema,await fixture.product.json('world/forest-page.json'));
+    const page=v.parse(ForestPageSchema,await fixture.product.json(forestFiles().page));
     const profile=page.buildings.variants.find(row=>row.tier==='phone'&&!row.shadow&&!row.shared);
     if(profile===undefined)throw new Error('Missing phone cabin profile');
     const living=sceneLivingBytes(await fixture.product.file(profile.file),profile);

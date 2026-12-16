@@ -95,7 +95,7 @@
       "fixturePath": "test/fixtures/pine-emitted-product.ts",
       "compilerSupport": [],
       "changes": "Complete owned cases/assertions/deadlines retained; public defining imports and owner-local paths. C10/C11 retain default admission and engine removal. HOST-AUDIT Wave 2 (Pine r25): page life ships as view modules (HA16), so the voices are the client plan's view.program sounds, every one a bank shot, and no actors/page-life.json. HOST-AUDIT Z1 (Pine 0.0.26): quest views ships as a view module too.",
-      "targetBlob": "5d4f66f82e459113e4b612032dbed9e8d47118ba",
+      "targetBlob": "ff7479cf5fcf0b86beebdc5fd6710c0744990270",
       "originalTests": [
         "Pine client reads resolve against the emitted output"
       ],
@@ -145,8 +145,8 @@
       "originalTests": [
         "Pine walks from spawn and opens and closes the actual cabin leaf; remote use does nothing"
       ],
-      "targetBlob": "c889b658654ee6f00a29f9ade53cef7d90e2e7b2",
-      "fixtureBlob": "4187a51edd31021ad476ec2cc2cec8e7df139e76"
+      "targetBlob": "49dc6f57ab61b0803dcea7a8d9e0779485a3aa8a",
+      "fixtureBlob": "62c049ed7c23349d27ce12aefe2cc3203b7c1ebf"
     },
     {
       "sourcePath": "test/pine-quest-verbs.test.ts",
@@ -161,7 +161,7 @@
         "Pine earns every story step through native commands and replays the fresh input frames"
       ],
       "targetBlob": "aa26771eb26b4c7bf81ceae967220c1be073f5c2",
-      "fixtureBlob": "4187a51edd31021ad476ec2cc2cec8e7df139e76",
+      "fixtureBlob": "62c049ed7c23349d27ce12aefe2cc3203b7c1ebf",
       "caseAdaptations": [
         "ONE-FORMAT OF23g: original 30 s child and 35 s case deadlines restored. Engine d2b155352 admits the worker bytes once (meta QA-FEEDBACK-2026-11-23 row 2; replay digests unchanged); hosted Linux ci21-source finished the story child in 26.1 s and 25.5 s (45275633795 and 45275648331)."
       ]
@@ -181,7 +181,7 @@
         "the tick worker runs Pine from its built product: the same world, and it resumes from its own checkpoint"
       ],
       "targetBlob": "96957d9d6d7341a729f99598b7648d8b504f048f",
-      "fixtureBlob": "4187a51edd31021ad476ec2cc2cec8e7df139e76",
+      "fixtureBlob": "62c049ed7c23349d27ce12aefe2cc3203b7c1ebf",
       "caseAdaptations": [
         "OF23c: check the 160 exact declared herd IDs and variants beside the four native reserves. Keep species totals, movement, skirmisher engagement, kill, night and snapshot proof.",
         "OF23c/OF23d on v0.1.57: all 182 bodies are declared (160 herds and 4 elites stand at birth; 11 night thralls and the 7-body King group wait unraised). Check the 164 day IDs and variants, the census totals, and the three first night thralls beside the elites.",
@@ -220,6 +220,7 @@
     "src/generators/forestRows.ts",
     "src/generators/geography.ts",
     "src/generators/geographyRows.ts",
+    "src/generators/haPorts.ts",
     "src/generators/hares.ts",
     "src/generators/layout.ts",
     "src/generators/physics.ts",
@@ -295,7 +296,7 @@
     },
     {
       "targetPath": "test/ci21-candidate/pine-door-verbs.test.ts",
-      "targetBlob": "c889b658654ee6f00a29f9ade53cef7d90e2e7b2"
+      "targetBlob": "49dc6f57ab61b0803dcea7a8d9e0779485a3aa8a"
     },
     {
       "targetPath": "test/ci21-candidate/pine-headless-population.test.ts",
@@ -311,7 +312,7 @@
     },
     {
       "targetPath": "test/ci21-candidate/pine-product-reads.test.ts",
-      "targetBlob": "5d4f66f82e459113e4b612032dbed9e8d47118ba"
+      "targetBlob": "ff7479cf5fcf0b86beebdc5fd6710c0744990270"
     },
     {
       "targetPath": "test/ci21-candidate/pine-quest-verbs.test.ts",
@@ -347,7 +348,7 @@
     },
     {
       "targetPath": "test/fixtures/headless/pine-story-run.ts",
-      "targetBlob": "ad7fb3709c7ef8a3bfb17d6a3b11ae701149fbff"
+      "targetBlob": "d1b6c9e16824a56bfbdd3408d696540209646666"
     },
     {
       "targetPath": "test/fixtures/headless/pine-witness-run.ts",
@@ -407,7 +408,7 @@
     },
     {
       "targetPath": "test/fixtures/pine-verbs.ts",
-      "targetBlob": "4187a51edd31021ad476ec2cc2cec8e7df139e76"
+      "targetBlob": "62c049ed7c23349d27ce12aefe2cc3203b7c1ebf"
     },
     {
       "targetPath": "test/fixtures/weapon-oracle/headlessRanged.ts",

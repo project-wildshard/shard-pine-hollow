@@ -21,6 +21,7 @@ import {WILDSHARD_IDENTITY} from '@wildshard/sdk/internal/engine/game/identity';
 import {ForestPageSchema} from '@wildshard/format/forestPage';
 import {prepareHeadlessRuntime} from '../pine-verbs';
 import { leadPlayer } from '@wildshard/sdk/internal/engine/sim/leadPlayer';
+import { forestFiles } from '../../../src/generators/haPorts';
 
 const started=performance.now();let phaseStart=started;
 const measured=(phase:string)=>{const now=performance.now();console.info(JSON.stringify({phase:'timing',stage:phase,milliseconds:now-phaseStart}));phaseStart=now;};
@@ -41,7 +42,7 @@ try{
   const navBytes=await product.file('server/navmesh.bin');
   const controller=pineTape(plan,navBytes),{host}=resident;measured('controller');
   retireRopes=installWalkRopeBodies(host,product);installNativeWalkBounds(host);
-  const page=v.parse(ForestPageSchema,await product.json('world/forest-page.json'));
+  const page=v.parse(ForestPageSchema,await product.json(forestFiles().page));
   const variant=page.buildings.variants.find(row=>row.tier==='phone'&&!row.shadow&&!row.shared);assert.ok(variant);
   const doors=sceneLivingBytes(await product.file(variant.file),variant).life.doors;
   const door=doors[0];assert.ok(door!==undefined);
