@@ -20,6 +20,7 @@ import { perSources, type PineSources } from './pineSources';
 import { haPort } from './haPorts';
 import { undergrowthScene } from './undergrowthScene';
 import { nameBlob, nameMeshoptBlob, type NamedBlob as NamedBlobType } from '@wildshard/sdk/blobs';
+import { sceneModelsFile } from './bookFiles';
 
 type WorldSceneModelsType = ReturnType<typeof parseWorldSceneModels>;
 type ParsedWorldScenesType = ReturnType<typeof parseWorldScenes>;
@@ -122,7 +123,7 @@ export const sceneModelRows: (sources: PineSources) => Promise<SceneModelRows> =
   const SCENE_MODELS: WorldSceneModelsType = parseWorldSceneModels({ product: 'pine-hollow', models });
   const SCENE_PLACEMENTS: WorldScenePlacementRowType[] = placements.map(parseWorldScenePlacement);
   const pages = worldScenePlacementPages('world', SCENE_PLACEMENTS);
-  const MODEL_SCENES: ParsedWorldScenesType = parseWorldScenes({ version: 1, catalogue: 'models/world-scenes.json', batches: CRAG_BATCH_ROWS, welds: CABIN_WELDS, libraries: [CRAG_LIBRARY, TIMBER_LIBRARY, ...CABIN_LIBRARIES,
+  const MODEL_SCENES: ParsedWorldScenesType = parseWorldScenes({ version: 1, catalogue: sceneModelsFile(), batches: CRAG_BATCH_ROWS, welds: CABIN_WELDS, libraries: [CRAG_LIBRARY, TIMBER_LIBRARY, ...CABIN_LIBRARIES,
     { id: 'heroes', kind: 'owned', models: heroes.glbs.map(([name]) => ({ id: name.slice('models/heroes/'.length, -'.glb'.length), file: name })) },
     { id: 'props', kind: 'owned', models: props.geometry }, ...(floor === undefined ? [] : [floor.library]),
   ], materials, placements: pages.placements, steps: [] });
