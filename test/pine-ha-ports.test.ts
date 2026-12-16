@@ -196,6 +196,9 @@ test('names (HA9, lane gaps-2): off keeps the rain and observation files; on mov
     expect([ports.rainFile(), ports.weatherObservationsFile()]).toEqual(['world/rains/pine-hollow.json', 'world/weather-observations/pine-hollow.json']);
     expect(ports.forestWeatherFiles({ observations: 'world/weather-observations.json', rain: 'world/rain.json', program: 'world/weather.json' }))
       .toEqual({ observations: 'world/weather-observations/pine-hollow.json', rain: 'world/rains/pine-hollow.json', program: 'world/weather.json' });
+  } finally {
+    if (saved === undefined) delete process.env['WS_HA_PORTS']; else process.env['WS_HA_PORTS'] = saved;
+  }
 });
 
 test('folders (HA12, lane ha12-2): off keeps the biome page, sites and cave files; on moves them to their folders', async () => {
