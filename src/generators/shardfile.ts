@@ -26,6 +26,7 @@ import { CONTRACT_PROGRAM_SCRIPT } from './contractProgram';
 import type { PineSpeciesDeclaration } from './hullSpecies';
 import { PINE_DECLARED_SPAWNS, PINE_ELITE_SPAWNS, PINE_KING_THRALLS, PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, PINE_SPAWN } from './declaredRoster';
 import { pineKingEncounter, pineKingStrikeRows } from './kingBoss';
+import { pineEliteEncounters } from './pineElites';
 import { KING_LAW_PAGES } from './kingLaw';
 import { spawnGroupCamps } from '@wildshard/sdk/hostRows';
 import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
@@ -127,7 +128,8 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   // OF23c: r6's herd bodies, its four elites (rank elite) and the night's thralls are declared spawns (declaredRoster.ts);
   // OF23d: so are the Antler King and his thralls, and his `boss` encounter row declares him (declaredRoster.ts)
   creatures: { ...base.creatures, spawns: camped.spawns, ...population },
-  encounters: [pineKingEncounter()],
+  // HOST-AUDIT HA18 (`elites`): the four elite fights' encounters, each with its law's brain and its `elite` piece
+  encounters: [pineKingEncounter(), ...pineEliteEncounters() as unknown as Shardfile['encounters']],
   edge: { north: row(PINE_EDGE_HEIGHTS.north), east: row(PINE_EDGE_HEIGHTS.east), south: row(PINE_EDGE_HEIGHTS.south), west: row(PINE_EDGE_HEIGHTS.west) },
   runtime: { kind: 'client-plan', cost: PINE_RUNTIME_COST, binds: ['terrain', 'props', 'quests', 'ledger', 'items', 'spawns', 'state', 'modes', 'movers', 'clientChannels'], spawns: PINE_RUNTIME_SPAWNS },
   clientChannels: [...weatherChannels.clientChannels, ...skyChannels.clientChannels],

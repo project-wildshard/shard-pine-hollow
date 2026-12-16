@@ -19,6 +19,7 @@ import { PLACE_SETS } from './placeSets';
 import coverAppearance from '../data/coverAppearance.json' with { type: 'json' };
 import { pineKeyedSky } from './bake-keyed-sky.mjs';
 import { ELITE_FEATURE_ROWS } from './eliteFeatureRows';
+import { PINE_ELITES_PROGRAM, PINE_ELITES_ROWS, PINE_ELITES_SOURCE, pineElitesRow, pineElitesRowsSource } from './pineElites';
 import { pineJournal } from './journal';
 import { achievementCounterRows, coverAppearanceRows, nativeQuestServiceSpotRows, parseEliteFeature, questPageInteractionRows, questServiceRows, spawnRegistries, weatherProgramRows } from '@wildshard/sdk/rows';
 import strings from '../data/strings.json' with { type: 'json' };
@@ -285,9 +286,27 @@ function projectionRow(id: string, program: ProjectedReturn['program'], side: 's
     compilerRevision: revisions.compiler, admissionRevision: revisions.admission };
 }
 
+/** HOST-AUDIT HA18, HA15 (`elites`, pineElites.ts): the four elite laws folded into one projection, `pine.elites`, over
+ *  the engine's AS law and its generated rows; undefined with `elites` off. */
+function elitesModule(ctx: ProjectGenerationContext): Promise<ProjectedReturn | undefined> {
+  if (!haPort('elites')) return Promise.resolve(undefined);
+  const { row, options } = pineElitesRow(), rows = pineElitesRowsSource();
+  const key = hashImmutableBytes(new TextEncoder().encode(rows)).slice(0, 16);
+  return projectedReturn(ctx, { id: `pine-elites-${key}`, name: 'elites', inputs: [PINE_ELITES_SOURCE], row, registries: returnRegistries(row), ...options,
+    rewrite: authored => new Map([...authored, [PINE_ELITES_ROWS, rows]]) });
+}
+
 /** GR8: the four elite fights' guests, compiled as the retired bake-elite-behaviours.mjs did (one fight at a time, each
- *  with its program's spawn registries); actors/elites.json and actors/spawn-scripts carry the compiled rows, no bytes. */
+ *  with its program's spawn registries); actors/elites.json and actors/spawn-scripts carry the compiled rows, no bytes.
+ *  HOST-AUDIT HA18 (`elites`): no guest is compiled; each fight's row names no module (the zero hash, as a compile request
+ *  does), since the fight's own brain runs it and the engine stands no guest for it. */
 async function eliteModules(ctx: ProjectGenerationContext) {
+  if (haPort('elites')) {
+    const fights = ELITE_FEATURE_ROWS.fights.map(fight => ({ ...fight, program: { ...fight.program, script: { ...fight.program.script, module: `blobs/wasm/${'0'.repeat(64)}.wasm` }, bytes: '' } }));
+    const feature = parseEliteFeature({ ...ELITE_FEATURE_ROWS, fights });
+    return { files: emitNamedBlobs([nameBlob('actors/elites.json', 'json', new TextEncoder().encode(encodeCanonicalJson(feature)), { jsonSchema: registeredJsonSchema('actors/elites.json') })]),
+      programs: feature.fights.map(fight => fight.program) };
+  }
   const compiler = ctx.compileDecisionRows;
   if (compiler === undefined) throw new Error('Pine elites need decision-row compilation');
   const sources = ['common', 'ironhide', 'ghost', 'blackpaw', 'imperial'].map(name => `behaviour/elites/${name}.as`);
@@ -352,7 +371,7 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
   const sources = await readPineSources(ctx);
   lendCabinPacking(sources, shapes => cachedCompactShapes(ctx, shapes));
   const { output, platformRows, dayRows } = await outputRows(sources, ctx.readImagePixels, ctx.encodeGainKey);
-  const life = await lifeModule(ctx), ambientGuest = returnGuest('ambient'), ambient = await projectedReturn(ctx, { id: 'ambient', name: 'ambient', inputs: ambientGuest.sources, row: ambientGuest.row, side: 'view', registries: returnRegistries(ambientGuest.row), asLineCeiling: 2130 }), birds = await phoneBirdsAtlasOutput(ctx), client = await pineClientBlobs(ctx), contracts = await contractModule(ctx, CONTRACTS_IN_LIFE ? life.program : undefined), night = await nightModule(ctx), clock = await clockDirector(ctx), elites = await eliteModules(ctx), journal = emitNamedBlobs((await pineJournal(ctx)).blobs), king = await pineKingKit(ctx), kingFiles = emitNamedBlobs([king.blob, roamingCombatBlob(king.rows)]), flock = await pineBirds(ctx), people = await pineNpcSkins(ctx);
+  const life = await lifeModule(ctx), ambientGuest = returnGuest('ambient'), ambient = await projectedReturn(ctx, { id: 'ambient', name: 'ambient', inputs: ambientGuest.sources, row: ambientGuest.row, side: 'view', registries: returnRegistries(ambientGuest.row), asLineCeiling: 2130 }), birds = await phoneBirdsAtlasOutput(ctx), client = await pineClientBlobs(ctx), contracts = await contractModule(ctx, CONTRACTS_IN_LIFE ? life.program : undefined), night = await nightModule(ctx), clock = await clockDirector(ctx), elites = await eliteModules(ctx), pineElites = await elitesModule(ctx), journal = emitNamedBlobs((await pineJournal(ctx)).blobs), king = await pineKingKit(ctx), kingFiles = emitNamedBlobs([king.blob, roamingCombatBlob(king.rows)]), flock = await pineBirds(ctx), people = await pineNpcSkins(ctx);
   // GR8 G32: the forest trees' rest pool, a critical file in the shard file (was the pine-tree-rest job's public GLB)
   // iPhone downloads I2: the rest pool's 84 named shapes each on their own 16-bit grid (compactPhoneGlb `each`); the rest
   // pool reads every node back to identity-space float32 (identitySpaceGeometry)
@@ -380,13 +399,13 @@ export async function prepareOutput(ctx: ProjectGenerationContext): Promise<Pine
     // HOST-AUDIT HA15: with the shelter row wired the engine's herd shelter host (population.shelter) leaves: no file names it
     ...SHELTER_ROWS_WIRED ? [] : [nameBlob('actors/shelter.json', 'json', new TextEncoder().encode(encodeCanonicalJson({ step: 'pine.rain-shelter', environment: 'pine.habitat', roster: 'pine.roster', weather: 'pine.air', herdLimit: 512, look: shelterLook, program: lifeProgram })), { jsonSchema: registeredJsonSchema('actors/shelter.json') })]]);
   const views = await pineViewPrograms(ctx, sources), ambientFiles = PAGE_LIFE_VIEWS ? { files: [], assets: new Map<string, Uint8Array>() } : ambient.files;
-  const namedFiles = [...output.namedFiles.filter(file => file !== stale), ...views.files.files, ...page.files, ...trees.files, ...heroMaterials.files, ...timberMaterials.files, ...life.files.files, ...ambientFiles.files, ...birds.files, ...client.files, ...programs.files, ...contracts.files.files, ...elites.files.files, ...journal.files, ...kingFiles.files, ...flock.files.files, ...drawFile.files, ...people.files.files, ...peopleFile.files, night.blob.file, clock.file].sort((a, b) => (a.name ?? '') < (b.name ?? '') ? -1 : (a.name ?? '') > (b.name ?? '') ? 1 : 0);
-  const assets = new Map([...output.assets, ...views.files.assets, ...trees.assets, ...heroMaterials.assets, ...timberMaterials.assets, ...birds.assets, ...client.assets, ...programs.assets, ...contracts.files.assets, ...elites.files.assets, ...journal.assets, ...kingFiles.assets, ...flock.files.assets, ...drawFile.assets, ...people.files.assets, ...peopleFile.assets, [night.blob.file.hash, night.blob.bytes], [clock.file.hash, clock.bytes]]);
+  const namedFiles = [...output.namedFiles.filter(file => file !== stale), ...views.files.files, ...page.files, ...trees.files, ...heroMaterials.files, ...timberMaterials.files, ...life.files.files, ...ambientFiles.files, ...birds.files, ...client.files, ...programs.files, ...contracts.files.files, ...elites.files.files, ...pineElites?.files.files ?? [], ...journal.files, ...kingFiles.files, ...flock.files.files, ...drawFile.files, ...people.files.files, ...peopleFile.files, night.blob.file, clock.file].sort((a, b) => (a.name ?? '') < (b.name ?? '') ? -1 : (a.name ?? '') > (b.name ?? '') ? 1 : 0);
+  const assets = new Map([...output.assets, ...views.files.assets, ...trees.assets, ...heroMaterials.assets, ...timberMaterials.assets, ...birds.assets, ...client.assets, ...programs.assets, ...contracts.files.assets, ...elites.files.assets, ...pineElites?.files.assets ?? [], ...journal.assets, ...kingFiles.assets, ...flock.files.assets, ...drawFile.assets, ...people.files.assets, ...peopleFile.assets, [night.blob.file.hash, night.blob.bytes], [clock.file.hash, clock.bytes]]);
   for (const [hash, bytes] of life.files.assets) assets.set(hash, bytes);
   for (const [hash, bytes] of ambientFiles.assets) assets.set(hash, bytes);
   assets.delete(stale.hash); for (const [hash, bytes] of page.assets) assets.set(hash, bytes);
   const sortedAssets = [...assets].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  const platform = emitPlatformSections(new Map<PlatformSectionName, unknown>([...platformRows, ...viewClientPlan(platformRows.get('client/plan'), views), ['server/world', PINE_SERVER_WORLD], ['actors/return-scripts', [projectionRow('pine.life.projection', life.program), ...(PAGE_LIFE_VIEWS ? [] : [projectionRow('pine.ambient.projection', ambient.program, 'view')]), ...CONTRACTS_IN_LIFE ? [] : [projectionRow('pine.contracts.projection', contracts.program)]]], ['sim/modules', [directorModuleRow(clock.file.hash)]], ['actors/spawn-scripts', [night.row, ...elites.programs]]]));
+  const platform = emitPlatformSections(new Map<PlatformSectionName, unknown>([...platformRows, ...viewClientPlan(platformRows.get('client/plan'), views), ['server/world', PINE_SERVER_WORLD], ['actors/return-scripts', [projectionRow('pine.life.projection', life.program), ...(PAGE_LIFE_VIEWS ? [] : [projectionRow('pine.ambient.projection', ambient.program, 'view')]), ...CONTRACTS_IN_LIFE ? [] : [projectionRow('pine.contracts.projection', contracts.program)], ...pineElites === undefined ? [] : [projectionRow(PINE_ELITES_PROGRAM, pineElites.program)]]], ['sim/modules', [directorModuleRow(clock.file.hash)]], ['actors/spawn-scripts', [night.row, ...elites.programs]]]));
   // I2: the cabin weld builds after control (cabinSceneContribution.ts), so its node shapes leave the library fetched before it;
   // the keyed sky decodes only the keys around the clock's phase (game looks/keyedSky.ts), read on demand, so no key is prefetched
   const skyKeys = output.namedFiles.filter(file => file.name?.startsWith('look/sky/') === true && file.kind === 'bin').map(file => ({ hash: file.hash }));
