@@ -18,6 +18,7 @@ import { SPRAY_LOOK } from './streamLook';
 import waterRows from '../data/waterLook.json' with { type: 'json' };
 import { QUEST_RIDE_BLOBS, QUEST_RIDE_LIBRARY, QUEST_RIDE_MATERIAL, QUEST_RIDE_STEP, questRideModels } from './questRideScenes';
 import { perSources, type PineSources } from './pineSources';
+import { sceneModelsFile } from './bookFiles';
 
 const { surfaces: WATER_SURFACES } = waterRows;
 
@@ -69,7 +70,7 @@ export const worldScenes: (sources: PineSources) => Promise<WorldScenes> = perSo
   const SCENE_BLOBS: NamedBlobType[] = [nameBlob('world/crag-cave.json', 'json', encode(CRAG_CAVE_ROWS), { jsonSchema: registeredJsonSchema('world/crag-cave.json') }), nameBlob('world/cave-interior.json', 'json', encode(CAVE_INTERIOR), { jsonSchema: registeredJsonSchema('world/cave-interior.json') }), nameBlob('scenes/streams.json', 'json', encode(recipe), {jsonSchema:registeredJsonSchema('scenes/streams.json')}), nameBlob('scenes/pool.json', 'json', encode(POOL_RECIPE), {jsonSchema:registeredJsonSchema('scenes/pool.json')}),
     nameBlob(SPRAY, 'bin', new Uint8Array(Float32Array.from([...matrices, ...spray.seed, ...spray.size]).buffer)),
     ...CABIN_JSON_BLOBS, ...QUEST_RIDE_BLOBS,
-    nameBlob('models/world-scenes.json', 'json', encode(SCENE_MODELS), { jsonSchema: registeredJsonSchema('models/world-scenes.json') }),
+    nameBlob(sceneModelsFile(), 'json', encode(SCENE_MODELS), { jsonSchema: registeredJsonSchema('models/world-scenes.json') }),
     ...SCENE_PLACEMENT_PAGES];
   // GR8 G27: the stream water and quad and the pool's still and trickle, built here (no scheduler job, no stored files):
   // raw for the map assembly, meshopt-named for the output as their `meshopt: true` sources were.
@@ -80,7 +81,7 @@ export const worldScenes: (sources: PineSources) => Promise<WorldScenes> = perSo
   const SCENE_PACKED_MODELS: NamedBlobType[] = [...await Promise.all(rawModels.map(([name, bytes]) => nameMeshoptBlob(name, bytes))), ...PROP_PACKED_MODELS, ...QUEST_RIDE_PACKED_MODELS];
   /** Ordered stream assembly plus named raw-model placement sets, over shared material slots. */
   const WORLD_SCENES: WorldScenesSection = {
-    version: 1, catalogue: 'models/world-scenes.json', placements: MODEL_SCENES.placements, batches: MODEL_SCENES.batches, welds: MODEL_SCENES.welds,
+    version: 1, catalogue: sceneModelsFile(), placements: MODEL_SCENES.placements, batches: MODEL_SCENES.batches, welds: MODEL_SCENES.welds,
     libraries: [...MODEL_SCENES.libraries, QUEST_RIDE_LIBRARY, { id: 'streams', kind: 'owned', models: [
       { id: 'water', file: 'models/stream-water.glb', attributes: { _awater: 'aWater' } },
       { id: 'quad', file: 'models/stream-quad.glb', attributes: {} },

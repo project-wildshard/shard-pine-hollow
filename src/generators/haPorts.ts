@@ -33,7 +33,9 @@
 // - `creatures` (HA15, lane ha15): the bodies' clocks are `actors/creatures` `schedule` (the body scheduler, format
 //   0.102), so `actors/roster.json` goes: a shard of camps stood no roster bodies from it, only its `hunt.bands`.
 //   Off by default: it is not in PORTS until Pine's next upload.
-export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm' | 'creatures';
+// - `names` (HA22, lane ha22-2): the model rows under `models/world-scenes/<id>` (bookFiles.ts). Needs format 0.117.
+export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm' | 'creatures'
+  | 'names';
 
 const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
@@ -45,7 +47,7 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // sdk 0.10.14 (format 0.115, engine 0.1.148). `quests` (lane pine-ship) waits for an sdk on format 0.116.
 const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests' && port !== 'questWasm'));
 /** Every switch a proof build may name: the ports in ON and those still off. */
-const KNOWN: readonly HaPort[] = [...PORTS, 'creatures'];
+const KNOWN: readonly HaPort[] = [...PORTS, 'creatures', 'names'];
 
 /** Whether a HOST-AUDIT port is switched on for this build. */
 export function haPort(port: HaPort): boolean {
