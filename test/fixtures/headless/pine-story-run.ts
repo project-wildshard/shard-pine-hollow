@@ -41,6 +41,11 @@ try{
   const {pineTape,kingRow,kingSnapshotRow}=await import('../../proof/pine-hollow/controller');
   const navBytes=await product.file('server/navmesh.bin');
   const controller=pineTape(plan,navBytes),{host}=resident;measured('controller');
+  // HOST-AUDIT HA18 (`boss` on): the King's brain layout, as the product writes it, for the continuation's projection
+  const kingFields=product.shardfile.encounters.find(row=>row.id==='pine.king.boss')?.brain?.memory.map(slot=>slot.field);assert.ok(kingFields);
+  const roaming=v.parse(v.object({projection:v.object({encounter:v.object({profile:v.object({fight:v.object({decision:v.object({modes:v.array(v.string())})})})})})}),
+    await product.json('combat/roaming.json'));
+  const kingLayout={fields:kingFields,modes:roaming.projection.encounter.profile.fight.decision.modes};
   retireRopes=installWalkRopeBodies(host,product);installNativeWalkBounds(host);
   const page=v.parse(ForestPageSchema,await product.json(forestFiles().page));
   const variant=page.buildings.variants.find(row=>row.tier==='phone'&&!row.shadow&&!row.shared);assert.ok(variant);
@@ -59,7 +64,7 @@ try{
   const flush=():HeadlessTapeSegment|undefined=>{
     if(frames.length===0)return undefined;
     const id=`stage-${expected.length}`,segment:HeadlessTapeSegment={id,ticks:frames.length,commands:[],frames};frames=[];
-    assert.deepEqual(kingRow(host),kingSnapshotRow(host),'native boss observations retain the complete continuation facts');
+    assert.deepEqual(kingRow(host),kingSnapshotRow(host,kingLayout),'native boss observations retain the complete continuation facts');
     console.info(JSON.stringify({phase:'record-stage',id,ticks:segment.ticks,current:quest.current?.id??null,at:host.state.tick,milliseconds:performance.now()-started}));
     expected.push({id,flags:[...host.flags.all],current:quest.current?.id??null,complete:quest.isComplete,held:held()});
     return segment;

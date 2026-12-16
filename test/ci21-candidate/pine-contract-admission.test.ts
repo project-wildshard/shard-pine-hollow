@@ -1,21 +1,20 @@
 import { expect, test } from 'vitest';
+import * as v from 'valibot';
 import { PINE as pine, PINE_PREPARED_OUTPUT as output } from '../fixtures/pine-emitted-product';
-import { createShardFolder } from '@wildshard/sdk/internal/engine/game/shardfile/shardFolder';
-import type { ContractCatalogue } from '@wildshard/format/contracts';
+import { QuestDataSchema } from '@wildshard/format/quests';
 
-test('the actual contract file validates before page or native board construction', async () => {
-  const file = output.namedFiles.find(row => row.name === 'quests/contracts.json');
-  const bytes = file === undefined ? undefined : output.assets.get(file.hash);
-  if (file === undefined || bytes === undefined || file.jsonSchema === undefined) throw new Error('The board needs its admitted named schema');
-  const jsonSchema = file.jsonSchema;
-  const read = (body: Uint8Array) => createShardFolder({ slug: 'pine-hollow', revision: 1, shardfile: pine, sections: new Map(),
-    files: new Map([['quests/contracts.json', { hash: file.hash, url: file.path, jsonSchema }]]),
-    read: () => Promise.resolve(body) }).json<ContractCatalogue>('quests/contracts.json');
-  const catalogue = await read(bytes);
+// HOST-AUDIT HA19 (`quests` on, lane f114-pine): the contract board is the quest table's one `contracts` row, so no
+// `quests/contracts.json` ships. The row is admitted with the quest section, before page or native board construction.
+test('the actual contract file validates before page or native board construction', () => {
+  expect(output.namedFiles.some(row => row.name === 'quests/contracts.json')).toBe(false);
+  const catalogue = pine.quests.contracts?.[0];
+  if (catalogue === undefined || pine.quests.contracts?.length !== 1) throw new Error('The board needs its one admitted contracts row');
+  expect(v.parse(QuestDataSchema, pine.quests)).toEqual(pine.quests);
   expect(catalogue.rows).toHaveLength(11);
   expect(catalogue.program?.bytes).toBe('');
-  const encode = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value));
-  await expect(read(encode({ ...catalogue, slots: 0 }))).rejects.toThrow('refuses its schema');
-  await expect(read(encode({ ...catalogue, tags: [{ tag: 'unbound', any: [{}] }] }))).rejects.toThrow('refuses its schema');
-  await expect(read(encode({ ...catalogue, runtimeHook: 'foreign' }))).rejects.toThrow('refuses its schema');
+  const admits = (row: unknown): boolean => v.safeParse(QuestDataSchema, structuredClone({ ...pine.quests, contracts: [row] })).success;
+  expect(admits(catalogue)).toBe(true);
+  expect(admits({ ...catalogue, slots: 0 })).toBe(false);
+  expect(admits({ ...catalogue, tags: [{ tag: 'unbound', any: [{}] }] })).toBe(false);
+  expect(admits({ ...catalogue, runtimeHook: 'foreign' })).toBe(false);
 });

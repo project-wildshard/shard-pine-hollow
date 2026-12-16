@@ -1,5 +1,5 @@
 import { parseCoverAppearance } from '@wildshard/format/coverAppearance';
-import { HeldEquipmentSchema } from '@wildshard/format/heldEquipment';
+import { HeldFirearmRowsDocumentSchema, HeldLauncherDocumentSchema } from '@wildshard/format/heldClassDocuments';
 import { outputPlatformPayloads } from '@wildshard/sdk/outputProduct';
 import { expect, test } from 'vitest';
 import * as v from 'valibot';
@@ -46,13 +46,26 @@ test('Pine client reads resolve against the emitted output', () => {
   if (coverBytes === undefined) throw new Error('Pine output has no cover appearance');
   const appearance = parseCoverAppearance(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(coverBytes)));
   expect(Object.keys(appearance.textures).sort()).toEqual(['endGrain', 'ferns', 'glow', 'litter', 'moss', 'reeds', 'shrubs', 'stones']);
-  const held = v.parse(HeldEquipmentSchema, outputPlatformPayloads(loaded.output.platform,['held/equipment']).get('held/equipment'));
-  const textures = {coatArm:held.coatTextures.armMap,coatMap:held.coatTextures.map,coatNormal:held.coatTextures.normalMap,chalk:ranged.collection.texture};
+  // HOST-AUDIT HA14 (`items` on): no `held/equipment` section; the crossbow and lever rows name their held class
+  // documents, and the launcher's carries the held rig (the coat). HA18 (`elites` on): the four elite fights are one
+  // `pine.elites` module, and no `actors/elites.json` or per-elite guest ships.
+  expect(outputPlatformPayloads(loaded.output.platform, ['held/equipment']).has('held/equipment')).toBe(false);
+  const heldDocument = (id: string): unknown => {
+    const name = loaded.shard.items.rows.find(row => row.id === id)?.held;
+    const file = name === undefined ? undefined : loaded.output.namedFiles?.find(row => row.name === name);
+    const bytes = file === undefined ? undefined : loaded.assets.get(file.hash);
+    if (bytes === undefined) throw new Error(`Pine held document absent: ${id}`);
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  };
+  const launcher = v.parse(HeldLauncherDocumentSchema, heldDocument('weapon.crossbow')), firearm = v.parse(HeldFirearmRowsDocumentSchema, heldDocument('weapon.lever'));
+  const coat = launcher.rig?.coatTextures;
+  if (coat === undefined) throw new Error('Pine held rig has no coat');
+  const textures = {coatArm:coat.armMap,coatMap:coat.map,coatNormal:coat.normalMap,chalk:ranged.collection.texture};
   expect(Object.keys(textures).sort()).toEqual(['chalk', 'coatArm', 'coatMap', 'coatNormal']);
-  const wanted = [held.firearm.pool.url, held.launcher.pool.url, ranged.collection.pack.url,
+  expect(names.has('actors/elites.json')).toBe(false);
+  const wanted = [firearm.firearm.pool.url, launcher.launcher.pool.url, ranged.collection.pack.url,
     ...Object.values(textures).map(row => row.url),
     ...Object.values(appearance.textures).map(row => row.url),
-    forestFiles().page, 'actors/elites.json', ...['night', 'director'].map(stem => `behaviour/${stem}.wasm`),
-    ...['ironhide', 'ghost-stag', 'blackpaw', 'imperial-bull'].map(stem => `behaviour/elites/${stem}.wasm`)];
+    forestFiles().page, ...['night', 'director', 'pine.elites'].map(stem => `behaviour/${stem}.wasm`)];
   for (const name of wanted) expect(names.has(name), name).toBe(true);
 }, 30000);

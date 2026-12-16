@@ -173,16 +173,33 @@ const KingRow = v.object({ boss: v.object({ state: v.string(), phase: v.number()
     thralls: v.array(v.object({ a: v.string(), mode: v.string() })) }) });
 /** The King's encounter and fight as the boss row continues them (what a player sees: his state, his root rings, his thralls). */
 export function kingRow(host: SimHost): v.InferOutput<typeof KingRow> {
+  // HOST-AUDIT HA18 (`boss` on): the fight is always its ground brain, so there is no other row to fall back on
   const live=nativeGroundBossObservation(host,bossRows.steps.fight);
-  if(live!==undefined)return v.parse(KingRow,{boss:live.boss,fight:{king:live.fight.body,mode:live.fight.mode,open:live.fight.open,
+  if(live===undefined)throw new Error('Missing the King\'s ground brain');
+  return v.parse(KingRow,{boss:live.boss,fight:{king:live.fight.body,mode:live.fight.mode,open:live.fight.open,
     waves:live.fight.rings,thralls:live.fight.adds}});
-  return kingSnapshotRow(host);
 }
+/** The King's brain layout as the product writes it: the memory's field names by slot (his `combat/encounters` row's
+ *  brain) and the decision's mode names (his roaming row's profile), read from the product, not the installed brain. */
+export interface KingLayout { readonly fields: readonly string[]; readonly modes: readonly string[] }
+// HOST-AUDIT HA18 (`boss` on): the fight's continuation is its encounter brain's (memory columns by slot, the body and
+// the thralls by handle), so the projection reads the saved columns by the product's own layout.
+const KingContinuation = v.object({ boss: v.object({ state: v.string(), phase: v.number(), attempts: v.number() }),
+  fight: v.object({ memory: v.array(v.number()), king: v.nullable(v.string()), adds: v.array(v.object({ id: v.string(), handle: v.number() })) }) });
 /** Independent full-continuation projection for native observer equivalence. */
-export function kingSnapshotRow(host:SimHost):v.InferOutput<typeof KingRow> {
+export function kingSnapshotRow(host:SimHost,layout:KingLayout):v.InferOutput<typeof KingRow> {
   const saved = host.adapters.get(bossRows.steps.fight)?.snapshot();
   if (typeof saved !== 'string') throw new Error('Missing the King\'s continuation');
-  return v.parse(KingRow, (JSON.parse(saved) as { boss: unknown; fight: unknown }));
+  const {boss,fight}=v.parse(KingContinuation,JSON.parse(saved));
+  const mem=(name:string):number=>fight.memory[layout.fields.indexOf(name)]??0;
+  const thrallMode=(handle:number):string=>{
+    for(let k=0;k<mem('adds.n');k++)if(mem(`add.${String(k)}.handle`)===handle)return mem(`add.${String(k)}.mode`)===1?'charge':'approach';
+    return 'approach';
+  };
+  const waves:{r:number;on:boolean;delay:number}[]=[];
+  for(let i=0;layout.fields.includes(`ring.${String(i)}.r`);i++)waves.push({r:mem(`ring.${String(i)}.r`),on:mem(`ring.${String(i)}.on`)===1,delay:mem(`ring.${String(i)}.delay`)});
+  return v.parse(KingRow,{boss:{state:boss.state,phase:boss.phase,attempts:boss.attempts},fight:{king:fight.king,mode:layout.modes[mem('mode')]??String(mem('mode')),
+    open:mem('open'),waves,thralls:fight.adds.map(add=>({a:add.id,mode:thrallMode(add.handle)}))}});
 }
 const LeverRow = v.object({ tube: v.number(), chambered: v.boolean(), phase: v.string(), reserve: v.number() });
 const lever = (host: SimHost): v.InferOutput<typeof LeverRow> => v.parse(LeverRow, host.adapters.get(LEVER_STEP)?.snapshot());

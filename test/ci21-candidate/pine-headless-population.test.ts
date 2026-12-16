@@ -3,7 +3,6 @@ import { nativeRapierFile } from '../fixtures/native-rapier-file';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { expect, test } from 'vitest';
-import * as v from 'valibot';
 import { loadHeadlessFolder } from '@wildshard/sdk/headless/host/headlessFolder';
 import { outputDescriptor } from '@wildshard/sdk/headless/game/shardfile/outputDescriptor';
 import { loadRapier } from '@wildshard/sdk/headless/physics/rapier';
@@ -43,15 +42,19 @@ test('the product ships the facts the fixture lent, as server files only', async
   expect((await product.file('server/terrain.bin')).byteLength).toBe(537_984);
   expect((await product.file('server/navmesh.bin')).byteLength).toBe(171_456);
   const index = outputDescriptor(shard)?.index, server = index?.admission.server ?? [];
-  expect(server.map(row => row.name)).toEqual(['server/habitat.json', 'server/navmesh.bin', 'server/quest-policy.json', 'server/terrain.bin']);
+  // HOST-AUDIT HA19 (`questWasm` on): the quest policy rides the quest table's step rules row, so no server file carries it
+  expect(server.map(row => row.name)).toEqual(['server/habitat.json', 'server/navmesh.bin', 'server/terrain.bin']);
   const client = new Set([...index?.files.map(file => file.hash) ?? [], ...(index?.packs ?? []).flatMap(pack => pack.entries.map(entry => entry.hash))]);
   expect(server.filter(row => client.has(row.hash))).toEqual([]);
 }, 120_000);
 
 test('Pine lands, moves, loses and fills out its population headless, and its census round-trips a snapshot', async () => {
   const { product, resident } = await shipped();
-  const roster = v.parse(v.looseObject({ bodyCount: v.number() }), await product.json('actors/roster.json'));
   const creatures = product.section('actors/creatures').creatures, herds = creatures.spawns;
+  // HOST-AUDIT HA15 (`creatures` on): the bodies' clocks are the creatures' `schedule`, so `actors/roster.json` (its
+  // body count was 0: the camps stood no roster bodies) no longer ships.
+  expect(product.hasFile('actors/roster.json')).toBe(false);
+  expect(creatures.schedule).toBeDefined();
   // HOST-AUDIT HA15 (Wave 2): the day herds and the elites stand on their camps' points, ids kept; the hares are a
   // camp of their own; the imperial bull's two rivals are its camp's points, unraised like the night and unranked, so
   // the bull stands as its own declared row in that group on rank elite (lane w2-tail-pd).
@@ -73,7 +76,6 @@ test('Pine lands, moves, loses and fills out its population headless, and its ce
     expect(herds.length + points.length).toBe(228);
     expect(day).toHaveLength(164);
     expect(hares).toHaveLength(44);
-    expect(roster.bodyCount).toBe(0);
     expect(born.alive).toBe(day.length + hares.length);
     const byId = new Map(born.bodies.map(body => [body.id, body]));
     for (const herd of day) expect(byId.get(herd.id)).toMatchObject({ alive: true, variant: herd.variant });
