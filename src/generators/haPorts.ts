@@ -39,18 +39,22 @@
 //   its `elite` piece, and the four spawn-script guests are not compiled (9 script instances to 6). Needs format 0.118
 //   (`script`, the encounter `elite` piece) and an engine with the brain-run fight (engine plan/pine-elites-3). Off: not
 //   in ON until an sdk carries both.
+// - `items`: the crossbow and lever rows name their held documents (`items/held/launcher/`, `items/held/firearm/`), the
+//   items carry `loadout.ranged` and the Explorer's equipment row the gear cards; `held/equipment`, `held/gear` and
+//   `held/loadout` go (HA14, heldItems.ts). Needs format 0.118 and an engine whose held readers take the rows.
 export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm' | 'creatures'
-  | 'names' | 'elites';
+  | 'names' | 'elites' | 'items';
 
-const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm', 'elites'];
+const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm', 'elites', 'items'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
 // pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` joins them on engine
 // 0.1.145 (lane floor-play, engine ec7fa940f): a forest page with no ground now tiles the celled floor placements, which
 // no host placed on 0.1.144, so a play page drew none of them. `doors` (lane cabin-doors) landed off on sdk 0.10.12
 // (format 0.113, engine 0.1.146) and went on in lane ship-146, once its proof and the cabin door's one leaf passed.
 // `boss` (lane pine-boss-2) waited for format 0.115 and the engine's ground brain; lane pine-ship turns it on with
-// sdk 0.10.14 (format 0.115, engine 0.1.148). `quests` (lane pine-ship) waits for an sdk on format 0.116.
-const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests' && port !== 'questWasm' && port !== 'elites'));
+// sdk 0.10.14 (format 0.115, engine 0.1.148). `quests` (lane pine-ship) waits for an sdk on format 0.116,
+// `items` (lane ha14-3) for one on format 0.118.
+const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS.filter(port => port !== 'quests' && port !== 'questWasm' && port !== 'elites' && port !== 'items'));
 /** Every switch a proof build may name: the ports in ON and those still off. */
 const KNOWN: readonly HaPort[] = [...PORTS, 'creatures', 'names'];
 
