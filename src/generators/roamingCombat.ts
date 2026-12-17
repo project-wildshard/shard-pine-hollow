@@ -1,5 +1,6 @@
 
 
+import { kingRoamingFile } from './kingStand';
 import { pinePageElites } from './pineElites';
 import { PINE_ELITE_DEFS } from './eliteRoster';
 import { roamingCombatRows as admitRoamingCombat } from '@wildshard/sdk/bossProfiles';
@@ -30,5 +31,9 @@ export function roamingCombat(kit: KingKitRows): ReturnType<typeof admitRoamingC
 }
 /** The roaming combat file over the King's baked kit. */
 export function roamingCombatBlob(kit: KingKitRows): NamedBlobType {
-  return nameBlob('combat/roaming.json', 'json', new TextEncoder().encode(encodeCanonicalJson(roamingCombat(kit))), { jsonSchema: registeredJsonSchema('combat/roaming.json') });
+  return nameBlob(kingRoamingFile(), 'json', new TextEncoder().encode(encodeCanonicalJson(roamingCombat(kit))), roamingSchema());
+}
+/** The roaming file's schema (its folder's under `encounters`, which an older format may not register). */
+function roamingSchema(): { jsonSchema?: Readonly<Record<string, unknown>> } {
+  const jsonSchema = registeredJsonSchema(kingRoamingFile()); return jsonSchema === undefined ? {} : { jsonSchema };
 }

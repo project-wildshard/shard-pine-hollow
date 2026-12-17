@@ -28,6 +28,7 @@ import { CONTRACT_PROGRAM_SCRIPT } from './contractProgram';
 import type { PineSpeciesDeclaration } from './hullSpecies';
 import { PINE_DECLARED_SPAWNS, PINE_ELITE_SPAWNS, PINE_KING_THRALLS, PINE_NIGHT_SPAWNS, PINE_KING_SPAWN, PINE_SPAWN } from './declaredRoster';
 import { pineKingEncounter, pineKingStrikeRows } from './kingBoss';
+import { kingStand } from './kingStand';
 import { pineEliteEncounters, pineElitesSharedRow } from './pineElites';
 import { KING_LAW_PAGES } from './kingLaw';
 import { spawnGroupCamps } from '@wildshard/sdk/hostRows';
@@ -134,7 +135,7 @@ export function pineShardfile(journal: PineJournal, ground: PineGroundRows, timb
   // OF23d: so are the Antler King and his thralls, and his `boss` encounter row declares him (declaredRoster.ts)
   creatures: { ...base.creatures, spawns: camped.spawns, ...population, ...schedule },
   // HOST-AUDIT HA18 (`elites`): the four elite fights' encounters, each with its law's brain and its `elite` piece
-  encounters: [pineKingEncounter(), ...pineEliteEncounters()],
+  encounters: [{ ...pineKingEncounter(), ...kingStand() }, ...pineEliteEncounters()],
   // HOST-AUDIT HA18, HA15 (`elites`, format 0.119): the rows the four fights share (none with `elites` off)
   ...(pineElitesSharedRow() === undefined ? {} : { elites: pineElitesSharedRow() }),
   edge: { north: row(PINE_EDGE_HEIGHTS.north), east: row(PINE_EDGE_HEIGHTS.east), south: row(PINE_EDGE_HEIGHTS.south), west: row(PINE_EDGE_HEIGHTS.west) },

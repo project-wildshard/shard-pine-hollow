@@ -53,11 +53,14 @@
 // - `scenes` (lane ha12-3, off): the client plan writes the generic `world.scene-page` row in place of
 //   `world.forest-page`, its `cave` named `interior`; the page and its files are unchanged (HA12). Needs format 0.118
 //   (the row) and an engine that installs it (lane ha12-3).
+// - `encounters` (HA18, lane enc-home): the Antler King's ground fight host rides his encounter row as its `stand`
+//   (kingStand.ts), `server/boss` goes and `combat/roaming.json` moves to `combat/roaming/king.json` (the same bytes).
+//   Needs format 0.120.0 (the stand) and an engine that stands the host from it (0.1.152).
 export type HaPort = 'feel' | 'debug' | 'respawn' | 'collision' | 'ammo' | 'verbs' | 'slots' | 'tabs' | 'sky' | 'floor' | 'doors' | 'boss' | 'quests' | 'questWasm' | 'creatures'
-  | 'names' | 'elites' | 'items' | 'folders' | 'scenes';
+  | 'names' | 'elites' | 'items' | 'folders' | 'scenes' | 'encounters';
 
 const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo', 'verbs', 'slots', 'tabs', 'sky', 'floor', 'doors', 'boss', 'quests', 'questWasm', 'elites', 'items', 'folders', 'scenes', 'names',
-  'creatures'];
+  'creatures', 'encounters'];
 // Z1 (lane pine-ship, sdk 0.10.10, engine 0.1.143): every port with a generic home on format 0.111. Round 2 (lane
 // pine-r2, sdk 0.10.11, format 0.112, engine 0.1.144): `collision` and `sky` join them. `floor` joins them on engine
 // 0.1.145 (lane floor-play, engine ec7fa940f): a forest page with no ground now tiles the celled floor placements, which
@@ -70,7 +73,8 @@ const PORTS: readonly HaPort[] = ['feel', 'debug', 'respawn', 'collision', 'ammo
 // join them, each proven tick-equal against the build before it (W4-zone-int.md "zone-on"). Lane zone-fix: `questWasm`
 // joins them on an engine whose save check reads a quest fold's names and the servers row as no decision state (engine
 // plan/zone-fix): a save from a build without it restores on one with it, tick-equal. Lane f114-zones: `elites` joins
-// them at sdk 0.10.16 (format 0.119.1, engine 0.1.151), so every port is on.
+// them at sdk 0.10.16 (format 0.119.1, engine 0.1.151), so every port is on. Lane f114-pine2: `encounters` joins
+// them at sdk 0.10.17 (format 0.120.0, engine 0.1.152).
 const ON: ReadonlySet<HaPort> = new Set<HaPort>(PORTS);
 /** Every switch a proof build may name: the ports in ON and those still off. */
 const KNOWN: readonly HaPort[] = PORTS;

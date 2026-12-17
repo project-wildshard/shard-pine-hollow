@@ -1,9 +1,10 @@
 
+import { kingRoamingFile } from './kingStand';
 import { socketRigCreatureRows } from '@wildshard/sdk/species';
 import authoredLook from '../data/antlerKingLook.json' with { type: 'json' };
 
 /** The original King card and coat. The existing socket rig host dresses its specimen and live body. */
 export const ANTLER_KING_CARD: ReturnType<typeof socketRigCreatureRows> = socketRigCreatureRows({
   model: { id: 'pine-hollow/antler-king', pipeline: ['hunyuan', 'code'], file: 'src/shards/pine-hollow/generators/kingCard.ts', surface: 'wood' },
-  product: 'pine-hollow', sockets: 'combat/roaming.json', kind: 'antler-king', coat: authoredLook.KING_COAT,
+  product: 'pine-hollow', sockets: kingRoamingFile(), kind: 'antler-king', coat: authoredLook.KING_COAT,
 });

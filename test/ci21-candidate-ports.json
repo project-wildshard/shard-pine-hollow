@@ -156,7 +156,7 @@
       "compilerSupport": [
         "test/fixtures/headless/pine-story-run.ts"
       ],
-      "changes": "Every original complete case, numeric assertion and input/child/replay/deadline retained. Public defining engine imports and owner-local roots only; full source-fenced oracle independently reconstructed. HOST-AUDIT f114 (Pine 0.0.37, `boss` on): the King's continuation projection reads the ground brain's memory columns by the product's layout. Temporary allowance again (45 s child, 50 s case, as dfd2e22): on hosted Linux the on build (every port, engine 0.1.151) reached only tick 26,467 of about 33,090 in 30 s (run 49934823267); restore 30/35 s once the engine closes the gap.",
+      "changes": "Every original complete case, numeric assertion and input/child/replay/deadline retained. Public defining engine imports and owner-local roots only; full source-fenced oracle independently reconstructed. HOST-AUDIT f114 (Pine 0.0.37, `boss` on): the King's continuation projection reads the ground brain's memory columns by the product's layout. Temporary allowance again (45 s child, 50 s case, as dfd2e22): on hosted Linux the on build (every port, engine 0.1.151) reached only tick 26,467 of about 33,090 in 30 s (run 49934823267); restore 30/35 s once the engine closes the gap. HOST-AUDIT f114-pine2 (Pine on sdk 0.10.17, `encounters` on): the story child reads the King's roaming file at its folder home, `combat/roaming/king.json`.",
       "originalTests": [
         "Pine earns every story step through native commands and replays the fresh input frames"
       ],
@@ -348,7 +348,7 @@
     },
     {
       "targetPath": "test/fixtures/headless/pine-story-run.ts",
-      "targetBlob": "d5c2192477701f0f933b22a0aea29d3a28f938bd"
+      "targetBlob": "9ea7661fa4916f3f0413e9eb8e482a9e5befc8fa"
     },
     {
       "targetPath": "test/fixtures/headless/pine-witness-run.ts",

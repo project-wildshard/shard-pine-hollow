@@ -41,10 +41,11 @@ try{
   const {pineTape,kingRow,kingSnapshotRow}=await import('../../proof/pine-hollow/controller');
   const navBytes=await product.file('server/navmesh.bin');
   const controller=pineTape(plan,navBytes),{host}=resident;measured('controller');
-  // HOST-AUDIT HA18 (`boss` on): the King's brain layout, as the product writes it, for the continuation's projection
+  // HOST-AUDIT HA18 (`boss` on): the King's brain layout, as the product writes it, for the continuation's projection;
+  // `encounters` on (f114-pine2): his roaming file is at its folder home
   const kingFields=product.shardfile.encounters.find(row=>row.id==='pine.king.boss')?.brain?.memory.map(slot=>slot.field);assert.ok(kingFields);
   const roaming=v.parse(v.object({projection:v.object({encounter:v.object({profile:v.object({fight:v.object({decision:v.object({modes:v.array(v.string())})})})})})}),
-    await product.json('combat/roaming.json'));
+    await product.json('combat/roaming/king.json'));
   const kingLayout={fields:kingFields,modes:roaming.projection.encounter.profile.fight.decision.modes};
   retireRopes=installWalkRopeBodies(host,product);installNativeWalkBounds(host);
   const page=v.parse(ForestPageSchema,await product.json(forestFiles().page));

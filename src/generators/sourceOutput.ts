@@ -1,4 +1,4 @@
-import { NATIVE_COLLISION, pineNativeCollision, pinePhysicsOwners, pinePhysicsOwnersBytes, pinePhysicsSources, pineWorldPhysics } from './physics';
+import { NATIVE_COLLISION, pineNativeCollision, pinePhysicsOwnersBytes, pinePhysicsSources, pineWorldPhysics } from './physics';
 import { TREE_REST_FILE, TREE_SET } from './treeSet';
 import { TREE_TAGS_WIRED, pineShelterTags } from './treeTags';
 import { SHELTER_ROWS_WIRED, shelterDecisionRow } from './shelterRows';
@@ -10,6 +10,7 @@ import { pineSpots } from './spots';
 import { rangedPage } from './rangedPage';
 import { forestPage } from './forestPage';
 import { roamingCombatBlob } from './roamingCombat';
+import { kingGroundFields } from './kingStand';
 import { EXPLORER_CATALOGUE } from './explorerCatalogue';
 import { catalogueWithGear, heldItemDocuments } from './heldItems';
 import { CHAPTER_DIRECTOR } from './chapterDirector';
@@ -52,7 +53,7 @@ import { TRADER_STALL as traderStall } from './questShop';
 import { PINE_QUEST_PAYLOAD } from './questRuntime';
 import { PAGE_STORY } from './pageStory';
 import weatherProgram from '../data/weather.json' with { type: 'json' };
-import { KING_DECISION, KING_MOVES, KING_BRAIN, KING_BODY } from './kingDecision';
+import { KING_DECISION, KING_MOVES } from './kingDecision';
 import { PINE_LANES, PINE_STRIKES } from './strikes';
 import { KNIFE_LOOK } from './knifeLook';
 import { contractCatalogue } from './contractRows';
@@ -143,10 +144,9 @@ function heldItemFiles(): ReturnType<typeof emitNamedBlobs> {
 }
 
 /** Pine's output before the program's producers add theirs (`prepareOutput`). */
-/** FORMAT-PRUNE FP16c: the Antler King's ground fight, as the `server/boss` section holds it. */
-const BOSS_SERVER = { version: 1, hosts: [
-  { host: 'boss.ground', encounter: { file: 'combat/roaming.json', path: ['projection', 'encounter'] },
-    binding: { population: POPULATION_ROSTER.step, decision: KING_BRAIN.data, body: KING_BODY, weakPoint: { radius: pinePhysicsOwners().kingHit.radius }, reward: { inventory: 'pack', grants: [{ item: 'amber-resin', count: 3 }] } } }] };
+/** FORMAT-PRUNE FP16c: the Antler King's ground fight, as the `server/boss` section holds it (`encounters` off; on, his
+ *  encounter row's stand holds the same fields, kingStand.ts). */
+const BOSS_SERVER = { version: 1, hosts: [{ host: 'boss.ground', ...kingGroundFields() }] };
 /** Format 0.115 registers `world/floor.json` no more (the floor delete); the off build still names it while 0.113's does. */
 function floorSchema(): { jsonSchema?: Readonly<Record<string, unknown>> } { const jsonSchema = registeredJsonSchema('world/floor.json'); return jsonSchema === undefined ? {} : { jsonSchema }; }
 export interface PineStaticOutput { platform: ReturnType<typeof emitPlatformSections>; namedFiles: ReturnType<typeof emitNamedBlobs>["files"]; assets: ReturnType<typeof emitNamedBlobs>["assets"]; blobs: NonNullable<ProjectOutput['blobs']>; late?: NonNullable<ProjectOutput['late']>; server?: readonly ServerBlob[];
@@ -181,7 +181,7 @@ nameBlob(appearanceFile(),'json',new TextEncoder().encode(encodeCanonicalJson(co
   nameBlob('quests/achievements.json', 'json', new TextEncoder().encode(encodeCanonicalJson(achievementCounterRows(counterRows))), { jsonSchema: registeredJsonSchema('quests/achievements.json') }),
   ...(haPort('quests') ? [] : [nameBlob('quests/mill-door.json', 'json', new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_MILL_DOOR))), { jsonSchema: registeredJsonSchema('quests/mill-door.json') })]),
 ...(haPort('quests')?[]:[nameBlob('quests/lanterns.json','json',new TextEncoder().encode(encodeCanonicalJson(questPageInteractionRows(PINE_LANTERN_PAGE))),{jsonSchema:registeredJsonSchema('quests/lanterns.json')})]),...(haPort('floor')?[]:[nameBlob('world/floor.json','json',new TextEncoder().encode(JSON.stringify(parseFloorRows(pineFloorLayout(sources)), (key: string, value: unknown) => key === 'matrix' ? undefined : typeof value === 'number' ? Math.round(value * 1e5) / 1e5 : value)), floorSchema())])]);
-  const PLATFORM_ROWS = new Map<PlatformSectionName, unknown>([['explore/catalogue', haPort('items') ? catalogueWithGear(EXPLORER_CATALOGUE, HELD_GEAR) : EXPLORER_CATALOGUE], ...(TREE_TAGS_WIRED ? [['world/tags', pineShelterTags()] as [PlatformSectionName, unknown]] : []),...(haPort('collision') ? [[NATIVE_COLLISION, pineNativeCollision()] as [PlatformSectionName, unknown]] : [['world/physics', pineWorldPhysics()] as [PlatformSectionName, unknown]]),['world/trees', TREE_SET], ...(haPort('respawn') ? [['world/waypoints', { posts: [...PINE_WAYPOINTS.posts, ...pineEliteRespawnPosts()] }] as [PlatformSectionName, unknown]] : []),...(haPort('sky') ? [] : [['look/keyed-sky', keyedSky] as [PlatformSectionName, unknown]]), ['client/plan', { ...clientPlan, features: [...pagePlanRows(clientPlan.features.filter(keptPlanRow).map(folderPlanRow).map(scenePlanRow)), { kind: 'audio.cues', id: 'roaming', stage: 'world', clock: 'owner', rows: NATIVE_VIEW.KING_CUES }, { kind: 'world.sets', rows: PLACE_SETS.map(({ id, place, name, x, z, r }) => ({ id, place, name, x, z, r, file: 'declared forest page', pois: [] })) }] }], ['ui/strings', strings], ['world/scenes', WORLD_SCENES], ['held/finishes', HELD_FINISHES], ...heldSections(), ...(pineQuestSection() === undefined ? [] : [['server/quest', pineQuestSection()] as [PlatformSectionName, unknown]]), ['server/boss', BOSS_SERVER], ['sim/scripts', SHELTER_ROWS_WIRED ? [...KING_DECISION, shelterDecisionRow()] : KING_DECISION], ['actors/moves', KING_MOVES], ['actors/strikes', [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)]]]);
+  const PLATFORM_ROWS = new Map<PlatformSectionName, unknown>([['explore/catalogue', haPort('items') ? catalogueWithGear(EXPLORER_CATALOGUE, HELD_GEAR) : EXPLORER_CATALOGUE], ...(TREE_TAGS_WIRED ? [['world/tags', pineShelterTags()] as [PlatformSectionName, unknown]] : []),...(haPort('collision') ? [[NATIVE_COLLISION, pineNativeCollision()] as [PlatformSectionName, unknown]] : [['world/physics', pineWorldPhysics()] as [PlatformSectionName, unknown]]),['world/trees', TREE_SET], ...(haPort('respawn') ? [['world/waypoints', { posts: [...PINE_WAYPOINTS.posts, ...pineEliteRespawnPosts()] }] as [PlatformSectionName, unknown]] : []),...(haPort('sky') ? [] : [['look/keyed-sky', keyedSky] as [PlatformSectionName, unknown]]), ['client/plan', { ...clientPlan, features: [...pagePlanRows(clientPlan.features.filter(keptPlanRow).map(folderPlanRow).map(scenePlanRow)), { kind: 'audio.cues', id: 'roaming', stage: 'world', clock: 'owner', rows: NATIVE_VIEW.KING_CUES }, { kind: 'world.sets', rows: PLACE_SETS.map(({ id, place, name, x, z, r }) => ({ id, place, name, x, z, r, file: 'declared forest page', pois: [] })) }] }], ['ui/strings', strings], ['world/scenes', WORLD_SCENES], ['held/finishes', HELD_FINISHES], ...heldSections(), ...(pineQuestSection() === undefined ? [] : [['server/quest', pineQuestSection()] as [PlatformSectionName, unknown]]), ...haPort('encounters') ? [] : [['server/boss', BOSS_SERVER] as [PlatformSectionName, unknown]], ['sim/scripts', SHELTER_ROWS_WIRED ? [...KING_DECISION, shelterDecisionRow()] : KING_DECISION], ['actors/moves', KING_MOVES], ['actors/strikes', [...Object.values(PINE_LANES), ...Object.values(PINE_STRIKES)]]]);
   return { dayRows: haPort('sky') ? pineDayRows(keyedSky) : undefined, platformRows: PLATFORM_ROWS, output: { platform: emitPlatformSections(PLATFORM_ROWS), namedFiles: clientJson.files, assets: clientJson.assets, blobs: pinePhysicsSources().map(meshoptSource).map(sourceBlob) } };
 }
 
